@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.log
+*.exe
+*.pdb
+*.png
+*.mp4
+*.zip
+.venv/
+.ruff_cache/
+MazePilot/
+dist/
+cache/
+tessdata/
+settings.json
+check.txt

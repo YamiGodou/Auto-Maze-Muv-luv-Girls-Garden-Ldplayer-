@@ -1,0 +1,10 @@
+MazePilot is an independent tool. No endorsement by LDPlayer, EroLabs, the game developers, MAA or MaaFramework is implied.
+This project only uses small quantized UI features for image matching. No gameplay recording is included.
+The portable package includes the following components and their supplied license files.
+- CPython 3.12.10 (runtime/LICENSE.txt)
+- NumPy and OpenBLAS (runtime/numpy-1.26.4.dist-info/LICENSE.txt)
+- OpenCV (runtime/cv2/LICENSE.txt and LICENSE-3RD-PARTY.txt)
+- tesserocr and its dependencies (runtime/tesserocr-2.13.0.dist-info/licenses)
+- Tesseract OCR and tessdata_fast English model, Apache License 2.0 (Apache-2.0.txt)
+  Copyright 1988-1995 Hewlett Packard Company, 2006-2022 Google Inc.
+  https://github.com/tesseract-ocr/tessdata_fast

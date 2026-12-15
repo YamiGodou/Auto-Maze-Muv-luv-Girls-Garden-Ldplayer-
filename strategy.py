@@ -1,0 +1,274 @@
+"""Decision layer. Only committed actions can change the session."""
+
+import random
+import re
+from dataclasses import dataclass
+
+GROUPS = ["Daily", "Type Gear", "Mining", "Artifacts"]
+TABS = ["Physical", "EN", "Agile"]
+SIDE = [(80, y) for y in (230, 317, 402, 488)]
+TOP = [(x, 124) for x in (243, 398, 552)]
+ITEMS = {}
+
+
+def add(section, tab, title, names):
+    for i, label in enumerate(names):
+        ITEMS[f"{section}{tab}{i}"] = f"{title} · {label}"
+
+
+for i, name in enumerate(TABS):
+    add(1, i, "Type Gear / " + name, ["Sensor", "Actuator", "Battery", "Jet Engine"])
+    add(3, i, "Artifacts / " + name, ["HP", "ATK", "DEF", "AS", "CRT"])
+add(2, 0, "Mining", ["Funds", "Training Report", "Technical Report"])
+for i in range(2):
+    add(
+        0,
+        i,
+        "Daily / Skill Report " + ("I", "II")[i],
+        ["Aggressive", "Smart", "Shy", "Cute", "Comical", "Clever"],
+    )
+
+DEFAULT = {
+    "area": 50,
+    "runs": 1,
+    "routes": ["unknown", "event", "risky", "battle", "shop"],
+    "buffs": ["ore", "speed", "atk"],
+    "items": ["202", "100"],
+    "extra": False,
+    "spend": True,
+    "dry": True,
+    "recover": True,
+    "serial": "",
+    "adb": "",
+}
+LABEL = {
+    "unknown": "Unknown",
+    "event": "Event",
+    "risky": "Risky Battle",
+    "battle": "Battle",
+    "shop": "Shop",
+    "boss": "Boss Battle",
+    "rest": "Rest",
+    "help": "Help",
+    "ore": "Tatsumiya Ore",
+    "speed": "Speed",
+    "atk": "ATK",
+}
+
+
+def validate(raw):
+    out = {k: raw.get(k, v) for k, v in DEFAULT.items()}
+    for k, value in DEFAULT.items():
+        if type(out[k]) is not type(value):
+            raise ValueError("Sai định dạng " + k)
+    if not 1 <= out["area"] <= 200 or not 0 <= out["runs"] <= 9999:
+        raise ValueError("Area từ 1 đến 200, số lượt từ 0 đến 9999.")
+    for k in ("routes", "buffs"):
+        if sorted(out[k]) != sorted(DEFAULT[k]):
+            raise ValueError("Danh sách ưu tiên không hợp lệ.")
+    if any(i not in ITEMS for i in out["items"]) or len(set(out["items"])) != len(
+        out["items"]
+    ):
+        raise ValueError("Kiểm tra danh sách Tune-up.")
+    if out["spend"] and not out["items"] and not out["extra"]:
+        raise ValueError("Chọn vật phẩm hoặc tắt tự mua.")
+    return out
+
+
+def classify(title, desc):
+    name = re.sub("[^a-z]", "", title.lower())
+    text = re.sub(r"\s+", " ", desc.lower())
+    if "tatsumiya" in name or re.search(r"tatsumiya|more\s*ore|\bore\b", text):
+        return "ore"
+    if re.search(r"enem|foe", text) and not re.search("allies|ally", text):
+        return None
+    if "boostgear" in name or re.search(r"\b(spd|speed)\b", text):
+        return "speed"
+    if name in ("powerforce", "resonance") or re.search(r"\batk\b(?! skill)", text):
+        return "atk"
+    return None
+
+
+@dataclass(frozen=True)
+class Action:
+    code: str
+    title: str
+    point: tuple = ()
+    value: object = None
+    delay: float = 1.1
+
+
+WAIT = Action("wait", "Chờ nhận diện")
+
+
+class Pilot:
+    def __init__(self, cfg):
+        self.cfg = validate(cfg)
+        self.runs = self.earned = self.purchases = 0
+        self.verified = self.finishing = self.pending_quit = False
+        self.reward = self.last_purchase = None
+        self.skipped = set()
+        self.queue = list(cfg["items"])
+        if cfg["extra"]:
+            self.queue += [k for k in ITEMS if k not in self.queue]
+        self.choice = None
+
+    def decide(self, s):
+        area = self.cfg["area"]
+        if self.pending_quit and s.discard_warning():
+            return Action("discard", "Xác nhận bỏ Ore dư", (752, 546), delay=2)
+        if s.has("done", "mult", "ore", threshold=0.87):
+            return self.tune(s)
+        if s.has("results", "oreLabel", "resultsNext"):
+            return Action(
+                "results", "Đọc kết quả và tiếp tục", (1147, 675), s.total(), 1.7
+            )
+        if s.has("report", "next", threshold=0.73):
+            return Action("battle_end", "Kết thúc trận", (1150, 673), delay=1.6)
+        if s.has("route", "routeBtn"):
+            options, selected = s.route()
+            if not options:
+                return WAIT
+            order = ["boss"] + self.cfg["routes"] + ["rest", "help"]
+            kind, x, y = min(
+                options, key=lambda v: (order.index(v[0]), abs(v[2] - selected))
+            )
+            if abs(y - selected) > 36:
+                return Action("pick", "Chọn " + LABEL[kind], (x, y))
+            return Action("route", "Vào " + LABEL[kind], (1160, 655), kind, 1.8)
+        if s.has("relic"):
+            if not all(
+                s.gray[389:507, x : x + 225].mean() < 110 for x in (145, 505, 865)
+            ):
+                return WAIT
+            if self.choice is None:
+                cards = s.relics()
+                tags = [classify(*c) for c in cards]
+                i = next((tags.index(k) for k in self.cfg["buffs"] if k in tags), None)
+                if i is None:
+                    i = random.randrange(3)
+                self.choice = Action(
+                    "buff",
+                    f"Relic {i + 1} · " + LABEL.get(tags[i], "Ngẫu nhiên"),
+                    (280 + 360 * i, 405),
+                )
+            return self.choice
+        if s.has("choose", "confirm"):
+            rows = s.area_rows()
+            if not rows:
+                return WAIT
+            for num, y in rows:
+                if num == area:
+                    if s.selected_area(y):
+                        return Action(
+                            "verify", "Xác nhận Area " + str(area), (757, 650)
+                        )
+                    return Action("select", "Chọn Area " + str(area), (514, y))
+            distance = rows[-1][0] - area if area < rows[-1][0] else rows[0][0] - area
+            y1, y2 = (552, 210) if distance > 0 else (210, 552)
+            return Action(
+                "scroll",
+                f"Tìm Area {area} · đang ở {rows[0][0]}",
+                (552, y1, 552, y2, 180 if abs(distance) > 17 else 560),
+                rows[0][0],
+                1.35,
+            )
+        if s.has("dive", "selectArea", "prepare"):
+            if self.finishing:
+                return Action("complete", "Đã trở về Maze Dive")
+            if not self.verified:
+                return Action("open", "Mở danh sách Area", (1118, 167))
+            return Action("prepare", "Dùng đội hình hiện tại", (1139, 593))
+        if s.has("prep", "explore"):
+            actual = s.prepared_area()
+            if actual is None:
+                return WAIT
+            if actual != area:
+                return Action("back", f"Area {actual} chưa đúng, chọn lại", (49, 30))
+            return Action("start", f"Bắt đầu Area {area}", (1164, 681), delay=3)
+        if s.has("leave") and s.score("status") > 0.42:
+            return Action("leave", "Bỏ qua hỗ trợ / Shop trong Maze", (1150, 670))
+        if s.has("helper", "ok"):
+            return Action("helper", "Giữ đội hình đang hiển thị", (1165, 676))
+        if s.has("quest", "maze"):
+            return Action("maze", "Vào Maze Dive", (1118, 249), delay=2)
+        if s.has("home", "gifts"):
+            return Action("quest", "Mở Quest", (771, 668), delay=2)
+        if s.has("title", "world", threshold=0.74):
+            return Action(
+                "login", "Vào game bằng phiên đã đăng nhập", (636, 626), delay=5
+            )
+        if s.has("skip"):
+            return Action("battle", "Đang chiến đấu")
+        event = s.event()
+        if event:
+            return Action("event", "Event · lựa chọn đầu / tiếp tục", event)
+        if self.cfg["recover"]:
+            retry = s.retry_network()
+            if retry:
+                return Action("retry", "Thử kết nối lại", retry, delay=4)
+        return WAIT
+
+    def tune(self, s):
+        ore = s.ore()
+        if ore is None:
+            return WAIT
+        if self.last_purchase is not None and ore >= self.last_purchase:
+            return Action("blocked", "Chưa xác nhận được Ore đã giảm sau khi mua")
+        if ore == 0 or not self.cfg["spend"]:
+            return Action(
+                "done", f"Hoàn tất Tune-up · còn {ore} Ore", (1164, 664), ore, 2
+            )
+        if s.score("max") < 0.92:
+            return Action("max", "Đổi hệ số mua sang MAX", (1242, 124))
+        group = s.tab(SIDE)
+        if group is None:
+            return WAIT
+        tab = 0 if group == 2 else s.tab(TOP)
+        if tab is None:
+            return WAIT
+        for key in self.queue:
+            if key in self.skipped:
+                continue
+            section, sub, slot = map(int, key)
+            if group != section:
+                return Action("section", "Mở " + GROUPS[section], SIDE[section])
+            if tab != sub:
+                return Action("tab", "Chọn " + ITEMS[key].split(" · ")[0], TOP[sub])
+            button = s.button(slot)
+            if button:
+                return Action(
+                    "buy", f"{ITEMS[key]} · có {ore} Ore", button, (key, ore), 2.2
+                )
+            return Action(
+                "skip_item", "Không mua được · " + ITEMS[key], value=key, delay=0.05
+            )
+        return Action("done", f"Hết lựa chọn · còn {ore} Ore", (1164, 664), ore, 2)
+
+    def commit(self, a):
+        if a.code == "verify":
+            self.verified = True
+        if a.code in ("back", "start", "login"):
+            self.verified = False
+        if a.code == "buff":
+            self.choice = None
+        if a.code == "results":
+            self.reward = a.value
+            self.finishing = True
+        if a.code == "buy":
+            self.last_purchase = a.value[1]
+            self.purchases += 1
+        if a.code == "skip_item":
+            self.skipped.add(a.value)
+        if a.code in ("complete", "discard", "start"):
+            self.pending_quit = False
+        if a.code == "done":
+            self.pending_quit = True
+            self.finishing = True
+        if a.code == "complete":
+            self.runs += 1
+            self.earned += self.reward or 0
+            self.reward = self.last_purchase = self.choice = None
+            self.verified = True
+            self.finishing = False
+            self.skipped.clear()
