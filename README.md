@@ -25,15 +25,26 @@ Trong PowerShell, mở thư mục chứa ZIP rồi chạy `Get-FileHash .\MazePi
 
 Bản thử **0.2** cho một tài khoản trên LDPlayer 9, game EroLabs tiếng Anh. App đọc ảnh và gửi thao tác chạm qua ADB cục bộ. Bạn vẫn dùng được chuột Windows khi game chạy trong giả lập. Cần để game ở phía trước **bên trong Android**.
 
-## Chạy bản Windows x64
+## Dữ liệu lưu ở đâu?
 
-1. Giải nén toàn bộ ZIP ra thư mục riêng. Giữ nguyên `runtime`, `tessdata` và các tệp đi kèm. Bản portable đã có Python. 
-2. Trong LDPlayer 9 bật **ADB cục bộ** (Local connection), khởi động lại giả lập. Dùng màn hình ngang 1280 × 720, DPI 240, giao diện tiếng Anh. Cấu hình mẫu là LDPlayer 9.1.49.3 64-bit, 60 FPS.
-3. Đăng nhập game, mở **Quest → Maze Dive** và kiểm tra đội hình. Chạy `MazePilot.exe`. Bảng điều khiển tiếng Việt mở ở một địa chỉ 127.0.0.1 ngẫu nhiên trong trình duyệt mặc định.
-4. Mở **Kết nối → Quét thiết bị**. Nếu cần, nhập đường dẫn đầy đủ tới adb.exe trong thư mục cài LDPlayer. Khi thấy nhiều máy, chọn đúng mã. Nếu ADB chưa liệt kê máy, nhập địa chỉ cục bộ của máy, ví dụ `127.0.0.1:5555`. Lưu thiết lập.
-5. Ở **Nhiệm vụ**, giữ **Chỉ quan sát** và bấm **Bắt đầu**. Trên màn Maze Dive, nhật ký phải hiện dự kiến mở danh sách Area. Chế độ này không chạm màn hình, không mua và không tự chuyển bước.
-6. Bấm **Dừng**, xem lại **Tiêu Ore**. Chọn Area đã mở khóa, đặt 1 lượt, bỏ chọn **Chỉ quan sát** rồi bấm **Bắt đầu**. Theo dõi lượt thử đầu. Nút Bắt đầu tự lưu cấu hình. Mỗi lần mở lại app sẽ bật lại chế độ quan sát.
-7. Dùng **Tạm dừng** để xử lý thủ công, **Tiếp tục** để chạy tiếp hoặc **F10** để yêu cầu dừng. Thao tác đã gửi đến LDPlayer vẫn có thể hoàn tất. Để đóng hẳn, chọn **Thoát ứng dụng**. Nếu tab mất liên lạc 100 giây, bộ điều khiển tự thoát. Giữ tab hoạt động khi chạy nền.
+Gói portable chạy trực tiếp sau khi giải nén. Phiên bản 0.2 lưu dữ liệu riêng theo tài khoản Windows để vẫn ghi được khi thư mục ứng dụng bị giới hạn quyền ghi.
+
+Nhấn **Win + R**, nhập `%LOCALAPPDATA%\MazePilot` rồi nhấn **Enter**.
+
+| Tệp | Nội dung |
+| --- | --- |
+| `settings.json` | Cấu hình đã lưu |
+| `session.log`, `previous.log` | Nhật ký hoạt động |
+| `last-error.png` | Ảnh màn hình lỗi gần nhất nếu app chụp được |
+| `error.log` | Chi tiết lỗi nếu có |
+
+Nếu chuyển sang máy khác và muốn giữ cấu hình, hãy đóng app rồi sao chép riêng `settings.json` vào cùng đường dẫn trên máy mới. Kiểm tra lại đường dẫn ADB và mã giả lập. Xóa thư mục ứng dụng vẫn để lại dữ liệu trong hồ sơ Windows.
+
+## Kết nối và dừng ứng dụng
+
+Nếu không tìm thấy thiết bị, điền đường dẫn đầy đủ tới `adb.exe` trong thư mục LDPlayer. Khi có nhiều máy, chọn đúng mã giả lập. Có thể nhập địa chỉ ADB cục bộ của máy, ví dụ `127.0.0.1:5555`.
+
+Dùng **Tạm dừng** để xử lý thủ công, **Tiếp tục** để chạy tiếp hoặc **F10** để dừng. Thao tác đã gửi đến LDPlayer vẫn có thể hoàn tất. Chọn **Thoát ứng dụng** để đóng hẳn. Nếu tab mất liên lạc 100 giây, bộ điều khiển tự thoát. Giữ tab hoạt động khi chạy nền.
 
 ## Cách app quyết định
 
