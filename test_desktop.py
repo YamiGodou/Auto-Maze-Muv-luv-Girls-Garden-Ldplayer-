@@ -1,0 +1,174 @@
+"""Headless Qt and portable storage smoke tests. No live Android input."""
+
+import json
+import os
+import sys
+import threading
+import time
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
+
+import cv2
+import numpy as np
+from PySide6.QtWidgets import QApplication
+
+from app import Session, Slots
+from desktop import Window
+from strategy import DEFAULT
+from vision import Screen
+
+
+class SessionTests(unittest.TestCase):
+    def test_coordinates(self):
+        frame = Screen(np.zeros((1080, 1920, 3), np.uint8), None)
+        self.assertEqual(frame.native((500, 310)), (750, 465))
+        self.assertEqual(
+            frame.native((60, 75, 888, 222, 415)), (90, 113, 1332, 333, 415)
+        )
+        with self.assertRaises(ValueError):
+            frame.native((1280, 520))
+
+    def test_duplicate_device(self):
+        locks = Slots()
+        a, b = Session(slots=locks), Session(slots=locks)
+        a.reserve("emulator-5554")
+        with self.assertRaises(ValueError):
+            b.reserve("127.0.0.1:5555")
+        b.reserve("emulator-5556")
+        locks.release(a)
+        b.reserve("127.0.0.1:5555")
+
+    def test_native_error_image(self):
+        with TemporaryDirectory() as root:
+            base = Path(root)
+            with patch.dict(os.environ, {"LOCALAPPDATA": str(base / "unused")}):
+                session = Session(root=base)
+                session.stop.wait = Mock(return_value=False)
+                d = Mock()
+                d.connect.return_value = "emulator-5554"
+                d.snap.side_effect = [
+                    np.zeros(size, np.uint8)
+                    for size in [(720, 1280, 3), (1080, 1920, 3)]
+                ]
+                with self.assertRaisesRegex(RuntimeError, "Độ phân giải"):
+                    session.loop(DEFAULT, d)
+                d.input.assert_not_called()
+                image = cv2.imdecode(
+                    np.fromfile(str(base / "screenshots/last-error.png"), np.uint8), 1
+                )
+                self.assertEqual(image.shape, (1080, 1920, 3))
+                self.assertTrue((base / "logs/session.log").exists())
+                self.assertFalse((base / "unused").exists())
+
+
+class Desktop(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.qt = QApplication.instance() or QApplication(
+            [sys.argv[0], "-platform", "offscreen"]
+        )
+        cls.qt.setStyle("Fusion")
+
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.win = Window(self.root)
+        self.qt.processEvents()
+
+    def tearDown(self):
+        self.win.close()
+        self.qt.processEvents()
+        self.tmp.cleanup()
+
+    def test_pages(self):
+        w = self.win
+        for i in range(5):
+            w.nav[i].click()
+            self.qt.processEvents()
+            self.assertEqual(w.pages.currentIndex(), i)
+            self.assertFalse(w.grab().isNull())
+        w.theme_btn.click()
+        self.assertTrue(w.dark)
+        w.close()
+        self.win = Window(self.root)
+        self.assertTrue(self.win.dark)
+
+    def test_portable(self):
+        w = self.win
+        w.area.setValue(198)
+        w.runs.setValue(0)
+        w.dry.click()
+        w.routes.down.click()
+        w.items.add.click()
+        w.extra.click()
+        w.save_btn.click()
+        cfg = json.loads((self.root / "config/settings.json").read_text("utf-8"))
+        self.assertEqual(cfg["routes"][0], "event")
+        self.assertEqual(len(cfg["items"]), 3)
+        self.assertTrue(cfg["extra"])
+        self.assertFalse(cfg["dry"])
+        self.assertEqual(cfg["runs"], 0)
+        self.assertEqual(cfg["area"], 198)
+        w.close()
+        target = self.root / "copied"
+        target.mkdir()
+        (self.root / "config").rename(target / "config")
+        self.win = Window(target)
+        self.assertEqual(self.win.read()["area"], 198)
+        self.assertTrue(self.win.read()["dry"])
+
+    @patch("desktop.Device")
+    def test_scan(self, device):
+        w = self.win
+        device.return_value.scan.return_value = ["emulator-5554"]
+        w.scan_btn.click()
+        deadline = time.monotonic() + 3
+        while w.scanning and time.monotonic() < deadline:
+            w.poll()
+            time.sleep(0.02)
+        self.assertEqual(w.read()["serial"], "emulator-5554")
+
+    @patch("desktop.QInputDialog.getText", return_value=("Farm 2", True))
+    @patch("app.Device")
+    def test_workers(self, device, _):
+        w = self.win
+
+        def fake(cfg):
+            d = Mock()
+            d.connect.return_value = cfg["serial"]
+            return d
+
+        device.side_effect = fake
+        running = threading.Barrier(3, timeout=8)
+
+        def loop(session, cfg, d):
+            session.reserve(d.connect())
+            running.wait()
+            session.stop.wait(8)
+
+        with patch.object(Session, "loop", loop):
+            w.serial.setCurrentText("emulator-5554")
+            w.start.click()
+            w.new_profile()
+            self.assertEqual(w.current.name, "Farm 2")
+            self.assertEqual(w.serial.currentText(), "")
+            w.serial.setCurrentText("emulator-5556")
+            w.start.click()
+            running.wait()
+            self.assertEqual(len(w.slots.owners), 2)
+            w.pause.click()
+            self.assertTrue(w.sessions[1].pause.is_set())
+            self.assertFalse(w.sessions[0].pause.is_set())
+            w.profiles.setCurrentIndex(0)
+            self.assertEqual(w.serial.currentText(), "emulator-5554")
+            w.stop_key.activated.emit()
+            for s in w.sessions:
+                s.worker.join(timeout=1)
+                self.assertFalse(s.active())
+            self.assertFalse(w.slots.owners)
+
+
+if __name__ == "__main__":
+    unittest.main()

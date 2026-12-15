@@ -1,23 +1,43 @@
+"""Windows portable entry point. Keep diagnostics next to the executable."""
+
 import ctypes
+import os
 import sys
 import traceback
 from pathlib import Path
 
 check = "--check" in sys.argv
 try:
-    import os
-
-    import app
+    os.chdir(Path(__file__).resolve().parent)
+    if check:
+        sys.argv += ["-platform", "offscreen"]
+    from desktop import run
 
     if check:
-        reader = app.Reader()
-        assert len(app.ITEMS) == 42
+        from tempfile import TemporaryDirectory
+
+        from PySide6.QtWidgets import QApplication
+
+        from desktop import Window
+        from strategy import ITEMS
+        from vision import Reader
+
+        qt = QApplication(sys.argv)
+        qt.setStyle("Fusion")
+        reader = Reader()
+        assert len(ITEMS) == 42
+        with TemporaryDirectory(dir=".") as folder:
+            win = Window(Path(folder))
+            for i in range(win.pages.count()):
+                win.visit(i)
+                qt.processEvents()
+                assert not win.grab().isNull()
+            win.close()
         Path("check.txt").write_text(
-            "OK: Python, NumPy, OpenCV, OCR, item catalog", "utf-8"
+            "OK: MazePilot 0.3, Qt Widgets, OpenCV, OCR, 42 items", "utf-8"
         )
     else:
-        os.chdir(Path(__file__).resolve().parent)
-        app.main()
+        run()
 except Exception:
     if check:
         Path("check.txt").write_text(traceback.format_exc(), "utf-8")

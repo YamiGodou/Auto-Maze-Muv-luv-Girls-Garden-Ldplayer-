@@ -1,4 +1,4 @@
-"""Read a 1280x720 English Maze Dive screen. No Android input here."""
+"""Read an English Maze Dive screen using 1280x720 reference coordinates. No Android input here."""
 
 import base64
 import json
@@ -46,10 +46,28 @@ class Reader:
 
 class Screen:
     def __init__(self, im, reader):
-        if im is None or im.shape != (720, 1280, 3):
-            raise ValueError("Cần màn hình LDPlayer ngang 1280 × 720.")
+        if im is None or im.shape not in ((720, 1280, 3), (1080, 1920, 3)):
+            raise ValueError("Đặt LDPlayer nằm ngang, 1920 × 1080 hoặc 1280 × 720.")
+        self.size = (im.shape[1], im.shape[0])
+        if self.size == (1920, 1080):
+            im = cv.resize(im, (1280, 720), interpolation=cv.INTER_AREA)
         self.im, self.ocr = im, reader
         self.gray = cv.cvtColor(im, cv.COLOR_BGR2GRAY)
+
+    def native(self, point):
+        """Scale tap/swipe endpoints, never the swipe duration."""
+        if not point:
+            return ()
+        if len(point) not in (2, 5):
+            raise ValueError("Thiếu tọa độ.")
+        coords = []
+        for i, v in enumerate(point[:4]):
+            axis = i % 2
+            base = (1280, 720)[axis]
+            if type(v) is not int or not 0 <= v < base:
+                raise ValueError("Tọa độ ngoài màn hình.")
+            coords.append((v * self.size[axis] + base // 2) // base)
+        return (*coords, *point[4:])
 
     def score(self, name):
         x, y, w, h, ref = FEATURES[name]

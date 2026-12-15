@@ -8,3 +8,8 @@ The portable package includes the following components and their supplied licens
 - Tesseract OCR and tessdata_fast English model, Apache License 2.0 (Apache-2.0.txt)
   Copyright 1988-1995 Hewlett Packard Company, 2006-2022 Google Inc.
   https://github.com/tesseract-ocr/tessdata_fast
+- PySide6 Essentials, shiboken6 and Qt Core/Gui/Widgets 6.8.3, copyright The Qt Company Ltd and other contributors. These are dynamically loaded under LGPLv3. See LGPL-3 and GPL-3 for license terms. You may replace those libraries with compatible modified builds and reverse engineer to debug such modifications.
+  Corresponding upstream sources:
+  https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz
+  https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.8.3-src/
+  https://code.qt.io/cgit/pyside/pyside-setup.git/tag/?h=v6.8.3

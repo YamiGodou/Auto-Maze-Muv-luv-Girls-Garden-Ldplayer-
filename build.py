@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "cache"
 OUT = ROOT / "dist" / "MazePilot"
 SHA = {
+    "PySide6_Essentials-6.8.3-cp39-abi3-win_amd64.whl": "3c0fae5550aff69f2166f46476c36e0ef56ce73d84829eac4559770b0c034b07",
+    "shiboken6-6.8.3-cp39-abi3-win_amd64.whl": "bca3a94513ce9242f7d4bbdca902072a1631888e0aa3a8711a52cc5dbe93588f",
     "embed.zip": "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3",
     "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
     "numpy-1.26.4-cp312-cp312-win_amd64.whl": "08beddf13648eb95f8d867350f6a018a4be2e5ad54c8d8caed89ebca558b2818",
@@ -31,6 +33,42 @@ def fetch(path, url):
 def verify(path):
     if hashlib.sha256(path.read_bytes()).hexdigest() != SHA[path.name]:
         raise ValueError("SHA-256 mismatch: " + str(path))
+
+
+def include(name):
+    # No video decoder or web engine is used for ADB snapshots or Qt Widgets.
+    if name.startswith("cv2/opencv_videoio_ffmpeg"):
+        return False
+    if not name.startswith("PySide6/"):
+        return True
+    file = name.split("/", 1)[1]
+    return file in {
+        "__init__.py",
+        "_config.py",
+        "_git_pyside_version.py",
+        "Qt6Core.dll",
+        "Qt6Gui.dll",
+        "Qt6Widgets.dll",
+        "QtCore.pyd",
+        "QtGui.pyd",
+        "QtWidgets.pyd",
+        "pyside6.abi3.dll",
+        "plugins/platforms/qwindows.dll",
+        "plugins/platforms/qoffscreen.dll",
+        "plugins/imageformats/qico.dll",
+        "concrt140.dll",
+    } or file.startswith(("msvcp", "vcruntime", "support/", "LICENSE"))
+
+
+def unpack(runtime):
+    for name in SHA:
+        if name.endswith((".zip", ".whl")):
+            verify(CACHE / name)
+            with ZipFile(CACHE / name) as archive:
+                archive.extractall(
+                    runtime, [n for n in archive.namelist() if include(n)]
+                )
+    (runtime / "python312._pth").write_text("python312.zip\n.\n..\n", encoding="ascii")
 
 
 def main():
@@ -71,14 +109,12 @@ def main():
             check=True,
         )
     runtime = OUT / "runtime"
-    for name in SHA:
-        if name.endswith((".zip", ".whl")):
-            verify(CACHE / name)
-            with ZipFile(CACHE / name) as archive:
-                archive.extractall(runtime)
-    (runtime / "python312._pth").write_text("python312.zip\n.\n..\n", encoding="ascii")
+    unpack(runtime)
+    for folder in ("config", "logs", "screenshots"):
+        (OUT / folder).mkdir()
     (OUT / "tessdata").mkdir()
     shutil.copy(model, OUT / "tessdata")
+    shutil.copytree(ROOT / "docs", OUT / "docs")
     for filename in (
         "app.py",
         "boot.py",
@@ -87,7 +123,11 @@ def main():
         "vision.py",
         "test_pilot.py",
         "features.json",
-        "index.html",
+        "desktop.py",
+        "style.py",
+        "test_desktop.py",
+        "LGPL-3",
+        "GPL-3",
         "README.md",
         "NOTICE.txt",
         "Apache-2.0.txt",
@@ -104,13 +144,14 @@ def main():
             "-municode",
             "-Wl,--subsystem,windows",
             "launcher.c",
+            "resources.rc",
             "-luser32",
             "-o",
             str(OUT / "MazePilot.exe"),
         ],
         check=True,
     )
-    shutil.make_archive(str(OUT) + "-0.2-win64", "zip", OUT.parent, OUT.name)
+    shutil.make_archive(str(OUT) + "-0.3-win64", "zip", OUT.parent, OUT.name)
 
 
 if __name__ == "__main__":

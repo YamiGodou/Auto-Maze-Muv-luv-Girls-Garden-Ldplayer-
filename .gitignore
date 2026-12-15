@@ -14,3 +14,7 @@ cache/
 tessdata/
 settings.json
 check.txt
+/config/
+/logs/
+/screenshots/
+*.tmp

@@ -1,0 +1,899 @@
+"""MazePilot 0.3 desktop application. All widget updates happen on the Qt thread."""
+
+import ctypes
+import json
+import os
+import queue
+import re
+import subprocess
+import sys
+import threading
+from copy import deepcopy
+from uuid import uuid4
+
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QFont, QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QAbstractSpinBox,
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMainWindow,
+    QMenu,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QStackedWidget,
+    QSystemTrayIcon,
+    QVBoxLayout,
+)
+
+from app import Session, Slots, portable, save_json
+from device import Device
+from strategy import ITEMS, LABEL
+from style import Banner, Choice, Number, Switch, glyph, theme
+from vision import ROOT
+
+
+def label(value="", role="", wrap=False):
+    node = QLabel(value)
+    node.setTextFormat(Qt.TextFormat.PlainText)
+    node.setObjectName(role)
+    node.setWordWrap(wrap)
+    return node
+
+
+def button(text, fn, role="", icon="", color="#66839c"):
+    b = QPushButton(text)
+    b.setObjectName(role)
+    b.setCursor(Qt.CursorShape.PointingHandCursor)
+    if icon:
+        b.setIcon(glyph(icon, color))
+        b.setIconSize(QSize(17, 17))
+    b.clicked.connect(lambda: fn())
+    return b
+
+
+def box(horizontal=False, role="", padding=0, gap=10, widget=None):
+    frame = widget if widget is not None else QFrame()
+    if role:
+        frame.setObjectName(role)
+    layout = (QHBoxLayout if horizontal else QVBoxLayout)(frame)
+    layout.setContentsMargins(padding, padding, padding, padding)
+    layout.setSpacing(gap)
+    return frame, layout
+
+
+def row(*widgets, gap=9):
+    w, layout = box(True, gap=gap)
+    for child in widgets:
+        if child is None:
+            layout.addStretch()
+        else:
+            layout.addWidget(child)
+    return w
+
+
+def icon_label(name, color="#009e8a", size=20):
+    v = label()
+    v.setFixedSize(size, size)
+    v.setPixmap(glyph(name, color).pixmap(size, size))
+    return v
+
+
+def field(title, control):
+    frame, layout = box(gap=5)
+    layout.addWidget(label(title, "muted"))
+    layout.addWidget(control)
+    control.setAccessibleName(title)
+    return frame
+
+
+def toggle(title):
+    check = QCheckBox(title)
+    check.setObjectName("toggle")
+    check.setCursor(Qt.CursorShape.PointingHandCursor)
+    return check, row(Switch(check), check, None)
+
+
+class Order(QFrame):
+    def __init__(self, title, names, optional=False):
+        super().__init__()
+        self.names = names
+        self.setObjectName("card")
+        _, layout = box(padding=18, widget=self)
+        self.list = QListWidget()
+        self.list.setAccessibleName(title)
+        self.list.setMinimumHeight(155 if optional else 212)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.up = button("↑  Lên", lambda: self.move(-1), "compact")
+        self.down = button("↓  Xuống", lambda: self.move(1), "compact")
+        layout.addWidget(label(title, "title"))
+        if optional:
+            self.catalog = Choice()
+            self.catalog.setAccessibleName("Danh mục Tune-up")
+            self.catalog.setSizeAdjustPolicy(
+                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+            )
+            self.catalog.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+            )
+            self.add = button("Thêm", self.append, "go", "plus", "#ffffff")
+            layout.addWidget(row(self.catalog, self.add))
+        layout.addWidget(self.list, 1)
+        self.remove = button("Xóa mục", self.drop, "danger")
+        layout.addWidget(row(self.up, self.down, None, self.remove))
+        self.remove.setVisible(optional)
+        self.list.currentRowChanged.connect(self.buttons)
+
+    def buttons(self):
+        idx = self.list.currentRow()
+        self.up.setEnabled(idx > 0)
+        self.down.setEnabled(0 <= idx < self.list.count() - 1)
+        self.remove.setEnabled(idx >= 0)
+
+    def fill(self, keys, select=0):
+        self.list.clear()
+        for i, k in enumerate(keys, 1):
+            item = QListWidgetItem(f"{i:02d}    {self.names[k]}")
+            item.setToolTip(self.names[k])
+            item.setData(Qt.ItemDataRole.UserRole, k)
+            self.list.addItem(item)
+        self.list.setCurrentRow(min(select, len(keys) - 1))
+        if hasattr(self, "catalog"):
+            self.catalog.clear()
+            for key in sorted(self.names, key=self.names.get):
+                if key not in keys:
+                    self.catalog.addItem(self.names[key], key)
+            self.add.setEnabled(self.catalog.count() > 0)
+        self.buttons()
+
+    def keys(self):
+        return [
+            self.list.item(i).data(Qt.ItemDataRole.UserRole)
+            for i in range(self.list.count())
+        ]
+
+    def move(self, delta):
+        keys = self.keys()
+        i = self.list.currentRow()
+        j = i + delta
+        if i >= 0 and 0 <= j < len(keys):
+            keys[i], keys[j] = keys[j], keys[i]
+            self.fill(keys, j)
+
+    def append(self):
+        key = self.catalog.currentData()
+        if key:
+            self.fill([*self.keys(), key], self.list.count())
+
+    def drop(self):
+        keys = self.keys()
+        i = self.list.currentRow()
+        if i >= 0:
+            keys.pop(i)
+            self.fill(keys, i)
+
+
+PAGES = ["Nhiệm vụ", "Chiến thuật", "Tiêu Ore", "Kết nối", "Nhật ký"]
+ICONS = ["home", "path", "ore", "plug", "log"]
+
+
+class Window(QMainWindow):
+    def __init__(self, root=ROOT):
+        super().__init__()
+        self.root = root
+        portable(root)
+        self.setWindowTitle("MazePilot 0.3  ·  Maze Dive")
+        self.setWindowIcon(glyph("logo"))
+        available = QApplication.primaryScreen().availableGeometry()
+        self.resize(
+            min(1060, available.width() - 30), min(696, available.height() - 55)
+        )
+        self.setMinimumSize(860, 540)
+        self.options = root / "config" / "desktop.json"
+        self.dark = False
+        try:
+            self.dark = json.loads(self.options.read_text("utf-8")).get("dark") is True
+        except (ValueError, OSError, AttributeError):
+            pass
+        self.slots = Slots()
+        self.sessions = [Session(root=root, slots=self.slots)]
+        for file in sorted((root / "config").glob("player-*.json")):
+            if re.fullmatch("player-[0-9a-f]{8}", file.stem):
+                self.sessions.append(Session(file.stem, root, self.slots))
+        self.current = self.sessions[0]
+        self.drafts = {}
+        self.scan_queue = queue.Queue()
+        self.scanning = False
+        self.tray = None
+        self.last_logs = None
+        self.locked = []
+        shell, split = box(True, "canvas", gap=0)
+        self.setCentralWidget(shell)
+        split.addWidget(self.sidebar())
+        body, content = box(gap=0)
+        split.addWidget(body, 1)
+        self.title = label(PAGES[0], "head")
+        self.badge = label("Sẵn sàng", "badge")
+        self.save_btn = button("Lưu thiết lập", self.save, "", "save")
+        heading = row(self.title, None, self.badge, self.save_btn)
+        heading.layout().setContentsMargins(26, 18, 26, 6)
+        content.addWidget(heading)
+        self.pages = QStackedWidget()
+        content.addWidget(self.pages, 1)
+        for page in [
+            self.home(),
+            self.plan(),
+            self.store(),
+            self.connection(),
+            self.history(),
+        ]:
+            area = QScrollArea()
+            area.setWidgetResizable(True)
+            area.setWidget(page)
+            self.pages.addWidget(area)
+        content.addWidget(self.footer())
+        self.set_theme()
+        self.setup_tray()
+        self.load_profile(0)
+        self.visit(0)
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.poll)
+        self.timer.start(180)
+        self.stop_key = QShortcut(QKeySequence("F10"), self)
+        self.stop_key.activated.connect(self.stop_all)
+        self.poll()
+
+    def sidebar(self):
+        panel, layout = box(role="rail", padding=15, gap=6)
+        panel.setFixedWidth(216)
+        layout.addSpacing(10)
+        layout.addWidget(
+            row(icon_label("logo", size=34), label("MazePilot", "brand"), None)
+        )
+        layout.addSpacing(18)
+        self.profiles = Choice()
+        self.profiles.setObjectName("profiles")
+        self.profiles.setAccessibleName("Hồ sơ LDPlayer")
+        self.profiles.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.profiles.addItems([s.name for s in self.sessions])
+        self.profiles.currentIndexChanged.connect(self.load_profile)
+        add = button("", self.new_profile, "side", "plus", "#65e0c7")
+        add.setFixedWidth(32)
+        add.setStyleSheet("padding:3px")
+        add.setToolTip("Thêm hồ sơ cho giả lập khác")
+        add.setAccessibleName("Thêm hồ sơ")
+        layout.addWidget(row(label("HỒ SƠ", "meta"), None, add))
+        layout.addWidget(self.profiles)
+        layout.addSpacing(12)
+        self.nav = []
+        for i, text in enumerate(PAGES):
+            b = button("   " + text, lambda i=i: self.visit(i), "nav")
+            b.setCheckable(True)
+            b.setIconSize(QSize(20, 20))
+            self.nav.append(b)
+            layout.addWidget(b)
+        layout.addStretch()
+        self.running = label("", "meta")
+        layout.addWidget(self.running)
+        self.theme_btn = button("", self.flip_theme, "side")
+        layout.addWidget(self.theme_btn)
+        self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
+        layout.addWidget(self.tray_btn)
+        layout.addWidget(label("  v0.3     •     F10 dừng tất cả", "meta"))
+        return panel
+
+    def footer(self):
+        panel, layout = box(True, "footer", gap=10)
+        layout.setContentsMargins(26, 15, 26, 15)
+        self.dry, t = toggle("Chỉ quan sát")
+        t.setToolTip("Chỉ đọc màn hình và ghi thao tác dự kiến. Không gửi lệnh chạm.")
+        self.locked.append(t)
+        layout.addWidget(t)
+        layout.addStretch()
+        self.pause = button("Tạm dừng", self.toggle_pause, "", "pause")
+        self.stop = button("Dừng", self.request_stop, "danger", "stop", "#cd5361")
+        self.start = button("Bắt đầu", self.begin, "go", "start", "#ffffff")
+        for b in (self.pause, self.stop, self.start):
+            b.setMinimumWidth(106)
+            b.setMinimumHeight(42)
+            layout.addWidget(b)
+        self.dry.toggled.connect(self.summarize)
+        return panel
+
+    @staticmethod
+    def page():
+        w, layout = box(role="canvas", gap=16)
+        layout.setContentsMargins(26, 15, 26, 20)
+        return w, layout
+
+    def home(self):
+        w, layout = self.page()
+        banner, bl = box(padding=20, gap=3, widget=Banner())
+        bl.setContentsMargins(24, 15, 24, 15)
+        banner.setFixedHeight(122)
+        self.banner = label("", "big")
+        self.screen = label("", "subtitle")
+        bl.addWidget(label("MAZE DIVE", "kicker"))
+        bl.addWidget(self.banner)
+        bl.addWidget(self.screen)
+        layout.addWidget(banner)
+        stats, sl = box(True, "card", 17, 12)
+        self.metrics = []
+        for text, icon in zip(
+            ["Lượt đã xong", "Ore nhận được", "Lần mua", "Thời gian"],
+            ["check", "ore", "cart", "clock"],
+        ):
+            if self.metrics:
+                sep = QFrame()
+                sep.setObjectName("division")
+                sep.setFixedSize(1, 46)
+                sl.addWidget(sep)
+            metric, m = box(gap=5)
+            m.addWidget(
+                row(icon_label(icon, size=17), label(text, "muted"), None, gap=6)
+            )
+            value = label("0", "number")
+            self.metrics.append(value)
+            m.addWidget(value)
+            sl.addWidget(metric, 1)
+        layout.addWidget(stats)
+        pair, pl = box(True, gap=16)
+        self.setup, setup = box(role="card", padding=18, gap=10)
+        self.area = Number()
+        self.area.setRange(1, 200)
+        self.area.setValue(50)
+        self.runs = Number()
+        self.runs.setRange(0, 9999)
+        self.runs.setSpecialValueText("Liên tục")
+        self.runs.setValue(1)
+        for spin in (self.area, self.runs):
+            spin.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.PlusMinus)
+        setup.addWidget(label("Thiết lập lượt chạy", "title"))
+        fields, fl = box(True, gap=12)
+        fl.addWidget(field("Area bắt đầu", self.area), 1)
+        fl.addWidget(field("Số lượt", self.runs), 1)
+        setup.addWidget(fields)
+        setup.addWidget(
+            label("Area 1–200. Đặt 0 lượt để chạy liên tục.", "muted", True)
+        )
+        setup.addSpacing(2)
+        self.summary = label("", "muted", True)
+        setup.addWidget(self.summary)
+        setup.addStretch()
+        setup.addWidget(
+            row(button("Chỉnh chiến thuật  →", lambda: self.visit(1), "link"), None)
+        )
+        self.locked.append(fields)
+        pl.addWidget(self.setup, 1)
+        feed, f = box(role="card", padding=18, gap=9)
+        f.addWidget(
+            row(
+                label("Hoạt động", "title"),
+                None,
+                button("Nhật ký  →", lambda: self.visit(4), "link"),
+            )
+        )
+        self.feed = QStackedWidget()
+        guide, g = box(gap=8)
+        for num, step in enumerate(
+            [
+                "Mở Maze Dive trên LDPlayer.",
+                "Chọn thiết bị trong Kết nối.",
+                "Bắt đầu ở chế độ quan sát.",
+            ],
+            1,
+        ):
+            badge = label(str(num), "step")
+            badge.setFixedSize(30, 28)
+            badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            g.addWidget(row(badge, label(step, "muted", True)))
+        g.addStretch()
+        g.addWidget(
+            row(button("Thiết lập kết nối", lambda: self.visit(3), "", "plug"), None)
+        )
+        self.feed.addWidget(guide)
+        log, lines = box(gap=8)
+        self.preview = []
+        for i in range(4):
+            text = label("", "muted" if i else "", True)
+            text.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            lines.addWidget(text)
+            self.preview.append(text)
+        lines.addStretch()
+        self.feed.addWidget(log)
+        f.addWidget(self.feed)
+        pl.addWidget(feed, 1)
+        layout.addWidget(pair, 1)
+        return w
+
+    def plan(self):
+        w, layout = self.page()
+        layout.addWidget(
+            label(
+                "Đưa lựa chọn ưu tiên lên đầu danh sách. App giữ đội hình hiện tại.",
+                "muted",
+                True,
+            )
+        )
+        self.routes = Order("Đường đi", LABEL)
+        self.buffs = Order("Relic", LABEL)
+        pair, pl = box(True, gap=14)
+        pl.addWidget(self.routes, 1)
+        pl.addWidget(self.buffs, 1)
+        layout.addWidget(pair, 1)
+        self.locked.append(pair)
+        layout.addWidget(
+            label(
+                "Chọn phương án đầu trong Event và bỏ qua Shop trong Maze. Khi không có Relic ưu tiên, app chọn ngẫu nhiên.",
+                "muted",
+                True,
+            )
+        )
+        return w
+
+    def store(self):
+        w, layout = self.page()
+        card, cl = box(role="card", padding=18)
+        self.spend, buy = toggle("Tự mua trong Tune-up cuối lượt")
+        self.extra, extra = toggle("Mua thêm ngoài danh sách nếu còn Ore")
+        self.more = extra
+        cl.addWidget(buy)
+        cl.addWidget(extra)
+        self.ore_info = label("", "muted", True)
+        cl.addWidget(self.ore_info)
+        self.items = Order("Thứ tự mua", ITEMS, True)
+        layout.addWidget(card)
+        layout.addWidget(self.items, 1)
+        self.locked.extend([card, self.items])
+        self.spend.toggled.connect(self.summarize)
+        self.extra.toggled.connect(self.summarize)
+        return w
+
+    def connection(self):
+        w, layout = self.page()
+        pane, p = box(role="card", padding=20, gap=12)
+        p.addWidget(label("LDPlayer 9", "title"))
+        p.addWidget(
+            label(
+                "Bật ADB cục bộ rồi khởi động lại LDPlayer. Dùng game tiếng Anh, màn hình ngang 1920 × 1080 (DPI 280) hoặc 1280 × 720 (DPI 240). App tự nhận độ phân giải.",
+                "muted",
+                True,
+            )
+        )
+        self.adb = QLineEdit()
+        self.adb.setPlaceholderText("Tự tìm trong các thư mục LDPlayer phổ biến")
+        p.addWidget(
+            field("Đường dẫn adb.exe", row(self.adb, button("Chọn tệp", self.browse)))
+        )
+        self.serial = Choice()
+        self.serial.setEditable(True)
+        self.serial.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        self.serial.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.serial.lineEdit().setPlaceholderText("Tự chọn nếu chỉ có một máy")
+        self.scan_btn = button("Quét thiết bị", self.scan, "go", "plug", "#ffffff")
+        p.addWidget(field("Mã thiết bị ADB", row(self.serial, self.scan_btn)))
+        self.scan_status = label(
+            "Ví dụ emulator-5554 hoặc 127.0.0.1:5555. Mỗi hồ sơ dùng một máy riêng.",
+            "muted",
+            True,
+        )
+        p.addWidget(self.scan_status)
+        self.recover, t = toggle("Thử kết nối lại và khôi phục game khi có thể")
+        p.addWidget(t)
+        layout.addWidget(pane)
+        self.locked.append(pane)
+        profile, c = box(role="card", padding=18)
+        self.name = QLineEdit()
+        self.name.setMaxLength(32)
+        c.addWidget(field("Tên hồ sơ", self.name))
+        self.remove_btn = button("Gỡ hồ sơ", self.remove_profile, "danger")
+        c.addWidget(
+            row(
+                button(
+                    "Mở thư mục cấu hình",
+                    lambda: self.folder(self.root / "config"),
+                    "link",
+                ),
+                None,
+                self.remove_btn,
+            )
+        )
+        layout.addWidget(profile)
+        self.locked.append(profile)
+        layout.addStretch()
+        return w
+
+    def history(self):
+        w, layout = self.page()
+        card, c = box(role="card", padding=18)
+        c.addWidget(
+            row(
+                label("Hoạt động gần nhất", "title"),
+                None,
+                button("Mở nhật ký", lambda: self.folder(self.current.logs_dir)),
+                button("Ảnh lỗi", lambda: self.folder(self.current.shots)),
+            )
+        )
+        self.logbox = QPlainTextEdit()
+        self.logbox.setReadOnly(True)
+        self.logbox.setPlaceholderText("Nhật ký sẽ xuất hiện khi bắt đầu một phiên.")
+        c.addWidget(self.logbox, 1)
+        c.addWidget(
+            label(
+                "Tệp được lưu trong logs và screenshots bên cạnh MazePilot.exe.",
+                "muted",
+                True,
+            )
+        )
+        layout.addWidget(card, 1)
+        return w
+
+    def visit(self, i):
+        self.pages.setCurrentIndex(i)
+        self.title.setText(PAGES[i])
+        for n, b in enumerate(self.nav):
+            b.setChecked(n == i)
+            b.setIcon(glyph(ICONS[n], "#72efd4" if n == i else "#b8cadc"))
+
+    def set_theme(self):
+        QApplication.instance().setStyleSheet(theme(self.dark))
+        self.theme_btn.setText("   Giao diện sáng" if self.dark else "   Giao diện tối")
+        self.theme_btn.setIcon(glyph("sun" if self.dark else "moon"))
+
+    def flip_theme(self):
+        self.dark = not self.dark
+        self.set_theme()
+        try:
+            save_json(self.options, {"dark": self.dark})
+        except OSError as err:
+            self.warn(err)
+
+    def setup_tray(self):
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            self.tray_btn.setEnabled(False)
+            self.tray_btn.setToolTip("Khay hệ thống hiện không khả dụng.")
+            return
+        self.tray = QSystemTrayIcon(self.windowIcon(), self)
+        menu = QMenu(self)
+        menu.addAction("Mở MazePilot", self.restore)
+        menu.addAction("Dừng mọi hồ sơ (F10)", self.stop_all)
+        menu.addSeparator()
+        menu.addAction("Thoát", self.close)
+        self.tray.setContextMenu(menu)
+        self.tray.activated.connect(self.tray_event)
+        self.tray.show()
+
+    def tray_event(self, reason):
+        if reason in (
+            QSystemTrayIcon.ActivationReason.Trigger,
+            QSystemTrayIcon.ActivationReason.DoubleClick,
+        ):
+            self.restore()
+
+    def to_tray(self):
+        if self.tray and self.tray.isSystemTrayAvailable():
+            self.hide()
+        else:
+            self.showMinimized()
+
+    def restore(self):
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
+    def warn(self, err):
+        QMessageBox.warning(self, "MazePilot", str(err))
+
+    def folder(self, path):
+        try:
+            path.mkdir(exist_ok=True, parents=True)
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+                self.warn(str(path))
+        except OSError as err:
+            self.warn(err)
+
+    def browse(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Chọn adb.exe của LDPlayer", "", "ADB (adb.exe adb)"
+        )
+        if path:
+            self.adb.setText(path)
+
+    def scan(self):
+        if self.scanning:
+            return
+        self.scanning = True
+        self.scan_btn.setEnabled(False)
+        self.scan_status.setText("Đang tìm thiết bị…")
+        cfg = self.read()
+        target = self.current
+
+        def work():
+            try:
+                devices = Device(cfg).scan()
+                self.scan_queue.put((target, devices, ""))
+            except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+                self.scan_queue.put((target, [], str(exc)))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def receive_scan(self):
+        try:
+            session, ids, error = self.scan_queue.get_nowait()
+        except queue.Empty:
+            return
+        self.scanning = False
+        self.scan_btn.setEnabled(True)
+        if session is not self.current or session.active():
+            return
+        selected = self.serial.currentText().strip()
+        self.serial.clear()
+        self.serial.addItems(ids)
+        self.serial.setCurrentText(selected or (ids[0] if len(ids) == 1 else ""))
+        msg = (
+            f"Tìm thấy {len(ids)} thiết bị. Chọn đúng máy trước khi chạy."
+            if ids
+            else "Không thấy thiết bị. Kiểm tra ADB cục bộ hoặc nhập địa chỉ 127.0.0.1 và cổng."
+        )
+        self.scan_status.setText(error or msg)
+        self.current.log(error or msg)
+
+    def read(self):
+        return {
+            "adb": self.adb.text().strip(),
+            "serial": self.serial.currentText().strip(),
+            "area": self.area.value(),
+            "runs": self.runs.value(),
+            "recover": self.recover.isChecked(),
+            "dry": self.dry.isChecked(),
+            "spend": self.spend.isChecked(),
+            "extra": self.extra.isChecked(),
+            "items": self.items.keys(),
+            "routes": self.routes.keys(),
+            "buffs": self.buffs.keys(),
+        }
+
+    def load_profile(self, i):
+        if i < 0:
+            return
+        if hasattr(self, "loaded"):
+            self.drafts[self.current.key] = (self.name.text(), self.read())
+        self.loaded = True
+        self.current = s = self.sessions[i]
+        name, cfg = self.drafts.get(s.key, (s.name, s.cfg))
+        self.name.setText(name)
+        self.adb.setText(cfg["adb"])
+        self.serial.clear()
+        self.serial.setCurrentText(cfg["serial"])
+        self.scan_status.setText(
+            "Ví dụ emulator-5554 hoặc 127.0.0.1:5555. Mỗi hồ sơ dùng một máy riêng."
+        )
+        for k in ("area", "runs"):
+            getattr(self, k).setValue(cfg[k])
+        for k in ("dry", "spend", "extra", "recover"):
+            getattr(self, k).setChecked(cfg[k])
+        for k in ("items", "routes", "buffs"):
+            getattr(self, k).fill(cfg[k])
+        self.remove_btn.setEnabled(s.key != "settings")
+        self.last_logs = None
+        self.summarize()
+        self.poll()
+
+    def new_profile(self):
+        name, ok = QInputDialog.getText(
+            self,
+            "Thêm hồ sơ",
+            "Tên hiển thị",
+            text=f"LDPlayer {len(self.sessions) + 1}",
+        )
+        if not ok or not name.strip():
+            return
+        s = Session("player-" + uuid4().hex[:8], self.root, self.slots)
+        s.name = name.strip()[:32]
+        cfg = deepcopy(self.current.cfg)
+        cfg.update(serial="", dry=True)
+        try:
+            if s.name in [x.name for x in self.sessions]:
+                raise ValueError("Tên hồ sơ đã có.")
+            s.save(cfg)
+        except (ValueError, OSError) as e:
+            self.warn(e)
+            return
+        self.sessions.append(s)
+        self.profiles.addItem(s.name)
+        self.profiles.setCurrentIndex(len(self.sessions) - 1)
+        self.visit(3)
+
+    def remove_profile(self):
+        s = self.current
+        if s.active() or s.key == "settings":
+            return
+        if (
+            QMessageBox.question(
+                self, "Gỡ hồ sơ", f"Gỡ {s.name}? Nhật ký và ảnh lỗi vẫn được giữ lại."
+            )
+            != QMessageBox.StandardButton.Yes
+        ):
+            return
+        try:
+            s.pref.rename(s.pref.with_suffix(".bak"))
+        except OSError as e:
+            self.warn(e)
+            return
+        index = self.sessions.index(s)
+        self.profiles.setCurrentIndex(0)
+        self.sessions.pop(index)
+        self.profiles.removeItem(index)
+        self.drafts.pop(s.key, None)
+
+    def summarize(self):
+        on = self.spend.isChecked()
+        more = self.extra.isChecked()
+        self.more.setEnabled(on)
+        self.ore_info.setText(
+            (
+                "Mua thêm trong danh mục sau khi xét các mục đã chọn."
+                if more
+                else "Chỉ mua theo danh sách bên dưới, ưu tiên từ trên xuống."
+            )
+            if on
+            else "Tắt mua sẽ kết thúc lượt và bỏ toàn bộ Ore còn lại."
+        )
+        self.ore_info.setText(
+            self.ore_info.text()
+            + (" Dùng hệ số MAX. Ore dư sẽ mất khi kết thúc lượt." if on else "")
+        )
+        self.summary.setText(
+            "Chỉ ghi thao tác dự kiến, không chạm vào game."
+            if self.dry.isChecked()
+            else (
+                "Tự chạm và tiêu Ore. Kiểm tra danh sách mua trước khi chạy."
+                if on
+                else "Tự chạm và bỏ toàn bộ Ore cuối lượt."
+            )
+        )
+
+    def persist(self, run):
+        s = self.current
+        name = self.name.text().strip()
+        prev = s.name
+        try:
+            if not name or any(x.name == name for x in self.sessions if x != s):
+                raise ValueError("Đặt tên riêng cho mỗi hồ sơ.")
+            s.name = name
+            if run:
+                s.start(self.read())
+            else:
+                s.save(self.read())
+                s.log("Đã lưu thiết lập.")
+            self.profiles.setItemText(self.sessions.index(s), name)
+            self.poll()
+        except (ValueError, OSError) as err:
+            s.name = prev
+            self.warn(err)
+
+    def begin(self):
+        self.persist(True)
+        self.visit(0)
+
+    def save(self):
+        self.persist(False)
+
+    def request_stop(self):
+        self.current.stop.set()
+        self.poll()
+
+    def stop_all(self):
+        for s in self.sessions:
+            s.stop.set()
+
+    def toggle_pause(self):
+        self.current.toggle_pause()
+        self.poll()
+
+    def poll(self):
+        self.receive_scan()
+        snap = self.current.snapshot()
+        active = snap["active"]
+        stopping = active and self.current.stop.is_set()
+        status = (
+            "Đang dừng"
+            if stopping
+            else ("Tạm dừng" if snap["paused"] else snap["state"])
+        )
+        self.badge.setText(status)
+        self.start.setEnabled(not active and not self.scanning)
+        self.stop.setEnabled(active and not stopping)
+        self.pause.setEnabled(active and not stopping)
+        pause_text = "Tiếp tục" if snap["paused"] else "Tạm dừng"
+        if self.pause.text() != pause_text:
+            self.pause.setText(pause_text)
+            self.pause.setIcon(glyph("start" if snap["paused"] else "pause", "#66839c"))
+        for w in [*self.locked, self.save_btn]:
+            w.setEnabled(not active)
+        n = self.runs.value()
+        self.banner.setText(
+            f"Area {self.area.value()}   ·   " + (f"{n} lượt" if n else "Liên tục")
+        )
+        device = (
+            (snap["device"] if active else "")
+            or self.serial.currentText().strip()
+            or "Tự chọn thiết bị"
+        )
+        resolution = snap["display"] if active else ""
+        self.screen.setText(
+            device + "    /    " + (resolution or "Tự nhận độ phân giải")
+        )
+        sec = snap["seconds"]
+        for node, n in zip(
+            self.metrics,
+            [
+                snap["runs"],
+                f"{snap['earned']:,}".replace(",", "."),
+                snap["purchases"],
+                f"{sec // 3600:02}:{sec // 60 % 60:02}:{sec % 60:02}",
+            ],
+        ):
+            node.setText(str(n))
+        if self.last_logs != snap["logs"]:
+            logs = self.last_logs = snap["logs"]
+            self.logbox.setPlainText("\n".join(logs))
+            self.feed.setCurrentIndex(int(bool(logs)))
+            for i, node in enumerate(self.preview):
+                v = logs[i] if i < len(logs) else ""
+                node.setText(v if len(v) <= 65 else v[:63] + "…")
+                node.setToolTip(v)
+                node.setVisible(bool(v))
+        running = sum(s.active() for s in self.sessions)
+        self.running.setText(f"  {running} hồ sơ đang chạy" if running else "")
+        for i, s in enumerate(self.sessions):
+            title = ("●  " if s.active() else "") + s.name
+            if self.profiles.itemText(i) != title:
+                self.profiles.setItemText(i, title)
+        if self.tray:
+            self.tray.setToolTip(f"MazePilot • {running} hồ sơ đang chạy")
+        if os.name == "nt" and ctypes.windll.user32.GetAsyncKeyState(0x79) & 0x8000:
+            self.stop_all()
+
+    def closeEvent(self, event):
+        self.stop_all()
+        if self.tray:
+            self.tray.hide()
+        self.timer.stop()
+        event.accept()
+
+
+def run():
+    if os.name == "nt":
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "MazePilot.Desktop"
+        )
+    qt = QApplication.instance() or QApplication(sys.argv)
+    qt.setApplicationName("MazePilot")
+    qt.setStyle("Fusion")
+    if os.name == "nt":
+        qt.setFont(QFont("Segoe UI", 10))
+    win = Window()
+    win.show()
+    qt.exec()
+    win.stop_all()
+    for s in win.sessions:
+        if s.worker:
+            s.worker.join(timeout=0.35)

@@ -97,7 +97,7 @@ class Policy(unittest.TestCase):
 
     def test_resolution(self):
         with self.assertRaises(ValueError):
-            Screen(np.zeros((1080, 1920, 3)), None)
+            Screen(np.zeros((1080, 1440, 3)), None)
 
     @patch("device.locate", return_value="adb")
     def test_adb(self, _):
@@ -133,9 +133,14 @@ class Policy(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("MAZE_FRAMES"), "Optional local video frames")
 class Replay(unittest.TestCase):
+    full_hd = False
+
     def frame(self, t):
         path = Path(os.environ["MAZE_FRAMES"]) / f"720_{round(t * 10)}.png"
-        return cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
+        im = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
+        if self.full_hd:
+            im = cv2.resize(im, (1920, 1080), interpolation=cv2.INTER_LINEAR)
+        return im
 
     def test_perception(self):
         reader = Reader()
@@ -230,6 +235,14 @@ class Replay(unittest.TestCase):
         self.assertEqual(session.stats["earned"], 1118)
         self.assertEqual(session.stats["purchases"], 3)
         self.assertEqual(d.input.call_count, len(seq) - 2)
+        self.assertEqual(
+            d.input.call_args_list[1].args[0],
+            (828, 828, 828, 315, 180) if self.full_hd else (552, 552, 552, 210, 180),
+        )
+        self.assertEqual(
+            d.input.call_args_list[0].args[0],
+            (1677, 251) if self.full_hd else (1118, 167),
+        )
 
     def test_dry(self):
         s = Session()
@@ -241,6 +254,10 @@ class Replay(unittest.TestCase):
         s.loop(DEFAULT, d)
         d.input.assert_not_called()
         d.launch.assert_not_called()
+
+
+class Replay1080(Replay):
+    full_hd = True
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE previous, PWSTR flags, int show) {
     if (!check) {
         mutex = CreateMutexW(NULL, FALSE, L"Local\\MazePilot-Controller");
         if (!mutex || GetLastError() == ERROR_ALREADY_EXISTS) {
-            MessageBoxW(NULL, L"MazePilot is already running. Check your browser.", L"MazePilot", MB_ICONINFORMATION);
+            MessageBoxW(NULL, L"MazePilot is already running. Check the taskbar or system tray.", L"MazePilot", MB_ICONINFORMATION);
             return 1;
         }
     }

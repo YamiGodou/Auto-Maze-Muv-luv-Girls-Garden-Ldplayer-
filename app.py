@@ -1,119 +1,187 @@
-"""MazePilot local desktop controller. All actions go through one worker."""
+"""Portable automation sessions. Each session owns a worker, reader and ADB target."""
 
-import ctypes
 import json
-import os
-import secrets
+import re
 import subprocess
 import threading
 import time
 import traceback
-import webbrowser
 from collections import deque
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from contextlib import suppress
+from copy import deepcopy
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import cv2
 
 from device import Device
-from strategy import DEFAULT, ITEMS, LABEL, Pilot, validate
+from strategy import DEFAULT, Pilot, validate
 from vision import ROOT, Reader, Screen
 
-DATA = Path(os.getenv("LOCALAPPDATA", str(ROOT))) / "MazePilot"
-DATA.mkdir(parents=True, exist_ok=True)
-PREF = DATA / "settings.json"
-TOKEN = secrets.token_urlsafe(32)
+# Avoid multiplying OpenCV's thread count by the number of running instances.
+cv2.setNumThreads(1)
+
+
+def portable(root=ROOT):
+    for name in ("config", "logs", "screenshots"):
+        try:
+            directory = root / name
+            directory.mkdir(exist_ok=True)
+            with NamedTemporaryFile(dir=directory):
+                pass
+        except OSError as e:
+            raise OSError(
+                f"Không ghi được vào {directory}. Hãy giải nén vào thư mục bạn có quyền ghi."
+            ) from e
+
+
+def save_json(path, data):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), "utf-8")
+    tmp.replace(path)
+
+
+def target_key(serial):
+    # Local ADB may expose one LDPlayer twice (console port N, ADB port N+1).
+    if serial.startswith("emulator-"):
+        return "127.0.0.1:" + str(int(serial.split("-")[1]) + 1)
+    return serial
+
+
+class Slots:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.owners = {}
+
+    def reserve(self, serial, owner):
+        key = target_key(serial)
+        with self.lock:
+            if key in self.owners and self.owners[key] is not owner:
+                raise ValueError(f"{serial} đang chạy ở một hồ sơ khác.")
+            self.owners[key] = owner
+
+    def release(self, owner):
+        with self.lock:
+            self.owners = {k: v for k, v in self.owners.items() if v is not owner}
 
 
 class Session:
-    def __init__(self):
+    def __init__(self, key="settings", root=ROOT, slots=None):
+        if not re.fullmatch(r"settings|player-[0-9a-f]{8}", key):
+            raise ValueError("Tên hồ sơ không hợp lệ.")
+        self.key = key
+        self.root = Path(root)
+        self.pref = self.root / "config" / (key + ".json")
+        self.logs_dir = self.root / "logs"
+        self.shots = self.root / "screenshots"
+        if key != "settings":
+            self.logs_dir /= key
+            self.shots /= key
+        self.slots = slots
         self.lock = threading.RLock()
         self.stop = threading.Event()
         self.pause = threading.Event()
-        self.logs = deque(maxlen=160)
+        self.logs = deque(maxlen=250)
         self.worker = None
-        self.stats = {
+        self.stats = self.blank_stats()
+        self.cfg = deepcopy(DEFAULT)
+        self.name = "LDPlayer 1"
+        if self.pref.exists():
+            try:
+                data = json.loads(self.pref.read_text("utf-8"))
+                self.cfg = validate(data)
+                self.name = str(data.get("profile", self.name))[:32]
+            except (ValueError, TypeError, OSError, AttributeError):
+                self.log("Lỗi cấu hình. Đang dùng mặc định.")
+        self.cfg["dry"] = True
+
+    @staticmethod
+    def blank_stats():
+        return {
             "state": "Sẵn sàng",
             "runs": 0,
             "earned": 0,
             "purchases": 0,
             "seconds": 0,
             "last": "Chưa có tác vụ",
+            "device": "",
+            "display": "",
         }
-        self.cfg = dict(DEFAULT)
-        if PREF.exists():
-            try:
-                self.cfg = validate(json.loads(PREF.read_text("utf-8")))
-            except (ValueError, TypeError, OSError, AttributeError):
-                self.log("Cấu hình lỗi, dùng mặc định.")
-        self.cfg["dry"] = True
 
     def log(self, msg):
         line = time.strftime("%H:%M:%S") + "  " + msg
         with self.lock:
             self.logs.appendleft(line)
             self.stats["last"] = msg
-        try:
-            path = DATA / "session.log"
-            if path.exists() and path.stat().st_size > 1500000:
-                path.replace(DATA / "previous.log")
-            with path.open("a", encoding="utf-8") as f:
-                f.write(line + "\n")
-        except OSError:
-            pass
+            with suppress(OSError):
+                self.logs_dir.mkdir(exist_ok=True, parents=True)
+                path = self.logs_dir / "session.log"
+                if path.exists() and path.stat().st_size > 1500000:
+                    path.replace(self.logs_dir / "previous.log")
+                with path.open("a", encoding="utf-8") as f:
+                    f.write(line + "\n")
+
+    def screenshot(self, im):
+        self.shots.mkdir(exist_ok=True, parents=True)
+        (self.shots / "last-error.png").write_bytes(
+            cv2.imencode(".png", im)[1].tobytes()
+        )
+
+    def reserve(self, serial):
+        if self.slots is not None:
+            self.slots.reserve(serial, self)
 
     def active(self):
         return bool(self.worker and self.worker.is_alive())
 
-    def command(self, op, raw):
-        if op == "scan":
-            if self.active():
-                raise ValueError("Dừng tác vụ trước khi quét thiết bị.")
-            return {"devices": Device(validate(raw)).scan()}
+    def snapshot(self):
         with self.lock:
-            if op in ("save", "start"):
-                if self.active():
-                    raise ValueError("Đã có một phiên đang chạy.")
-                cfg = validate(raw)
-                PREF.with_suffix(".tmp").write_text(json.dumps(cfg, indent=2), "utf-8")
-                PREF.with_suffix(".tmp").replace(PREF)
-                self.cfg = cfg
-                if op == "start":
-                    self.stop.clear()
-                    self.pause.clear()
-                    self.stats.update(
-                        state="Đang kết nối", runs=0, earned=0, purchases=0, seconds=0
-                    )
-                    self.worker = threading.Thread(
-                        target=self.run, args=(cfg,), daemon=True
-                    )
-                    self.worker.start()
-                else:
-                    self.log("Đã lưu thiết lập.")
-            elif op == "pause" and self.active():
-                if self.pause.is_set():
-                    self.pause.clear()
-                else:
-                    self.pause.set()
-            elif op == "stop":
-                self.stop.set()
-            elif op == "init":
-                return {"cfg": self.cfg, "items": ITEMS, "labels": LABEL}
-            return dict(
+            return {
                 **self.stats,
-                logs=list(self.logs),
-                active=self.active(),
-                paused=self.pause.is_set(),
-            )
+                "logs": list(self.logs),
+                "active": self.active(),
+                "paused": self.pause.is_set(),
+            }
+
+    def save(self, cfg):
+        if self.active():
+            raise ValueError("Dừng hồ sơ này trước khi thay đổi cấu hình.")
+        valid = validate(deepcopy(cfg))
+        save_json(self.pref, {**valid, "profile": self.name})
+        self.cfg = valid
+
+    def start(self, cfg):
+        self.save(cfg)
+        self.stop.clear()
+        self.pause.clear()
+        self.stats = self.blank_stats()
+        self.stats["state"] = "Đang kết nối"
+        self.worker = threading.Thread(
+            target=self.run, args=(deepcopy(self.cfg),), daemon=True, name=self.key
+        )
+        self.worker.start()
+
+    def toggle_pause(self):
+        if self.active() and not self.stop.is_set():
+            if self.pause.is_set():
+                self.pause.clear()
+            else:
+                self.pause.set()
 
     def run(self, cfg):
         try:
             self.loop(cfg, Device(cfg))
-        except Exception as e:  # noqa: BLE001 - worker or HTTP boundary
+        except Exception as e:  # noqa: BLE001 - worker boundary
             self.stats["state"] = "Cần kiểm tra"
             self.log(str(e)[:280])
-            (DATA / "error.log").write_text(traceback.format_exc(), "utf-8")
+            with suppress(OSError):
+                (self.logs_dir / "error.log").write_text(
+                    traceback.format_exc(), "utf-8"
+                )
         finally:
+            if self.slots is not None:
+                self.slots.release(self)
             self.pause.clear()
             if self.stats["state"] not in ("Hoàn tất", "Cần kiểm tra"):
                 self.stats["state"] = "Đã dừng"
@@ -123,7 +191,10 @@ class Session:
         reader = Reader()
         for attempt in range(4):
             try:
-                self.log("Đã kết nối " + device.connect())
+                serial = device.connect()
+                self.reserve(serial)
+                self.stats["device"] = serial
+                self.log("Đã kết nối " + serial)
                 break
             except (ConnectionError, subprocess.TimeoutExpired):
                 if not cfg["recover"] or attempt == 3:
@@ -143,9 +214,11 @@ class Session:
         repeat = streak = 0
         im = None
 
+        size = None
+
         def fail(msg):
             if im is not None:
-                cv2.imencode(".png", im)[1].tofile(str(DATA / "last-error.png"))
+                self.screenshot(im)
             raise RuntimeError(msg)
 
         while not self.stop.wait(0.27):
@@ -162,8 +235,18 @@ class Session:
                 if failures:
                     device.connect()
                 im = device.snap()
-                s = Screen(im, reader)
+                try:
+                    s = Screen(im, reader)
+                except ValueError as exc:
+                    fail(str(exc))
+                if size is None:
+                    size = s.size
+                    self.stats["display"] = f"{size[0]} × {size[1]}"
+                    self.log("Màn hình " + self.stats["display"])
+                elif size != s.size:
+                    fail("Độ phân giải đã thay đổi. Kiểm tra LDPlayer rồi chạy lại.")
                 a = pilot.decide(s)
+                point = s.native(a.point)
                 if a.code != "buff":
                     pilot.choice = None
                 if not dry and time.monotonic() - progress > 100:
@@ -205,10 +288,12 @@ class Session:
                             progress = time.monotonic()
                             self.stop.wait(6)
                     failures = 0
+                    if a.code == "battle":
+                        self.stop.wait(1.25)
                     continue
                 if dry:
                     if a.title != preview:
-                        self.log("Dự kiến · " + a.title + " " + str(a.point))
+                        self.log("Dự kiến · " + a.title + " " + str(point))
                         preview = a.title
                     failures = 0
                     continue
@@ -232,7 +317,7 @@ class Session:
                     if self.stop.is_set() or self.pause.is_set():
                         continue
                     try:
-                        device.input(a.point)
+                        device.input(point)
                     except (ConnectionError, subprocess.TimeoutExpired):
                         if a.code == "buy":
                             fail(
@@ -266,80 +351,11 @@ class Session:
                 self.stop.wait(failures * 2)
 
 
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self, *args):
-        pass
-
-    def respond(self, data, kind="application/json", status=200):
-        body = data if isinstance(data, bytes) else json.dumps(data).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", kind + "; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header(
-            "Content-Security-Policy",
-            "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
-        )
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self):
-        if self.path == "/":
-            return self.respond((ROOT / "index.html").read_bytes(), "text/html")
-        self.send_error(404)
-
-    def do_POST(self):
-        origin = "http://127.0.0.1:" + str(self.server.server_port)
-        if (
-            self.path != "/api"
-            or self.headers.get("Origin") != origin
-            or not secrets.compare_digest(self.headers.get("X-Session", ""), TOKEN)
-        ):
-            return self.send_error(403)
-        try:
-            n = int(self.headers["Content-Length"])
-            if not 0 < n <= 16384:
-                raise ValueError("Yêu cầu không hợp lệ.")
-            payload = json.loads(self.rfile.read(n))
-            self.server.heartbeat = time.monotonic()
-            if payload["op"] == "exit":
-                self.server.controller.stop.set()
-                self.server.quit.set()
-                return self.respond({})
-            result = self.server.controller.command(
-                payload["op"], payload.get("cfg", {})
-            )
-            self.respond(result)
-        except Exception as e:  # noqa: BLE001 - worker or HTTP boundary
-            self.respond({"error": str(e)}, status=400)
-
-
 def main():
-    controller = Session()
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        server.controller = controller
-        server.quit = threading.Event()
-        server.heartbeat = time.monotonic()
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        url = f"http://127.0.0.1:{server.server_port}/#{TOKEN}"
-        if os.name == "nt":
-            os.startfile(url)
-        else:
-            webbrowser.open(url)
-        while not server.quit.wait(0.08):
-            if os.name == "nt" and ctypes.windll.user32.GetAsyncKeyState(0x79) & 0x8000:
-                controller.stop.set()
-            if time.monotonic() - server.heartbeat > 100:
-                break
-        controller.stop.set()
-        if controller.worker:
-            controller.worker.join(timeout=12)
-        server.shutdown()
+    from desktop import run
+
+    run()
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception:
-        (DATA / "error.log").write_text(traceback.format_exc(), "utf-8")
-        raise
+    main()

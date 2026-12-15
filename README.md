@@ -1,50 +1,46 @@
-# MazePilot • Auto Maze cho Muv-Luv Girls Garden X
+# MazePilot 0.3 • Auto Maze cho Muv-Luv Girls Garden X
 
-## [⬇ Tải MazePilot v0.2 cho Windows 64-bit (87 MB)](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.2-win64.zip)
+## [⬇ Tải MazePilot 0.3 cho Windows 64-bit](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.3-win64.zip)
 
-**Bấm vào liên kết trên để lấy bản chạy sẵn.** Nếu dùng **Code → Download ZIP**, hãy mở thư mục `downloads` trong mã nguồn rồi giải nén thêm tệp `MazePilot-0.2-win64.zip`.
+Mở **MazePilot.exe** để chạy cửa sổ desktop tiếng Việt. Gói ZIP đã gồm Python, Qt và OCR. Không cần trình duyệt hay cài thêm Python. Nếu đã tải **Code → Download ZIP**, giải nén tiếp `downloads/MazePilot-0.3-win64.zip` bên trong repo.
 
-### Bắt đầu nhanh
+[Bản phát hành và mã SHA-256](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.3) · [Hướng dẫn chuyển từ v0.2](#chuyen) · [Bản cũ v0.2](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.2)
 
-1. Giải nén toàn bộ gói Windows, mở thư mục `MazePilot` và giữ nguyên các tệp đi kèm. Bạn không cần cài Python.
-2. Bật **Local ADB** trong LDPlayer 9 và khởi động lại giả lập. Chọn **1280 × 720, DPI 240**. Mở game tiếng Anh ở màn hình **Quest → Maze Dive**.
-3. Chạy **MazePilot.exe**. Trong tab trình duyệt vừa mở, chọn **Kết nối → Quét thiết bị**, chọn đúng giả lập rồi lưu.
-4. Bật **Chỉ quan sát** và nhấn **Bắt đầu**. Kiểm tra nhật ký dự kiến mở danh sách Area. Bấm **Dừng** để chỉnh cấu hình.
-5. Xem lại **Tiêu Ore** và **Chiến thuật**. Chọn Area đã mở khóa và **1 lượt**, bỏ chọn **Chỉ quan sát** và nhấn **Bắt đầu**. Nhấn **F10** nếu cần dừng.
+![Cửa sổ desktop MazePilot](docs/dashboard.png)
 
-> Bản thử chưa ký số, đã chạy kiểm thử trên Wine với ADB mô phỏng. Hãy theo dõi lượt đầu trên LDPlayer. App có thể tự tiêu Ore và xác nhận bỏ Ore dư theo cấu hình.
+## Bắt đầu với một tài khoản
 
-<details>
-<summary>Kiểm tra tệp tải về bằng SHA-256</summary>
+1. Giải nén **toàn bộ** ZIP vào thư mục có quyền ghi, ví dụ `D:\Games\MazePilot`. Giữ các thư mục và tệp bên cạnh `MazePilot.exe`.
+2. Trong LDPlayer 9, chọn **Tablet → 1920 × 1080, DPI 280**. App cũng hỗ trợ **1280 × 720, DPI 240**. Bật kết nối ADB cục bộ (Local ADB), lưu và khởi động lại giả lập.
+3. Đăng nhập game EroLabs, dùng giao diện tiếng Anh, chuẩn bị đội hình rồi mở **Quest → Maze Dive**. Giữ game ở phía trước bên trong Android. Bạn vẫn dùng được chuột Windows khi app chạy.
+4. Mở **MazePilot.exe → Kết nối → Quét thiết bị**. Nếu app chưa tìm được ADB, bấm **Chọn tệp** và chọn `adb.exe` trong thư mục cài LDPlayer. Chọn mã máy hoặc nhập địa chỉ cục bộ phù hợp, ví dụ `127.0.0.1:5555`, rồi **Lưu thiết lập**.
+5. Ở **Nhiệm vụ**, bật **Chỉ quan sát** và bấm **Bắt đầu**. Kiểm tra độ phân giải hiện trên thẻ Maze Dive và xem **Nhật ký**. Tại sảnh Maze, thao tác dự kiến là mở danh sách Area. Ở chế độ này bạn tự bấm để chuyển các màn hình cần kiểm tra.
+6. Bấm **Dừng**. Kiểm tra **Chiến thuật** và **Tiêu Ore**, chọn Area đã mở khóa, đặt **1 lượt**, tắt **Chỉ quan sát** rồi **Bắt đầu**. Theo dõi lượt đầu. Mỗi lần khởi động lại, app mặc định bật chế độ quan sát.
 
-Trong PowerShell, mở thư mục chứa ZIP rồi chạy `Get-FileHash .\MazePilot-0.2-win64.zip -Algorithm SHA256`. Kết quả cần trùng với mã sau.
+> **F10 dừng tất cả hồ sơ.** Nút Dừng, Tạm dừng và Tiếp tục chỉ tác động lên hồ sơ đang chọn. Lệnh chạm đã gửi có thể vẫn hoàn tất. App tự tiêu Ore và có thể bỏ Ore dư theo cấu hình. Tự động hóa có thể vi phạm quy định game.
 
-`9df10d232150825de8bb98a3f548a7279901e93f0e06472d3eb130d80d46380d`
+## Chạy nền và nhiều giả lập
 
-</details>
+- Bấm **Xuống khay** để ẩn cửa sổ nhưng giữ phiên chạy. Bấm biểu tượng MazePilot trong khay Windows để mở lại. Đóng cửa sổ bằng nút X sẽ dừng các phiên rồi thoát. Nếu hệ điều hành không cung cấp khay, dùng nút thu nhỏ trên thanh tiêu đề.
+- Bấm **Giao diện tối** hoặc **Giao diện sáng** ở góc trái dưới để đổi chủ đề. Lựa chọn này được lưu cho lần mở sau.
+- Dùng nút **+** cạnh **Hồ sơ** để tạo hồ sơ mới từ cấu hình đã lưu. Mở một máy LDPlayer khác, đăng nhập trong máy đó và chọn mã thiết bị riêng trong **Kết nối**. Bắt đầu từng hồ sơ sau khi kiểm tra. Mỗi hồ sơ có luồng xử lý, nhật ký và thống kê riêng. Dấu ● đánh dấu hồ sơ hoạt động. App từ chối hai phiên cùng mã máy và kiểm tra cặp mã ADB cục bộ thông dụng.
+- App không quản lý mật khẩu. Khi có nhiều máy, nên chọn mã cụ thể cho từng hồ sơ. Không thay đổi độ phân giải giữa lượt.
 
-Bản thử **0.2** cho một tài khoản trên LDPlayer 9, game EroLabs tiếng Anh. App đọc ảnh và gửi thao tác chạm qua ADB cục bộ. Bạn vẫn dùng được chuột Windows khi game chạy trong giả lập. Cần để game ở phía trước **bên trong Android**.
+<a id="chuyen"></a>
 
-## Dữ liệu lưu ở đâu?
+## Chuyển từ v0.2 và sao lưu
 
-Gói portable chạy trực tiếp sau khi giải nén. Phiên bản 0.2 lưu dữ liệu riêng theo tài khoản Windows để vẫn ghi được khi thư mục ứng dụng bị giới hạn quyền ghi.
+**Bản 0.3 lưu dữ liệu ngay trong thư mục app.** Giải nén ra thư mục mới. Đóng cả hai phiên bản. Nếu muốn dùng lại thiết lập v0.2, nhấn **Win + R**, nhập `%LOCALAPPDATA%\MazePilot`, sao chép `settings.json` vào `config` bên cạnh `MazePilot.exe` mới. Sao lưu tệp đích trước nếu bạn đã tạo cấu hình v0.3. Kiểm tra lại đường dẫn ADB và mã giả lập sau khi chuyển.
 
-Nhấn **Win + R**, nhập `%LOCALAPPDATA%\MazePilot` rồi nhấn **Enter**.
-
-| Tệp | Nội dung |
+| Thư mục cạnh MazePilot.exe | Nội dung |
 | --- | --- |
-| `settings.json` | Cấu hình đã lưu |
-| `session.log`, `previous.log` | Nhật ký hoạt động |
-| `last-error.png` | Ảnh màn hình lỗi gần nhất nếu app chụp được |
-| `error.log` | Chi tiết lỗi nếu có |
+| `config` | `settings.json` cho hồ sơ chính, `player-*.json` cho hồ sơ khác và `desktop.json` cho chủ đề |
+| `logs` | `session.log`, `previous.log` khi xoay nhật ký, `error.log` khi có lỗi |
+| `screenshots` | `last-error.png` giữ nguyên kích thước ảnh ADB gần nhất khi gặp lỗi nhận diện hoặc bị kẹt |
 
-Nếu chuyển sang máy khác và muốn giữ cấu hình, hãy đóng app rồi sao chép riêng `settings.json` vào cùng đường dẫn trên máy mới. Kiểm tra lại đường dẫn ADB và mã giả lập. Xóa thư mục ứng dụng vẫn để lại dữ liệu trong hồ sơ Windows.
+Các hồ sơ phụ có thư mục con riêng trong logs và screenshots. Dùng **Nhật ký → Ảnh lỗi** để đi thẳng tới đúng thư mục. Lỗi trước khi lấy được ảnh, như thiếu ADB, có thể chỉ có nhật ký. Hãy che thông tin tài khoản trước khi chia sẻ. Để mang app sang máy khác, đóng app rồi sao chép cả thư mục.
 
-## Kết nối và dừng ứng dụng
-
-Nếu không tìm thấy thiết bị, điền đường dẫn đầy đủ tới `adb.exe` trong thư mục LDPlayer. Khi có nhiều máy, chọn đúng mã giả lập. Có thể nhập địa chỉ ADB cục bộ của máy, ví dụ `127.0.0.1:5555`.
-
-Dùng **Tạm dừng** để xử lý thủ công, **Tiếp tục** để chạy tiếp hoặc **F10** để dừng. Thao tác đã gửi đến LDPlayer vẫn có thể hoàn tất. Chọn **Thoát ứng dụng** để đóng hẳn. Nếu tab mất liên lạc 100 giây, bộ điều khiển tự thoát. Giữ tab hoạt động khi chạy nền.
+![Giao diện tối và danh sách mua bằng Ore](docs/tune-up.png)
 
 ## Cách app quyết định
 
@@ -56,17 +52,15 @@ Dùng **Tạm dừng** để xử lý thủ công, **Tiếp tục** để chạy
 - Mặc định chỉ mua theo danh sách từ trên xuống. Bật **Mua thêm ngoài danh sách** để xét tiếp các mục còn lại được hỗ trợ. App kiểm tra tab, số dư, biểu tượng Ore, nút Max hoặc Use và yêu cầu số dư giảm sau mỗi lần mua. Không có lệnh mua bằng kim cương. Thứ tự cố định không bảo đảm tối ưu toán học hoặc tiêu hết Ore.
 - **Tắt tự mua sẽ bỏ qua mua sắm và kết thúc lượt.** Khi hết lựa chọn, nếu còn Ore, app chỉ xác nhận bỏ dư sau khi đã bấm Done và nhận ra cảnh báo cụ thể. Ore dư sẽ mất, không chuyển sang lượt sau.
 
-## Giới hạn và xử lý lỗi
+## Phạm vi kiểm thử
 
-Đây là công cụ độc lập, chưa xác minh một lượt thật trên Windows với LDPlayer. Đã thử logic với ảnh của một lượt thắng, mô phỏng ADB, thử hộp thoại bằng chữ tổng hợp và đối chiếu bố cục ảnh thua. Bản Windows đã được kiểm tra phụ thuộc qua Wine. Chưa có đủ mẫu cho Unknown, các Event khác, toàn bộ Area, vật phẩm khóa, mất mạng và khôi phục sau crash. Chưa hỗ trợ chạy song song nhiều tài khoản. Tự động hóa có thể vi phạm quy định trò chơi và gây rủi ro cho tài khoản.
+Đã thử nhận diện với ảnh từ một lượt thắng 720p và cùng bộ ảnh được phóng lên 1080p, dùng ADB mô phỏng. App chuẩn hóa ảnh về 1280 × 720, quy đổi điểm chạm và hai đầu vuốt về độ phân giải thật. App không thay đổi thiết lập DPI của LDPlayer. Chưa kiểm chứng trực tiếp trên LDPlayer ở DPI 280, điều khiển đồng thời nhiều máy thật hay khay hệ thống Windows. Các biến thể Unknown, Event, kết nối lại, màn thua, vật phẩm và Area chưa có đủ mẫu. Nhận diện có thể sai khi giao diện game thay đổi.
 
-Nhận diện phụ thuộc bản tiếng Anh, màu nút và vị trí. Nếu game đổi giao diện, có thể chọn sai, bỏ qua vật phẩm mua được hoặc mất Ore dư. Hãy thử ở chế độ quan sát trước. App chờ hai lần nhận diện khớp, giới hạn thử lại và dừng nếu kẹt. Khi bật khôi phục, app thử nối lại ADB, nhận diện một số thông báo Retry và mở lại game nếu nhận ra launcher Android quen thuộc. Chỉ dùng phiên đăng nhập sẵn có. Không tự nhập mật khẩu hay xử lý CAPTCHA.
+App so sánh hai lần nhận diện, giới hạn số lần thử và dừng khi bị kẹt. Nếu bật khôi phục, app thử kết nối lại ADB và mở lại game khi nhận ra launcher Android quen thuộc. Không tự nhập mật khẩu. Nếu giao diện không mở, chạy `MazePilot.exe --check` trong thư mục đã giải nén rồi xem `check.txt`. Bản thử chưa ký số.
 
-Cấu hình, nhật ký và ảnh lỗi gần nhất nằm ở `%LOCALAPPDATA%\MazePilot`. Không chia sẻ ảnh lỗi công khai nếu chưa che thông tin cá nhân. Nếu app không mở, chạy `MazePilot.exe --check` và xem `check.txt` trong thư mục đã giải nén. Bản thử chưa ký số.
+## Chạy từ mã nguồn
 
-## Mã nguồn và kiểm thử
-
-Dùng Python 3.12 x64 và môi trường ảo. Các gói có trong requirements.txt. Mô hình OCR được tải riêng và kiểm tra SHA-256.
+Dùng Python 3.12 x64. Mô hình OCR tiếng Anh được tải riêng và kiểm tra SHA-256.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -76,14 +70,13 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-Để build portable cần Zig 0.13.0 trong PATH hoặc biến ZIG trỏ đến zig.exe. Chạy `python build.py` để nhận `dist/MazePilot-0.2-win64.zip`. Build script tải CPython nhúng, wheel Windows và mô hình OCR theo mã SHA đã ghi. Sao lưu hoặc đổi tên thư mục dist/MazePilot trước khi build lại.
+Để build Windows portable, cài Zig 0.13.0 trong PATH hoặc trỏ biến ZIG tới zig.exe. Chạy `python build.py` để nhận `dist/MazePilot-0.3-win64.zip`. Khi build lại hãy đổi tên thư mục dist/MazePilot cũ. Tệp ZIP chứa các thư viện nhị phân. Xem NOTICE.txt, LGPL-3 và GPL-3 về thành phần Qt.
 
-Các bài Replay cần biến MAZE_FRAMES trỏ tới thư mục ảnh 1280 × 720 từ video tham chiếu riêng. Tên ảnh theo mẫu `720_<thời điểm tính bằng 1/10 giây>.png`. Các bài này tự bỏ qua khi không có bộ ảnh. Video, ảnh đầy đủ, tài khoản và nhật ký không nằm trong repo.
+Bộ Replay cần `MAZE_FRAMES` trỏ đến thư mục ảnh cục bộ 1280 × 720, tên `720_<thời điểm tính bằng 1/10 giây>.png`. Bài Replay1080 dùng cùng khung hình để kiểm tra quy đổi. Các bài này tự bỏ qua khi thiếu bộ ảnh. Repo không chứa video, ảnh gameplay đầy đủ hay hồ sơ thiết bị.
 
-- `device.py` điều khiển một mã thiết bị ADB cục bộ.
-- `vision.py` và `features.json` đọc các vùng giao diện bằng OCR và đặc trưng thang xám đã lượng tử hóa.
-- `strategy.py` tách quyết định theo trạng thái khỏi việc gửi thao tác.
-- `app.py` quản lý phiên, kiểm tra lặp, phục hồi và HTTP nội bộ. `index.html` cung cấp giao diện.
-- `launcher.c` và `boot.py` khởi chạy bản Windows và kiểm tra thư viện.
+- `desktop.py`, `style.py` điều khiển Qt Widgets, khay hệ thống và giao diện sáng/tối.
+- `app.py`, `device.py` quản lý phiên và gửi thao tác qua ADB cục bộ.
+- `vision.py`, `features.json` nhận diện giao diện. `strategy.py` quyết định hành động.
+- `launcher.c`, `resources.rc` và `boot.py` khởi động app Windows và hỗ trợ kiểm tra gói.
 
-Tham khảo cách điều phối tác vụ và giới hạn thử lại trong [MAA ProcessTask](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/dev/src/MaaCore/Task/ProcessTask.cpp) và [MaaFramework Pipeline](https://github.com/MaaXYZ/MaaFramework/blob/main/docs/en_us/3.1-PipelineProtocol.md). Bản này dùng Python, OpenCV, Tesseract và ADB trực tiếp. Không cần cài MAA hay MaaFramework.
+Dự án độc lập, tham khảo [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) và [MaaFramework](https://github.com/MaaXYZ/MaaFramework). Không cần cài hai chương trình này.
