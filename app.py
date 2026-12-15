@@ -14,9 +14,11 @@ from tempfile import NamedTemporaryFile
 
 import cv2
 
+from dataset import Dataset, category
 from device import Device
 from language import translate
-from strategy import DEFAULT, INTERVALS, Pilot, validate
+from metrics import Metrics
+from strategy import DEFAULT, INTERVALS, Pilot, next_delay, validate
 from vision import ROOT, Reader, Screen
 
 # Avoid multiplying OpenCV's thread count by the number of running instances.
@@ -82,6 +84,9 @@ class Session:
             self.shots /= key
         self.slots = slots
         self.lock = threading.RLock()
+        # Consent never enters a settings file, cloned profile or session log.
+        self.consent = threading.Event()
+        self.dataset = Dataset(self.root, key)
         self.stop = threading.Event()
         self.pause = threading.Event()
         self.logs = deque(maxlen=250)
@@ -101,6 +106,8 @@ class Session:
     @staticmethod
     def blank_stats():
         return {
+            **Metrics().snapshot(),
+            "saved": 0,
             "state": "Sẵn sàng",
             "runs": 0,
             "earned": 0,
@@ -125,11 +132,28 @@ class Session:
                 with path.open("a", encoding="utf-8") as f:
                     f.write(stamp + translate(msg, self.language) + "\n")
 
-    def screenshot(self, im):
-        self.shots.mkdir(exist_ok=True, parents=True)
-        (self.shots / "last-error.png").write_bytes(
-            cv2.imencode(".png", im)[1].tobytes()
-        )
+    def sample(self, kind, frame, now, device, game, cfg, verified=None):
+        """A collection error must never cause an input retry or change the plan."""
+        if (
+            not self.consent.is_set()
+            or self.stop.is_set()
+            or self.pause.is_set()
+            or not game
+            or not self.dataset.due(kind, now)
+        ):
+            return
+        try:
+            if (verified or device.package()) != game:
+                return
+            result = self.dataset.save(kind, frame, now, cfg, self.consent)
+            if result == "full":
+                self.consent.clear()
+                self.log("Đã đạt giới hạn ảnh. Dừng lưu mẫu.")
+            elif result == "saved":
+                self.stats["saved"] += 1
+        except (OSError, cv2.error, subprocess.TimeoutExpired):
+            self.consent.clear()
+            self.log("Không lưu được ảnh mẫu. Đã tắt lưu ảnh.")
 
     def reserve(self, serial):
         if self.slots is not None:
@@ -183,6 +207,7 @@ class Session:
                     traceback.format_exc(), "utf-8"
                 )
         finally:
+            self.consent.clear()
             if self.slots is not None:
                 self.slots.release(self)
             self.pause.clear()
@@ -191,6 +216,9 @@ class Session:
 
     def loop(self, cfg, device):
         pilot = Pilot(cfg)
+        cfg = pilot.cfg
+        self.dataset = Dataset(self.root, self.key)
+        metrics = Metrics()
         active_delay, wait_delay, battle_delay = INTERVALS[pilot.cfg["performance"]]
         reader = Reader()
         for attempt in range(4):
@@ -213,6 +241,12 @@ class Session:
         self.stats["state"] = "Quan sát" if dry else "Đang chạy"
         start = progress = time.monotonic()
         game = ""
+        pause_start = None
+        paused_seconds = 0.0
+        waiting_since = None
+        counted_wait = False
+        sample_failed = False
+        observed_boss = False
         failures = relaunch = 0
         candidate = previous = preview = None
         repeat = streak = 0
@@ -223,36 +257,40 @@ class Session:
         last_tune = None
 
         def fail(msg):
-            if im is not None:
-                self.screenshot(im)
-                if s is not None:
-                    detail = s.diagnostic()
-                    detail.update(
-                        width=s.size[0],
-                        height=s.size[1],
-                        last_action=self.stats["last"],
-                    )
+            if im is not None and s is not None:
+                detail = s.diagnostic()
+                detail.update(
+                    width=s.size[0],
+                    height=s.size[1],
+                    last_action=self.stats["last"],
+                )
+                with suppress(OSError):
                     save_json(self.shots / "last-error.json", detail)
-                    self.log(
-                        "Tune-up / SKIP · "
-                        + " · ".join(
-                            f"{k} {v}"
-                            for k, v in detail.items()
-                            if k in ("done", "mult", "ore", "skip", "turn")
-                        )
+                self.log(
+                    "Tune-up / SKIP · "
+                    + " · ".join(
+                        f"{k} {v}"
+                        for k, v in detail.items()
+                        if k in ("done", "mult", "ore", "skip", "turn")
                     )
+                )
             raise RuntimeError(msg)
 
         while not self.stop.wait(delay):
             delay = active_delay
             if self.pause.is_set():
                 self.stats["state"] = "Tạm dừng"
+                if pause_start is None:
+                    pause_start = time.monotonic()
                 candidate = None
                 progress = time.monotonic()
                 continue
+            if pause_start is not None:
+                paused_seconds += time.monotonic() - pause_start
+                pause_start = waiting_since = None
             self.stats.update(
                 state="Quan sát" if dry else "Đang chạy",
-                seconds=int(time.monotonic() - start),
+                seconds=int(time.monotonic() - start - paused_seconds),
             )
             try:
                 if failures:
@@ -271,6 +309,33 @@ class Session:
                 elif size != s.size:
                     fail("Độ phân giải đã thay đổi. Kiểm tra LDPlayer rồi chạy lại.")
                 a = pilot.decide(s)
+                now = time.monotonic()
+                boss = pilot.boss or (a.code in ("route", "pick") and a.value == "boss")
+                if dry:
+                    if a.code in ("route", "pick"):
+                        observed_boss = a.value == "boss"
+                    elif a.code not in ("skip", "battle", "wait"):
+                        observed_boss = False
+                    boss = observed_boss
+                # Anchor Observe only to a recognized game screen before saving
+                # any samples, even when only unknown screens were selected.
+                if (
+                    dry
+                    and self.consent.is_set()
+                    and not game
+                    and a.code
+                    not in ("wait", "retry", "login", "quest", "maze", "blocked")
+                ):
+                    foreground = device.package()
+                    if (
+                        foreground
+                        and "launcher" not in foreground
+                        and not foreground.startswith("com.android.")
+                    ):
+                        game = foreground
+                if a.code != "wait":
+                    waiting_since = None
+                    counted_wait = False
                 if s.details.get("balance_reader"):
                     tune = (
                         s.details.get("ore_remaining"),
@@ -285,9 +350,35 @@ class Session:
                 if a.code != "buff":
                     pilot.choice = None
                 if not dry and time.monotonic() - progress > 100:
-                    fail("Không tiến triển sau 100 giây. Đã lưu last-error.png.")
+                    fail("Không tiến triển sau 100 giây. Kiểm tra nhật ký.")
                 if a.code in ("wait", "blocked", "battle"):
                     candidate = None
+                    stuck = False
+                    if a.code == "wait":
+                        if waiting_since is None:
+                            waiting_since = now
+                        if not counted_wait and now - waiting_since >= 8:
+                            counted_wait = stuck = True
+                            metrics.failures += 1
+                            self.stats["misses"] = metrics.failures
+                            self.log("Chưa nhận diện được màn hình sau 8 giây.")
+                    failed = (
+                        not sample_failed
+                        and a.code == "battle"
+                        and pilot.skip_count >= 3
+                        and now - pilot.last_skip > 8
+                    )
+                    if failed:
+                        sample_failed = True
+                    if self.consent.is_set():
+                        kind = category(
+                            a,
+                            boss,
+                            cfg,
+                            outcome="unconfirmed" if failed else None,
+                            stuck=stuck,
+                        )
+                        self.sample(kind, im, now, device, game, cfg)
                     if a.title != preview:
                         self.log(a.title)
                         preview = a.title
@@ -326,8 +417,22 @@ class Session:
                             self.stop.wait(6)
                     failures = 0
                     delay = battle_delay if a.code == "battle" else wait_delay
+                    # Short polling bursts near transitions only. Slow down during
+                    # extended loading and long battles, even in Performance mode.
+                    if a.code == "battle" and cfg["skip"] and pilot.skip_count < 3:
+                        delay = (
+                            max(active_delay, 0.25)
+                            if now - progress < 6
+                            else battle_delay
+                        )
+                    elif a.code == "wait" and now - progress < 2 and not dry:
+                        delay = active_delay
+                    elif a.code == "wait" and now - progress > 8:
+                        delay = max(wait_delay, 1.0)
                     continue
                 if dry:
+                    if self.consent.is_set():
+                        self.sample(category(a, boss, cfg), im, now, device, game, cfg)
                     if a.title != preview:
                         self.log("Dự kiến · " + a.title + " " + str(point))
                         preview = a.title
@@ -338,6 +443,16 @@ class Session:
                     candidate = a
                     continue
                 candidate = None
+                # Let stale transition frames clear before repeating a tap.
+                if (
+                    a.point
+                    and a == previous
+                    and a.code != "skip"
+                    and now - progress < 1.0
+                ):
+                    delay = max(active_delay, 0.20)
+                    continue
+                pkg = None
                 if a.point:
                     pkg = device.package()
                     if not pkg or "launcher" in pkg or pkg.startswith("com.android."):
@@ -360,12 +475,30 @@ class Session:
                                 "Mất kết nối khi mua, hãy kiểm tra số dư trước khi tiếp tục."
                             )
                         raise
-                pilot.commit(a)
                 progress = time.monotonic()
+                outcome = metrics.record(
+                    pilot, a, progress - start - paused_seconds, now
+                )
+                pilot.commit(a)
                 preview = None
                 self.log(a.title)
+                if outcome == "quick":
+                    self.log("SKIP · thấy kết quả trong 8 giây")
+                elif outcome == "unconfirmed":
+                    self.log("SKIP · chưa xác nhận được")
+                if self.consent.is_set():
+                    kind = category(a, boss, cfg, outcome=outcome)
+                    if kind != "skip_failed" or not sample_failed:
+                        self.sample(kind, im, now, device, game, cfg, pkg)
+                if a.code in ("start", "route", "battle_end", "complete", "results"):
+                    sample_failed = False
+                if a.code == "complete" and metrics.last_run:
+                    self.log(f"Run {pilot.runs} · {metrics.last_run:.1f} s")
                 self.stats.update(
-                    runs=pilot.runs, earned=pilot.earned, purchases=pilot.purchases
+                    **metrics.snapshot(),
+                    runs=pilot.runs,
+                    earned=pilot.earned,
+                    purchases=pilot.purchases,
                 )
                 if a.code == "complete" and cfg["runs"] and pilot.runs >= cfg["runs"]:
                     self.stats["state"] = "Hoàn tất"
@@ -378,7 +511,7 @@ class Session:
                 if streak > 460:
                     fail("Chưa kết thúc lượt sau 460 bước, hãy kiểm tra màn hình.")
                 failures = 0
-                delay = max(active_delay, a.delay)
+                delay = next_delay(cfg["performance"], a)
             except (ConnectionError, subprocess.TimeoutExpired) as e:
                 failures += 1
                 candidate = None

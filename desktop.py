@@ -1,4 +1,4 @@
-"""MazePilot 0.4 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.5 desktop application. All widget updates happen on the Qt thread."""
 
 import ctypes
 import json
@@ -9,6 +9,8 @@ import subprocess
 import sys
 import threading
 from copy import deepcopy
+from datetime import datetime
+from pathlib import Path
 from uuid import uuid4
 
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl
@@ -21,6 +23,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -204,8 +207,15 @@ class Order(QFrame):
             self.fill(keys, i)
 
 
-PAGES = ["Nhiệm vụ", "Chiến thuật", "Tiêu Ore", "Kết nối", "Nhật ký"]
-ICONS = ["home", "path", "ore", "plug", "log"]
+PAGES = ["Nhiệm vụ", "Chiến thuật", "Tiêu Ore", "Kết nối", "Nhật ký", "Ảnh mẫu"]
+ICONS = ["home", "path", "ore", "plug", "log", "shield"]
+SAMPLE_OPTIONS = {
+    "sample_unknown": "Chưa nhận diện sau 8 giây",
+    "sample_failed": "SKIP chưa được xác nhận",
+    "sample_boss": "Boss Battle",
+    "sample_all": "Các màn Maze khác",
+    "dedup": "Bỏ qua ảnh gần trùng",
+}
 
 
 class Window(QMainWindow):
@@ -213,7 +223,7 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.4  ·  Maze Dive")
+        self.setWindowTitle("MazePilot 0.5  ·  Maze Dive")
         self.setWindowIcon(glyph("logo"))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
@@ -239,6 +249,8 @@ class Window(QMainWindow):
         self.drafts = {}
         self.scan_queue = queue.Queue()
         self.scanning = False
+        self.exporting = False
+        self.export_queue = queue.Queue()
         self.tray = None
         self.last_logs = None
         self.locked = []
@@ -250,7 +262,8 @@ class Window(QMainWindow):
         self.title = label(PAGES[0], "head")
         self.badge = label("Sẵn sàng", "badge")
         self.save_btn = button("Lưu thiết lập", self.save, "", "save")
-        heading = row(self.title, None, self.badge, self.save_btn)
+        self.saving_label = label("", "badge")
+        heading = row(self.title, None, self.saving_label, self.badge, self.save_btn)
         heading.layout().setContentsMargins(26, 18, 26, 6)
         content.addWidget(heading)
         self.pages = QStackedWidget()
@@ -261,6 +274,7 @@ class Window(QMainWindow):
             self.store(),
             self.connection(),
             self.history(),
+            self.samples(),
         ]:
             area = QScrollArea()
             area.setWidgetResizable(True)
@@ -322,7 +336,7 @@ class Window(QMainWindow):
         layout.addWidget(row(self.theme_btn, self.language_btn, gap=2))
         self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
         layout.addWidget(self.tray_btn)
-        layout.addWidget(label("  v0.4     •     F10 dừng tất cả", "meta"))
+        layout.addWidget(label("  v0.5     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):
@@ -557,24 +571,199 @@ class Window(QMainWindow):
         layout.addStretch()
         return w
 
+    def samples(self):
+        w, layout = self.page()
+        card, c = box(role="card", padding=17, gap=9)
+        self.collect, control = toggle("Lưu ảnh mẫu cho phiên này")
+        self.collect.clicked.connect(self.switch_collection)
+        title = row(
+            icon_label("shield"),
+            label("Quyền riêng tư", "title"),
+            None,
+            label("Chỉ lưu trên máy", "badge"),
+        )
+        c.addWidget(title)
+        c.addWidget(
+            label(
+                "Mặc định tắt. MazePilot đọc màn hình LDPlayer trong RAM để chơi. Chỉ khi bạn bật, app mới lưu ảnh PNG để kiểm tra nhận diện. Không có ảnh hay nhật ký nào được gửi cho tác giả.",
+                "muted",
+                True,
+            )
+        )
+        c.addWidget(control)
+        layout.addWidget(card)
+        options, op = box(role="card", padding=17, gap=12)
+        self.sample_status = label("", "muted")
+        op.addWidget(
+            row(label("Loại ảnh và dung lượng", "title"), None, self.sample_status)
+        )
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(12)
+        self.sample_checks = {}
+        for i, (key, title) in enumerate(SAMPLE_OPTIONS.items()):
+            check, field_widget = toggle(title)
+            grid.addWidget(field_widget, i // 2, i % 2)
+            self.sample_checks[key] = check
+        self.limit_mb = Number()
+        self.limit_mb.setRange(1, 5000)
+        self.limit_mb.setSuffix(" MiB")
+        self.limit_mb.setAccessibleName("Giới hạn mỗi hồ sơ")
+        self.limit_mb.setFixedWidth(120)
+        grid.addWidget(
+            row(label("Giới hạn mỗi hồ sơ", "muted"), None, self.limit_mb), 2, 1
+        )
+        op.addLayout(grid)
+        layout.addWidget(options)
+        self.locked.append(options)
+        files, f = box(role="card", padding=17, gap=9)
+        self.saved_count = label("", "muted")
+        self.export_btn = button(
+            "Xuất ZIP", self.export_samples, "go", "save", "#ffffff"
+        )
+        f.addWidget(row(label("Thư mục dataset", "title"), None, self.saved_count))
+        f.addWidget(
+            label(
+                "Ảnh có thể hiện tên, UID, chat hoặc thông báo. Xem và xóa ảnh nhạy cảm trước khi chia sẻ. Xuất ZIP chỉ tạo tệp trên máy, không tải lên mạng.",
+                "muted",
+                True,
+            )
+        )
+        f.addWidget(row(button("Xem ảnh", self.open_samples), None, self.export_btn))
+        layout.addWidget(files)
+        layout.addStretch()
+        return w
+
+    def switch_collection(self, checked):
+        session = self.current
+        if not checked:
+            session.consent.clear()
+        elif not session.active():
+            message = self.t(
+                "Cho phép lưu ảnh màn hình LDPlayer trong một phiên, kể cả khi chỉ quan sát? Ảnh có thể chứa tên, UID, chat hoặc thông báo. Dữ liệu nằm trong dataset trên máy. Bạn có thể tắt bất cứ lúc nào. Tác giả không tự nhận được dữ liệu."
+            )
+            if (
+                QMessageBox.question(
+                    self,
+                    self.t("Quyền riêng tư"),
+                    message,
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
+                )
+                == QMessageBox.StandardButton.Yes
+            ):
+                session.consent.set()
+        self.poll()
+
+    def open_samples(self):
+        try:
+            self.current.dataset.check_path()
+            self.folder(self.current.dataset.path)
+        except OSError as exc:
+            self.warn(exc)
+
+    def export_samples(self):
+        if self.exporting or self.current.active():
+            return
+        dataset = self.current.dataset
+        message = self.t(
+            "Tạo ZIP cục bộ từ ảnh của hồ sơ này? Hãy kiểm tra và xóa ảnh riêng tư trước. ZIP chỉ chứa ảnh PNG. Không có thao tác gửi hoặc tải lên."
+        )
+        if (
+            QMessageBox.question(
+                self,
+                self.t("Xuất ZIP"),
+                message,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            != QMessageBox.StandardButton.Yes
+        ):
+            return
+        default = self.root / datetime.now().strftime("MazePilot-%Y%m%d-%H%M%S.zip")
+        name, _ = QFileDialog.getSaveFileName(
+            self, self.t("Xuất ZIP"), str(default), "ZIP (*.zip)"
+        )
+        if not name:
+            return
+        self.exporting = True
+        self.export_btn.setEnabled(False)
+
+        def work():
+            try:
+                self.export_queue.put((dataset.export(Path(name)), ""))
+            except (ValueError, OSError) as exc:
+                self.export_queue.put((0, str(exc)))
+
+        threading.Thread(target=work, daemon=False).start()
+
+    def receive_export(self):
+        if not self.exporting:
+            return
+        try:
+            count, error = self.export_queue.get_nowait()
+        except queue.Empty:
+            return
+        self.exporting = False
+        if error:
+            self.warn(error)
+        else:
+            QMessageBox.information(
+                self,
+                "MazePilot",
+                self.t("Đã tạo ZIP trên máy. Chưa gửi tệp cho ai.") + f" ({count} PNG)",
+            )
+
     def history(self):
         w, layout = self.page()
+        summary, sc = box(role="card", padding=14, gap=9)
+        sc.addWidget(label("Thống kê phiên", "title"))
+        self.stats_labels = []
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(10)
+        for i, name in enumerate(
+            (
+                "Lượt gần nhất",
+                "Trung bình",
+                "Lượt/giờ",
+                "Ore/giờ",
+                "Trận có SKIP",
+                "Lần bấm SKIP",
+                "SKIP ước tính",
+                "Chờ lâu",
+            )
+        ):
+            grid.addWidget(label(name, "muted"), 2 * (i // 4), i % 4)
+            number = label("—", "title")
+            self.stats_labels.append(number)
+            grid.addWidget(number, 2 * (i // 4) + 1, i % 4)
+            grid.setColumnStretch(i % 4, 1)
+        sc.addLayout(grid)
+        sc.addWidget(
+            label(
+                "SKIP ước tính là tỷ lệ trận có kết quả trong 8 giây sau lần bấm cuối. Chờ lâu tính các lần chưa nhận diện được màn hình từ 8 giây.",
+                "muted",
+                True,
+            )
+        )
+        layout.addWidget(summary)
         card, c = box(role="card", padding=18)
         c.addWidget(
             row(
                 label("Hoạt động gần nhất", "title"),
                 None,
                 button("Mở nhật ký", lambda: self.folder(self.current.logs_dir)),
-                button("Ảnh lỗi", lambda: self.folder(self.current.shots)),
+                button("Chẩn đoán", lambda: self.folder(self.current.shots)),
             )
         )
         self.logbox = QPlainTextEdit()
         self.logbox.setReadOnly(True)
+        self.logbox.setMinimumHeight(90)
         self.logbox.setPlaceholderText("Nhật ký sẽ xuất hiện khi bắt đầu một phiên.")
         c.addWidget(self.logbox, 1)
         c.addWidget(
             label(
-                "Tệp được lưu trong logs và screenshots bên cạnh MazePilot.exe.",
+                "Nhật ký và điểm nhận diện lưu cục bộ trong logs và screenshots. Lưu ảnh mẫu mặc định tắt.",
                 "muted",
                 True,
             )
@@ -752,6 +941,8 @@ class Window(QMainWindow):
 
     def read(self):
         return {
+            **{key: check.isChecked() for key, check in self.sample_checks.items()},
+            "limit_mb": self.limit_mb.value(),
             "adb": self.adb.text().strip(),
             "serial": self.serial.currentText().strip(),
             "area": self.area.value(),
@@ -785,7 +976,9 @@ class Window(QMainWindow):
             )
         )
         self.performance.setCurrentIndex(self.performance.findData(cfg["performance"]))
-        for k in ("area", "runs"):
+        for key, check in self.sample_checks.items():
+            check.setChecked(cfg[key])
+        for k in ("area", "runs", "limit_mb"):
             getattr(self, k).setValue(cfg[k])
         for k in ("dry", "spend", "extra", "recover", "skip"):
             getattr(self, k).setChecked(cfg[k])
@@ -830,7 +1023,7 @@ class Window(QMainWindow):
             QMessageBox.question(
                 self,
                 self.t("Gỡ hồ sơ"),
-                self.t(f"Gỡ {s.name}? Nhật ký và ảnh lỗi vẫn được giữ lại."),
+                self.t(f"Gỡ {s.name}? Nhật ký và ảnh mẫu vẫn được giữ lại."),
             )
             != QMessageBox.StandardButton.Yes
         ):
@@ -908,11 +1101,13 @@ class Window(QMainWindow):
         self.persist(False)
 
     def request_stop(self):
+        self.current.consent.clear()
         self.current.stop.set()
         self.poll()
 
     def stop_all(self):
         for s in self.sessions:
+            s.consent.clear()
             s.stop.set()
 
     def toggle_pause(self):
@@ -921,6 +1116,7 @@ class Window(QMainWindow):
 
     def poll(self):
         self.receive_scan()
+        self.receive_export()
         snap = self.current.snapshot()
         active = snap["active"]
         stopping = active and self.current.stop.is_set()
@@ -930,7 +1126,35 @@ class Window(QMainWindow):
             else ("Tạm dừng" if snap["paused"] else snap["state"])
         )
         self.badge.setText(self.t(status))
-        self.start.setEnabled(not active and not self.scanning)
+        self.start.setEnabled(not active and not self.scanning and not self.exporting)
+        collecting = self.current.consent.is_set()
+        self.collect.setChecked(collecting)
+        self.collect.parentWidget().setEnabled(collecting or not active)
+        self.export_btn.setEnabled(not active and not self.exporting)
+        self.saved_count.setText(self.t("Ảnh trong phiên") + " · " + str(snap["saved"]))
+        self.sample_status.setText(
+            self.t("Chỉ lưu trong phiên này" if collecting else "Đã tắt lưu ảnh")
+        )
+        self.saving_label.setVisible(collecting)
+        self.saving_label.setText(self.t("Lưu ảnh đang bật"))
+
+        def duration(seconds):
+            mins, secs = divmod(int(seconds), 60)
+            return f"{mins:02d}:{secs:02d}" if seconds else "—"
+
+        battles = snap["skip_battles"]
+        values = [
+            duration(snap["last_run"]),
+            duration(snap["average"]),
+            f"{snap['runs_hour']:.1f}" if snap["average"] else "—",
+            f"{snap['ore_hour']:.0f}" if snap["average"] else "—",
+            str(battles),
+            str(snap["skip_attempts"]),
+            f"{100 * snap['quick'] / battles:.0f}%" if battles else "—",
+            str(snap["misses"]),
+        ]
+        for node, value in zip(self.stats_labels, values):
+            node.setText(value)
         self.stop.setEnabled(active and not stopping)
         self.pause.setEnabled(active and not stopping)
         pause_text = "Tiếp tục" if snap["paused"] else "Tạm dừng"

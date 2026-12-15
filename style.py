@@ -91,6 +91,33 @@ def glyph(name, color="#a6bdce"):
         p.drawRoundedRect(QRectF(5, 3, 14, 18), 2, 2)
         for y in (8, 12, 16):
             trace(p, 9, y, 15 if y != 16 else 13, y)
+    elif name == "shield":
+        trace(
+            p,
+            12,
+            2,
+            21,
+            6,
+            21,
+            11,
+            19,
+            16,
+            16,
+            20,
+            12,
+            22,
+            8,
+            20,
+            5,
+            16,
+            3,
+            11,
+            3,
+            6,
+            12,
+            2,
+        )
+        trace(p, 8, 11, 11, 14, 16, 9)
     elif name == "moon":
         path = QPainterPath()
         path.moveTo(20, 14)

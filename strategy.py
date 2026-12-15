@@ -2,6 +2,7 @@
 
 import random
 import re
+import time
 from dataclasses import dataclass
 
 GROUPS = ["Daily", "Type Gear", "Mining", "Artifacts"]
@@ -31,10 +32,18 @@ for i in range(2):
 # Minimum capture intervals in seconds for active, waiting and battle screens.
 INTERVALS = {
     "eco": (0.85, 1.50, 2.20),
-    "balanced": (0.50, 0.85, 1.40),
-    "performance": (0.28, 0.50, 0.85),
+    "balanced": (0.30, 0.65, 1.25),
+    "performance": (0.10, 0.36, 0.75),
 }
+# Only category preferences are portable. Enabling capture requires fresh
+# consent in the GUI, even if a downloaded config contains an enable flag.
 DEFAULT = {
+    "sample_unknown": True,
+    "sample_failed": True,
+    "sample_boss": True,
+    "sample_all": False,
+    "dedup": True,
+    "limit_mb": 500,
     "performance": "balanced",
     "skip": True,
     "area": 50,
@@ -69,6 +78,8 @@ def validate(raw):
     for k, value in DEFAULT.items():
         if type(out[k]) is not type(value):
             raise ValueError("Sai định dạng " + k)
+    if not 1 <= out["limit_mb"] <= 5000:
+        raise ValueError("Giới hạn ảnh từ 1 đến 5000 MiB.")
     if out["performance"] not in INTERVALS:
         raise ValueError("Chế độ hiệu năng không hợp lệ.")
     if not 1 <= out["area"] <= 200 or not 0 <= out["runs"] <= 9999:
@@ -92,7 +103,7 @@ def classify(title, desc):
         return "ore"
     if re.search(r"enem|foe", text) and not re.search("allies|ally", text):
         return None
-    if "boostgear" in name or re.search(r"\b(spd|speed)\b", text):
+    if "boostgear" in name or re.search(r"\b(spd|speed|attack speed)\b", text):
         return "speed"
     if name in ("powerforce", "resonance") or re.search(r"\batk\b(?! skill)", text):
         return "atk"
@@ -108,6 +119,29 @@ class Action:
     delay: float = 1.1
 
 
+def next_delay(mode, action):
+    """Check the next state earlier. Keep the scroll, network and login waits."""
+    active = INTERVALS[mode][0]
+    if mode == "eco" or action.code in ("scroll", "retry", "login"):
+        return max(active, action.delay)
+    quick = {
+        "start": 0.35,
+        "skip": 0.30,
+        "route": 0.30,
+        "battle_end": 0.30,
+        "buy": 0.50,
+        "max": 0.35,
+        "done": 0.50,
+        "discard": 0.50,
+        "results": 0.45,
+        "complete": 0.10,
+        "skip_item": 0.10,
+    }
+    return max(
+        active, quick.get(action.code, 0.25) * (1.6 if mode == "balanced" else 1)
+    )
+
+
 WAIT = Action("wait", "Chờ nhận diện")
 
 
@@ -118,7 +152,9 @@ class Pilot:
         self.verified = self.finishing = self.pending_quit = False
         self.reward = self.last_purchase = None
         self.skipped = set()
-        self.skip_sent = False
+        self.skip_count = 0
+        self.last_skip = 0.0
+        self.boss = False
         self.queue = list(self.cfg["items"])
         if self.cfg["extra"]:
             self.queue += [k for k in ITEMS if k not in self.queue]
@@ -126,6 +162,14 @@ class Pilot:
 
     def decide(self, s):
         area = self.cfg["area"]
+        if s.has("skip", threshold=0.72):
+            ready = self.skip_count == 0 or time.monotonic() - self.last_skip >= 1.5
+            if self.cfg["skip"] and ready and self.skip_count < 3 and s.can_skip():
+                attempt = self.skip_count + 1
+                return Action("skip", f"SKIP · {attempt}/3", (1201, 66), attempt, 1.35)
+            return Action("battle", "Đang chiến đấu")
+        if s.relic_popup():
+            return Action("relic_obtained", "Đóng RELIC OBTAINED", (1237, 43))
         if self.pending_quit and s.discard_warning():
             return Action("discard", "Xác nhận bỏ Ore dư", (752, 546), delay=2)
         if s.tune_up():
@@ -145,7 +189,7 @@ class Pilot:
                 options, key=lambda v: (order.index(v[0]), abs(v[2] - selected))
             )
             if abs(y - selected) > 36:
-                return Action("pick", "Chọn " + LABEL[kind], (x, y))
+                return Action("pick", "Chọn " + LABEL[kind], (x, y), kind)
             return Action("route", "Vào " + LABEL[kind], (1160, 655), kind, 1.8)
         if s.has("relic"):
             if not all(
@@ -209,10 +253,6 @@ class Pilot:
             return Action(
                 "login", "Vào game bằng phiên đã đăng nhập", (636, 626), delay=5
             )
-        if s.has("skip", threshold=0.72):
-            if self.cfg["skip"] and not self.skip_sent and s.can_skip():
-                return Action("skip", "Bỏ qua trận đấu", (1201, 66), delay=1.35)
-            return Action("battle", "Đang chiến đấu")
         event = s.event()
         if event:
             return Action("event", "Event · lựa chọn đầu / tiếp tục", event)
@@ -267,9 +307,12 @@ class Pilot:
 
     def commit(self, a):
         if a.code in ("route", "battle_end", "start", "complete", "results"):
-            self.skip_sent = False
+            self.skip_count = 0
+            self.last_skip = 0.0
+            self.boss = a.code == "route" and a.value == "boss"
         if a.code == "skip":
-            self.skip_sent = True
+            self.skip_count += 1
+            self.last_skip = time.monotonic()
         if a.code == "verify":
             self.verified = True
         if a.code in ("back", "start", "login"):

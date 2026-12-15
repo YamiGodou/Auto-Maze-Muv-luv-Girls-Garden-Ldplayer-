@@ -1,0 +1,242 @@
+"""Offline opt-in, file boundary, timing and SKIP regression tests."""
+
+import json
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
+from zipfile import ZipFile
+
+import cv2 as cv
+import numpy as np
+
+from app import Session
+from dataset import Dataset, category
+from metrics import Metrics
+from strategy import DEFAULT, Action, Pilot, next_delay, validate
+
+
+class Privacy(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.s = Session(root=self.root)
+        self.store = self.s.dataset
+        self.image = np.zeros((720, 1280, 3), np.uint8)
+        self.device = Mock()
+        self.device.package.return_value = "test.game"
+
+    def save(self, age=0, kind="boss", settings=DEFAULT):
+        return self.store.save(kind, self.image, age, settings, self.s.consent)
+
+    def test_no_consent_from_disk(self):
+        self.s.pref.parent.mkdir()
+        self.s.pref.write_text(
+            json.dumps({"consent": True, "collect": True, "sample_all": True}), "utf-8"
+        )
+        self.s = Session(root=self.root)
+        self.assertFalse(self.s.consent.is_set())
+        self.assertNotIn("collect", self.s.cfg)
+        self.assertIsNone(self.save())
+        self.s.sample("boss", self.image, 0, self.device, "test.game", DEFAULT)
+        self.device.package.assert_not_called()
+        self.assertFalse(self.store.path.parent.exists())
+
+    def test_gate(self):
+        self.s.consent.set()
+        for pkg in ("", "other.app"):
+            self.s.sample("unknown", self.image, 0, self.device, pkg, DEFAULT)
+        self.assertFalse(self.store.path.exists())
+        self.s.sample("unknown", self.image, 0, self.device, "test.game", DEFAULT)
+        self.assertEqual(self.s.stats["saved"], 1)
+        self.s.consent.clear()
+        self.assertIsNone(self.save(5))
+        self.s.consent.set()
+        self.s.pause.set()
+        self.s.sample("boss", self.image, 6, self.device, "test.game", DEFAULT)
+        self.assertEqual(self.store.usage()[0], 1)
+
+    def test_only_selected_categories(self):
+        action = Action("battle", "")
+        self.assertIsNone(category(action, False, DEFAULT))
+        self.assertEqual(category(action, True, DEFAULT), "boss")
+        self.assertEqual(
+            category(action, True, DEFAULT, outcome="unconfirmed"), "skip_failed"
+        )
+        self.assertEqual(
+            category(Action("wait", ""), False, DEFAULT, stuck=True), "unknown"
+        )
+        opts = dict(DEFAULT, sample_all=True)
+        self.assertIsNone(category(action, True, dict(opts, sample_boss=False)))
+        self.assertIsNone(
+            category(
+                action, False, dict(opts, sample_failed=False), outcome="unconfirmed"
+            )
+        )
+        for code in ("quest", "login", "maze", "wait"):
+            self.assertIsNone(category(Action(code, ""), False, opts))
+        for code, label in (
+            ("route", "routes"),
+            ("buff", "relics"),
+            ("event", "events"),
+            ("max", "tune_up"),
+            ("skip", "battle"),
+        ):
+            self.assertEqual(category(Action(code, ""), False, opts), label)
+
+    def test_session_end(self):
+        self.s.consent.set()
+        with patch("app.Device"), patch.object(self.s, "loop"):
+            self.s.run(DEFAULT)
+        self.assertFalse(self.s.consent.is_set())
+
+    def test_capacity(self):
+        for n in [0, 5001]:
+            with self.assertRaises(ValueError):
+                validate({"limit_mb": n})
+        self.s.consent.set()
+        random_image = np.random.default_rng(1234).integers(
+            0, 256, self.image.shape, dtype=np.uint8
+        )
+        self.s.sample(
+            "battle",
+            random_image,
+            4,
+            self.device,
+            "test.game",
+            dict(DEFAULT, limit_mb=1),
+        )
+        self.assertTrue(self.store.full)
+        self.assertFalse(self.s.consent.is_set())
+        self.assertEqual(self.store.usage(), (0, 0))
+
+    def test_dedup_and_cooldown(self):
+        self.s.consent.set()
+        self.assertEqual(self.save(), "saved")
+        self.image[:] = 1
+        self.assertIsNone(self.save(3))
+        self.image[:] = 36
+        self.assertIsNone(self.save(4))
+        self.assertEqual(self.save(6), "saved")
+        self.store = Dataset(self.root, "settings")
+        self.assertIsNone(self.save(100))
+        self.assertEqual(self.store.usage()[0], 2)
+
+    def test_local_export_is_png_only(self):
+        self.s.consent.set()
+        self.save()
+        folder = self.store.path / "boss"
+        for filename in ("session.log", "settings.json", "UID.png", "a" * 64 + ".png"):
+            (folder / filename).write_bytes(b"private")
+        self.s.save(DEFAULT)
+        other = Dataset(self.root, "player-abcde123")
+        other.save("events", self.image, 3, DEFAULT, self.s.consent)
+        archive = self.root / "out.zip"
+        self.assertEqual(self.store.export(archive), 1)
+        with ZipFile(archive) as z:
+            self.assertEqual(z.namelist(), ["boss/00001.png"])
+            self.assertEqual(z.infolist()[0].date_time[0], 1980)
+            png = z.read(z.namelist()[0])
+            self.assertTrue(
+                np.array_equal(cv.imdecode(np.frombuffer(png, np.uint8), 1), self.image)
+            )
+        with self.assertRaises(FileExistsError):
+            self.store.export(archive)
+        with self.assertRaises(ValueError):
+            self.store.export(self.root / "fake.txt")
+        with self.assertRaises(ValueError):
+            Dataset(self.root, "../test")
+
+    def test_junction_blocked(self):
+        self.s.consent.set()
+        # Model a Windows directory junction without requiring special privileges.
+        with patch.object(
+            type(self.store.path),
+            "is_junction",
+            new=lambda path: path == self.store.path.parent,
+            create=True,
+        ):
+            with self.assertRaises(OSError):
+                self.save()
+            with self.assertRaises(OSError):
+                self.store.export(self.root / "refused.zip")
+        self.assertFalse(self.store.path.exists())
+        self.assertFalse((self.root / "refused.zip").exists())
+
+    def test_redirected_category(self):
+        self.s.consent.set()
+        self.store.path.mkdir(parents=True)
+        elsewhere = self.root / "external"
+        elsewhere.mkdir()
+        redirect = self.store.path / "boss"
+        try:
+            redirect.symlink_to(elsewhere, target_is_directory=True)
+        except OSError:
+            self.skipTest("Directory symlinks unavailable")
+        # Some Wine versions report success without creating a link.
+        if not redirect.exists() and not redirect.is_symlink():
+            self.skipTest("No directory link created by OS")
+        with self.assertRaises(OSError):
+            self.save()
+        self.assertFalse(list(elsewhere.iterdir()))
+        with self.assertRaises(ValueError):
+            self.store.export(self.root / "out.zip")
+
+
+class Timing(unittest.TestCase):
+    @patch("strategy.time.monotonic")
+    def test_boss_retries(self, clock):
+        p = Pilot(DEFAULT)
+        p.commit(Action("route", "", value="boss"))
+        screen = Mock()
+        screen.has.return_value = True
+        screen.can_skip.return_value = True
+        self.assertTrue(p.boss)
+        for attempt in range(1, 4):
+            clock.return_value = attempt * 1.5
+            a = p.decide(screen)
+            self.assertEqual((a.code, a.value), ("skip", attempt))
+            p.commit(a)
+            clock.return_value += 1.499
+            self.assertEqual(p.decide(screen).code, "battle")
+        clock.return_value = 22
+        self.assertEqual(p.decide(screen).code, "battle")
+        p.commit(Action("battle_end", ""))
+        self.assertFalse(p.boss)
+        screen.can_skip.return_value = False
+        self.assertEqual(p.decide(screen).code, "battle")
+        screen.can_skip.return_value = True
+        self.assertEqual(p.decide(screen).value, 1)
+
+    def test_delays(self):
+        for code in ("pick", "buy", "skip", "route", "start", "done", "buff"):
+            a = Action(code, "", delay=1.8)
+            self.assertLess(next_delay("performance", a), next_delay("balanced", a))
+            self.assertLess(next_delay("balanced", a), next_delay("eco", a))
+        for code in ("scroll", "login", "retry"):
+            self.assertEqual(next_delay("performance", Action(code, "", delay=3)), 3)
+
+    def test_stats(self):
+        p = Pilot(DEFAULT)
+        m = Metrics()
+        m.record(p, Action("start", ""), 5, 6)
+        for tap in (10, 12, 23):
+            m.record(p, Action("skip", ""), tap, tap)
+            p.last_skip = tap
+            if tap == 12:
+                self.assertEqual(m.record(p, Action("battle_end", ""), 16, 16), "quick")
+        self.assertEqual(m.record(p, Action("battle_end", ""), 35, 35), "unconfirmed")
+        p.reward = 80
+        m.record(p, Action("complete", ""), 65, 70)
+        snap = m.snapshot()
+        self.assertEqual(
+            (snap["quick"], snap["skip_battles"], snap["skip_attempts"]), (1, 2, 3)
+        )
+        self.assertEqual(snap["average"], 60)
+        self.assertEqual(snap["runs_hour"], 60)
+        self.assertEqual(snap["ore_hour"], 4800)
+        m.record(p, Action("start", ""), 70, 75)
+        m.record(p, Action("complete", ""), 110, 120)
+        self.assertEqual(m.snapshot()["average"], 50)
+        self.assertEqual(m.snapshot()["last_run"], 40)

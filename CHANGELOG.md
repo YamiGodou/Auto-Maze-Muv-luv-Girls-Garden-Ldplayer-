@@ -1,5 +1,27 @@
 # MazePilot · Changelog
 
+## v0.5 · Windows x64
+
+### English
+
+- **Barter fix.** When RELIC OBTAINED covers an Event, MazePilot recognizes the reward banner and close control. It taps ×, waits until Next is active and continues. This also works when starting the session on the overlay.
+- **Battle SKIP.** Checks the lit SKIP button and TURN on two frames. If a battle continues, the app can retry twice with at least 1.5 seconds between taps. Route recognition now checks the Boss and Risky prefixes. Relic recognition retries an empty title.
+- **Speed.** Shorter waits in Performance and Balanced, with slower polling during long waits. Performance's normal active delay is now 0.10 seconds. Actual timing depends on ADB and the game.
+- **Logs.** Added last and average run time, runs/hour, Ore/hour, SKIP taps, battles with SKIP, estimated SKIP and long waits. The estimate uses results within 8 seconds of a tap. The game does not confirm whether a tap caused the result.
+- **Privacy.** Optional Data Collection is off by default. Consent is per profile and ends with the session. No automatic uploads. Select categories, skip near-duplicates, set a limit (500 MiB by default), review your local PNGs and optionally create a ZIP containing images only. Images may reveal personal information. Review them before sharing.
+- **Diagnostics.** Removed automatic `last-error.png` writes. Local text logs and `screenshots/last-error.json` remain available. A ZIP export does not include these files.
+- Extract into a new folder and copy only `config` from v0.3 or v0.4. Try one run in Observe only first. [English guide](README.md#english) · [Privacy](README.md#privacy)
+
+### Tiếng Việt
+
+- **Sửa lỗi Barter.** Khi RELIC OBTAINED che Event, app nhận diện thông báo và dấu ×, đóng thông báo rồi chờ Next sáng để bấm tiếp. Có thể bắt đầu phiên ngay tại thông báo đang kẹt.
+- **SKIP trong trận.** Kiểm tra nút SKIP sáng và chữ TURN qua hai khung hình. Nếu trận vẫn tiếp tục, app có thể thử lại hai lần, mỗi lần cách nhau ít nhất 1,5 giây. App kiểm tra thêm chữ Boss và Risky khi đọc đường đi, đọc lại tên Relic nếu kết quả trống.
+- **Tốc độ.** Giảm thời gian chờ ở Performance và Balanced, giảm tần suất kiểm tra khi chờ lâu. Performance có thời gian nghỉ cơ bản 0,10 giây khi đang thao tác. Tốc độ thực tế còn phụ thuộc ADB và game.
+- **Nhật ký.** Thêm thời gian lượt gần nhất, trung bình, lượt/giờ, Ore/giờ, số lần bấm SKIP, số trận có SKIP, tỷ lệ SKIP ước tính và số lần chờ lâu. Tỷ lệ ước tính dựa trên kết quả xuất hiện trong 8 giây sau lần bấm cuối. Game không báo trực tiếp lần bấm có hiệu lực hay không.
+- **Quyền riêng tư.** Ảnh mẫu mặc định tắt. Bạn quyết định có cho phép lưu theo từng hồ sơ trong một phiên. App không tự gửi dữ liệu. Bạn có thể chọn loại ảnh, bỏ qua ảnh gần trùng, đặt giới hạn (mặc định 500 MiB), xem ảnh và xuất ZIP chỉ chứa PNG. Kiểm tra và xóa ảnh nhạy cảm trước khi chia sẻ.
+- **Chẩn đoán.** Bỏ tự động ghi `last-error.png`. Nhật ký chữ và `screenshots/last-error.json` vẫn lưu cục bộ. ZIP ảnh không chứa các tệp này.
+- Giải nén vào thư mục mới và chỉ sao chép `config` từ v0.3 hoặc v0.4. Thử một lượt với Chỉ quan sát trước. [Hướng dẫn tiếng Việt](README.md#tieng-viet) · [Quyền riêng tư](README.md#quyen-rieng-tu)
+
 ## v0.4 · Windows x64
 
 ### Có gì mới

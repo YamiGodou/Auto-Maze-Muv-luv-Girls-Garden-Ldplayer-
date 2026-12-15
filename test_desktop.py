@@ -10,7 +10,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
-import cv2
 import numpy as np
 from PySide6.QtCore import QModelIndex
 from PySide6.QtWidgets import QAbstractItemView, QApplication
@@ -42,7 +41,11 @@ class SessionTests(unittest.TestCase):
         b.reserve("127.0.0.1:5555")
 
     def test_polling_modes(self):
-        for mode, interval in (("eco", 0.85), ("balanced", 0.5), ("performance", 0.28)):
+        for mode, interval in (
+            ("eco", 0.85),
+            ("balanced", 0.30),
+            ("performance", 0.10),
+        ):
             with TemporaryDirectory() as folder:
                 session = Session(root=Path(folder))
                 session.stop.wait = Mock(side_effect=[False, True])
@@ -55,7 +58,7 @@ class SessionTests(unittest.TestCase):
                 self.assertGreater(delays[1], interval)
                 device.input.assert_not_called()
 
-    def test_native_error_image(self):
+    def test_error_diagnostics_without_images(self):
         with TemporaryDirectory() as root:
             base = Path(root)
             with patch.dict(os.environ, {"LOCALAPPDATA": str(base / "unused")}):
@@ -70,10 +73,8 @@ class SessionTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "Độ phân giải"):
                     session.loop(DEFAULT, d)
                 d.input.assert_not_called()
-                image = cv2.imdecode(
-                    np.fromfile(str(base / "screenshots/last-error.png"), np.uint8), 1
-                )
-                self.assertEqual(image.shape, (1080, 1920, 3))
+                self.assertFalse(list(base.rglob("*.png")))
+                self.assertFalse((base / "dataset").exists())
                 details = json.loads(
                     (base / "screenshots/last-error.json").read_text("utf-8")
                 )
@@ -104,7 +105,7 @@ class Desktop(unittest.TestCase):
 
     def test_pages(self):
         w = self.win
-        for i in range(5):
+        for i in range(6):
             w.nav[i].click()
             self.qt.processEvents()
             self.assertEqual(w.pages.currentIndex(), i)
@@ -165,6 +166,29 @@ class Desktop(unittest.TestCase):
         w.close()
         self.win = Window(self.root)
         self.assertEqual(self.win.read(), cfg)
+
+    @patch("desktop.QMessageBox.question")
+    def test_session_consent(self, question):
+        from PySide6.QtWidgets import QMessageBox
+
+        w = self.win
+        w.visit(5)
+        self.assertFalse(w.collect.isChecked())
+        question.return_value = QMessageBox.StandardButton.No
+        w.collect.click()
+        self.assertFalse(w.current.consent.is_set())
+        self.assertFalse(w.collect.isChecked())
+        question.return_value = QMessageBox.StandardButton.Yes
+        w.collect.click()
+        self.assertTrue(w.current.consent.is_set())
+        w.save_btn.click()
+        self.assertFalse(Session(root=self.root).consent.is_set())
+        w.collect.click()
+        self.assertFalse(w.current.consent.is_set())
+        w.collect.click()
+        w.stop_all()
+        self.assertFalse(w.current.consent.is_set())
+        self.assertEqual(question.call_count, 3)
 
     def test_portable(self):
         w = self.win

@@ -32,6 +32,7 @@ LOCAL = {
     "report",
     "next",
     "resultsNext",
+    "eventNext",
     "oreLabel",
 }
 for name, (x, y, w, h, n, data) in json.loads(
@@ -293,6 +294,25 @@ class Screen:
             stripe = self.gray[row - 81 : row - 56, x - 110 : x - 44]
             if np.count_nonzero(stripe > 212) < 250:
                 continue
+            # A clear "Battle" suffix can score higher than the entire
+            # "Boss Battle" or "Risky Battle" label. Resolve the prefix first.
+            if kind == "battle":
+                long_labels = sorted(
+                    (v, k) for v, k in matches if k in ("boss", "risky")
+                )
+                if (
+                    long_labels[-1][0] > 0.74
+                    and long_labels[-1][0] - long_labels[0][0] > 0.06
+                ):
+                    confidence, kind = long_labels[-1]
+                elif long_labels[-1][0] > 0.46:
+                    prefix = self.ocr.read(
+                        self.im[row - 84 : row - 53, x - 110 : x + 85], scale=2
+                    ).lower()
+                    if "boss" in prefix:
+                        kind = "boss"
+                    elif "risky" in prefix:
+                        kind = "risky"
             if confidence < 0.70:
                 # Unknown was not visible in the reference run. Read the label.
                 text = self.ocr.read(
@@ -308,9 +328,65 @@ class Screen:
         out = []
         for x in (130, 490, 850):
             title = self.ocr.read(self.im[144:171, x + 28 : x + 257])
+            if not title.strip():
+                title = self.ocr.read(
+                    self.gray[143:172, x + 24 : x + 264], mode=13, scale=2
+                )
             desc = self.ocr.read(255 - self.im[326:511, x + 4 : x + 294], 6, scale=2)
             out.append((title, desc))
         return out
+
+    def relic_popup(self):
+        """Recognize the reward overlay even when resuming mid-Event."""
+        # An X alone is shared with many dialogs. Find both white diagonals
+        # inside the dark top-right corner, then require the banner and cards.
+        corner = self.gray[18:68, 1212:1262]
+        if cv.countNonZero(cv.inRange(corner, 205, 255)) < 175:
+            return False
+        y, x = np.indices((32, 32))
+        cross = (np.abs(np.abs(x - 15.5) - np.abs(y - 15.5)) <= 4).astype(np.uint8)
+        target = (corner > 205).astype(np.uint8)
+        confidence = cv.minMaxLoc(cv.matchTemplate(target, cross, cv.TM_CCOEFF_NORMED))[
+            1
+        ]
+        if confidence < 0.72 or np.mean(corner < 100) < 0.60:
+            return False
+        # A cyan strip behind two runs of white text, with light square
+        # reward icons below. Neither a confirmation nor a shop may qualify.
+        band = self.im[259:319, 471:810]
+        blue = cv.inRange(band, (164, 87, 0), (255, 230, 135))
+        if cv.countNonZero(blue) < blue.size * 0.33:
+            return False
+        if np.mean(self.gray[355:465, 500:780] > 190) < 0.16:
+            return False
+        title = cv.inRange(self.im[262:317, 450:830], (202, 207, 191), (255, 255, 255))
+        rows, cols = np.where(title > 0)
+        if not 2200 <= len(cols) <= 8600:
+            return False
+        width = int(cols.max() - cols.min() + 1)
+        height = int(rows.max() - rows.min() + 1)
+        if not (305 <= width <= 362 and 22 <= height <= 39):
+            return False
+        # Prefer an explicit reading. The squared game font may merge
+        # letters, so also check the 5/8-letter spacing of RELIC OBTAINED.
+        text = self.ocr.read(
+            255 - title, mode=7, chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ", scale=2
+        )
+        title_text = "".join(text.upper().split())
+        if title_text == "RELICOBTAINED":
+            return True
+        if title_text and "RELIC" not in title_text and "OBTAINED" not in title_text:
+            return False
+        ink = (title[:, cols.min() : cols.max() + 1] > 0).sum(axis=0) > 2
+        blanks = np.flatnonzero(~ink)
+        gaps = np.split(blanks, np.flatnonzero(np.diff(blanks) > 1) + 1)
+        return (
+            ink.mean() > 0.73
+            and any(
+                7 <= len(gap) <= 23 and 0.33 < gap.mean() / width < 0.41 for gap in gaps
+            )
+            and not any(len(gap) > 23 for gap in gaps)
+        )
 
     def event(self):
         # A cyan heading over black text and a stack of pale option buttons.
@@ -319,7 +395,11 @@ class Screen:
         if len(bars) < 22 or np.mean(self.gray[250:370, 655:1200] < 60) < 0.48:
             return None
         if self.has("eventNext"):
-            return 1153, 667
+            # The button behind RELIC OBTAINED is dim and not actionable.
+            pink = cv.inRange(
+                self.im[653:682, 1060:1240], (74, 15, 195), (220, 150, 255)
+            )
+            return (1153, 667) if cv.countNonZero(pink) > pink.size * 0.38 else None
         a = self.gray[280:648, 659:1190]
         bright = np.where((a > 135).sum(axis=1) > 427)[0]
         for group in np.split(bright, np.where(np.diff(bright) > 3)[0] + 1):

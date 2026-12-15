@@ -18,3 +18,6 @@ check.txt
 /logs/
 /screenshots/
 *.tmp
+
+/dataset/
+/exports/

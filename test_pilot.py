@@ -1,6 +1,8 @@
+import itertools
 import os
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 import cv2
@@ -12,7 +14,52 @@ from strategy import DEFAULT, ITEMS, Action, Pilot, classify, validate
 from vision import Reader, Screen
 
 
+def reward_overlay():
+    # Synthetic geometry only. No player images are stored in the project.
+    frame = np.zeros((720, 1280, 3), np.uint8)
+    cv2.rectangle(frame, (420, 251), (860, 327), (240, 145, 5), -1)
+    for word, x, w in (("RELIC", 472, 117), ("OBTAINED", 602, 205)):
+        mask = np.zeros((42, 220), np.uint8)
+        cv2.putText(mask, word, (1, 34), cv2.FONT_HERSHEY_DUPLEX, 1.2, 255, 3)
+        bx, by, bw, bh = cv2.boundingRect(mask)
+        patch = cv2.resize(mask[by : by + bh, bx : bx + bw], (w, 29))
+        frame[275:304, x : x + w][patch > 120] = 255
+    for x in (508, 647):
+        cv2.rectangle(frame, (x, 348), (x + 125, 473), (211, 217, 255), -1)
+    for y1, y2 in ((30, 55), (55, 30)):
+        cv2.line(frame, (1225, y1), (1250, y2), (255, 255, 255), 6)
+    return frame
+
+
 class Policy(unittest.TestCase):
+    def test_reward_overlay(self):
+        reader = Mock()
+        reader.read.return_value = ""  # exercise the stylized-font fallback
+        frame = reward_overlay()
+        for dx, dy in ((0, 0), (-6, 5), (5, -6)):
+            shifted = np.roll(frame, (dy, dx), axis=(0, 1))
+            for im in (shifted, cv2.resize(shifted, (1920, 1080))):
+                screen = Screen(im, reader)
+                a = Pilot(DEFAULT).decide(screen)
+                self.assertEqual(a.code, "relic_obtained")
+                self.assertEqual(
+                    screen.native(a.point),
+                    (1237, 43) if im.shape[0] == 720 else (1856, 65),
+                )
+        for region in (
+            (slice(18, 68), slice(1212, 1262)),
+            (slice(248, 320), slice(400, 880)),
+            (slice(341, 483), slice(480, 790)),
+        ):
+            other = frame.copy()
+            other[region] = 0
+            self.assertFalse(Screen(other, reader).relic_popup())
+        reader.read.return_value = "OTHER MESSAGE"
+        self.assertFalse(Screen(frame, reader).relic_popup())
+        reader.read.return_value = ""
+        frame[275:304, 470:810] = 255
+        self.assertFalse(Screen(frame, reader).relic_popup())
+
     def test_limits(self):
         for v in (1, 200):
             self.assertEqual(validate({"area": v})["area"], v)
@@ -108,6 +155,7 @@ class Policy(unittest.TestCase):
     def test_quit_scope(self):
         p = Pilot(DEFAULT)
         s = Mock()
+        s.relic_popup.return_value = False
         s.tune_up.return_value = False
         s.has.return_value = False
         s.event.return_value = s.retry_network.return_value = None
@@ -176,6 +224,7 @@ class Policy(unittest.TestCase):
 
     def test_priority(self):
         s = Mock()
+        s.relic_popup.return_value = False
         s.tune_up.return_value = False
         s.has.side_effect = lambda *names, **kw: names[0] == "route"
         s.route.return_value = (
@@ -331,6 +380,88 @@ class Replay(unittest.TestCase):
         self.assertEqual(Pilot(DEFAULT).decide(Screen(image, reader)).code, "battle")
         self.assertFalse(Screen(self.frame(91) // 2, reader).can_skip())
 
+    def test_resume_barter(self):
+        # A new session can start on the overlay with no previous action.
+        overlay = reward_overlay()
+        if self.full_hd:
+            overlay = cv2.resize(overlay, (1920, 1080))
+        dark = self.frame(303) // 3
+        next_frame = self.frame(303)
+        d = Mock()
+        d.connect.return_value = "emulator-5554"
+        d.package.return_value = "test.game"
+        d.snap.side_effect = [overlay, overlay, dark, dark, next_frame, next_frame]
+        with TemporaryDirectory() as tmp:
+            session = Session(root=Path(tmp))
+            session.stop.wait = Mock(side_effect=[False] * 6 + [True])
+            session.loop(dict(DEFAULT, dry=False, performance="performance"), d)
+            self.assertFalse((Path(tmp) / "dataset").exists())
+        self.assertEqual(
+            [call.args[0] for call in d.input.call_args_list],
+            [(1856, 65), (1730, 1001)] if self.full_hd else [(1237, 43), (1153, 667)],
+        )
+
+    def test_boss_sequence(self):
+        reader = Reader()
+        for t in (171, 172, 358, 360):
+            self.assertTrue(Screen(self.frame(t), reader).can_skip())
+        for t in (359, 361, 363):
+            self.assertFalse(Screen(self.frame(t), reader).can_skip())
+        # The battle UI remains available after an early tap. Simulate a slow
+        # response, then a result. A single covered frame must break a pair.
+        seq = [
+            351,
+            351,
+            358,
+            359,
+            358,
+            358,
+            360,
+            360,
+            360,
+            360,
+            360,
+            360,
+            360,
+            360,
+            360,
+            360,
+            361,
+            363,
+            363,
+        ]
+        d = Mock()
+        d.connect.return_value = "emulator-5554"
+        d.package.return_value = "test.game"
+        d.snap.side_effect = (self.frame(t) for t in seq)
+        with TemporaryDirectory() as tmp:
+            session = Session(root=Path(tmp))
+            session.consent.set()
+            clock = [0.0]
+
+            def wait(delay):
+                clock[0] += delay + 0.4
+                return d.snap.call_count >= len(seq)
+
+            session.stop.wait = wait
+            taps = []
+            d.input.side_effect = lambda point: taps.append(
+                (d.snap.call_count, clock[0], point)
+            )
+            with patch("app.time.monotonic", side_effect=lambda: clock[0]):
+                session.loop(dict(DEFAULT, dry=False, performance="performance"), d)
+            self.assertEqual(taps[1][0], 6)
+            skip = [
+                t
+                for _, t, pt in taps
+                if pt == ((1802, 99) if self.full_hd else (1201, 66))
+            ]
+            self.assertEqual(len(skip), 3)
+            self.assertTrue(all(b - a >= 1.5 for a, b in itertools.pairwise(skip)))
+            self.assertEqual(session.stats["quick"], 1)
+            self.assertEqual(session.stats["skip_battles"], 1)
+            self.assertEqual({f.parent.name for f in session.dataset.files()}, {"boss"})
+
     def test_session(self):
         # Successive ADB snapshots. The same screen persists for two polls per decision.
         seq = [
@@ -367,9 +498,18 @@ class Replay(unittest.TestCase):
         d.package.return_value = "test.game"
         session = Session()
         session.log = Mock()
-        session.stop.wait = Mock(return_value=False)
+        clock = [1.0]
+
+        def wait(delay):
+            clock[0] += delay + 0.4  # simulated capture and ADB latency
+            return False
+
+        session.stop.wait = wait
         d.snap.side_effect = (self.frame(t) for t in seq for _ in range(2))
-        session.loop(dict(DEFAULT, dry=False), d)
+        with patch("app.time.monotonic", side_effect=lambda: clock[0]):
+            session.loop(dict(DEFAULT, dry=False), d)
+        self.assertGreater(session.stats["last_run"], 0)
+        self.assertEqual(session.stats["saved"], 0)
         self.assertEqual(session.stats["runs"], 1)
         self.assertEqual(session.stats["earned"], 1118)
         self.assertEqual(session.stats["purchases"], 3)
