@@ -28,7 +28,15 @@ for i in range(2):
         ["Aggressive", "Smart", "Shy", "Cute", "Comical", "Clever"],
     )
 
+# Minimum capture intervals in seconds for active, waiting and battle screens.
+INTERVALS = {
+    "eco": (0.85, 1.50, 2.20),
+    "balanced": (0.50, 0.85, 1.40),
+    "performance": (0.28, 0.50, 0.85),
+}
 DEFAULT = {
+    "performance": "balanced",
+    "skip": True,
     "area": 50,
     "runs": 1,
     "routes": ["unknown", "event", "risky", "battle", "shop"],
@@ -61,6 +69,8 @@ def validate(raw):
     for k, value in DEFAULT.items():
         if type(out[k]) is not type(value):
             raise ValueError("Sai định dạng " + k)
+    if out["performance"] not in INTERVALS:
+        raise ValueError("Chế độ hiệu năng không hợp lệ.")
     if not 1 <= out["area"] <= 200 or not 0 <= out["runs"] <= 9999:
         raise ValueError("Area từ 1 đến 200, số lượt từ 0 đến 9999.")
     for k in ("routes", "buffs"):
@@ -108,8 +118,9 @@ class Pilot:
         self.verified = self.finishing = self.pending_quit = False
         self.reward = self.last_purchase = None
         self.skipped = set()
-        self.queue = list(cfg["items"])
-        if cfg["extra"]:
+        self.skip_sent = False
+        self.queue = list(self.cfg["items"])
+        if self.cfg["extra"]:
             self.queue += [k for k in ITEMS if k not in self.queue]
         self.choice = None
 
@@ -117,7 +128,7 @@ class Pilot:
         area = self.cfg["area"]
         if self.pending_quit and s.discard_warning():
             return Action("discard", "Xác nhận bỏ Ore dư", (752, 546), delay=2)
-        if s.has("done", "mult", "ore", threshold=0.87):
+        if s.tune_up():
             return self.tune(s)
         if s.has("results", "oreLabel", "resultsNext"):
             return Action(
@@ -176,7 +187,7 @@ class Pilot:
         if s.has("dive", "selectArea", "prepare"):
             if self.finishing:
                 return Action("complete", "Đã trở về Maze Dive")
-            if not self.verified:
+            if not self.verified and s.lobby_area() != area:
                 return Action("open", "Mở danh sách Area", (1118, 167))
             return Action("prepare", "Dùng đội hình hiện tại", (1139, 593))
         if s.has("prep", "explore"):
@@ -198,7 +209,9 @@ class Pilot:
             return Action(
                 "login", "Vào game bằng phiên đã đăng nhập", (636, 626), delay=5
             )
-        if s.has("skip"):
+        if s.has("skip", threshold=0.72):
+            if self.cfg["skip"] and not self.skip_sent and s.can_skip():
+                return Action("skip", "Bỏ qua trận đấu", (1201, 66), delay=1.35)
             return Action("battle", "Đang chiến đấu")
         event = s.event()
         if event:
@@ -212,21 +225,22 @@ class Pilot:
     def tune(self, s):
         ore = s.ore()
         if ore is None:
-            return WAIT
+            return Action("wait", "Tune-up · chưa đọc được Ore")
         if self.last_purchase is not None and ore >= self.last_purchase:
             return Action("blocked", "Chưa xác nhận được Ore đã giảm sau khi mua")
         if ore == 0 or not self.cfg["spend"]:
             return Action(
                 "done", f"Hoàn tất Tune-up · còn {ore} Ore", (1164, 664), ore, 2
             )
-        if s.score("max") < 0.92:
+        if not s.multiplier_ready():
             return Action("max", "Đổi hệ số mua sang MAX", (1242, 124))
         group = s.tab(SIDE)
         if group is None:
-            return WAIT
+            return Action("wait", "Tune-up · chưa rõ nhóm vật phẩm")
         tab = 0 if group == 2 else s.tab(TOP)
         if tab is None:
-            return WAIT
+            return Action("wait", "Tune-up · chưa rõ tab")
+        s.details.update(group=GROUPS[group], tab=tab)
         for key in self.queue:
             if key in self.skipped:
                 continue
@@ -235,17 +249,27 @@ class Pilot:
                 return Action("section", "Mở " + GROUPS[section], SIDE[section])
             if tab != sub:
                 return Action("tab", "Chọn " + ITEMS[key].split(" · ")[0], TOP[sub])
-            button = s.button(slot)
-            if button:
+            state, button = s.item_state(slot)
+            s.details.update(item=key, item_state=state)
+            if state == "unknown":
+                return Action("wait", "Chưa xác nhận được nút mua · " + ITEMS[key])
+            if state == "active" and button:
                 return Action(
                     "buy", f"{ITEMS[key]} · có {ore} Ore", button, (key, ore), 2.2
                 )
             return Action(
-                "skip_item", "Không mua được · " + ITEMS[key], value=key, delay=0.05
+                "skip_item",
+                ("LvMAX · " if state == "LvMAX" else "Không mua được · ") + ITEMS[key],
+                value=key,
+                delay=0.05,
             )
         return Action("done", f"Hết lựa chọn · còn {ore} Ore", (1164, 664), ore, 2)
 
     def commit(self, a):
+        if a.code in ("route", "battle_end", "start", "complete", "results"):
+            self.skip_sent = False
+        if a.code == "skip":
+            self.skip_sent = True
         if a.code == "verify":
             self.verified = True
         if a.code in ("back", "start", "login"):
@@ -255,9 +279,19 @@ class Pilot:
         if a.code == "results":
             self.reward = a.value
             self.finishing = True
+        if self.last_purchase is not None and a.code in (
+            "max",
+            "section",
+            "tab",
+            "buy",
+            "skip_item",
+            "done",
+        ):
+            # Only a new Tune-up decision confirms the previous debit.
+            self.purchases += 1
+            self.last_purchase = None
         if a.code == "buy":
             self.last_purchase = a.value[1]
-            self.purchases += 1
         if a.code == "skip_item":
             self.skipped.add(a.value)
         if a.code in ("complete", "discard", "start"):

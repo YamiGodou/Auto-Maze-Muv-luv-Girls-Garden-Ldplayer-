@@ -1,4 +1,4 @@
-"""MazePilot 0.3 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.4 desktop application. All widget updates happen on the Qt thread."""
 
 import ctypes
 import json
@@ -14,6 +14,7 @@ from uuid import uuid4
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QFont, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QAbstractSpinBox,
     QApplication,
     QCheckBox,
@@ -36,11 +37,13 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QSystemTrayIcon,
     QVBoxLayout,
+    QWidget,
 )
 
 from app import Session, Slots, portable, save_json
 from device import Device
-from strategy import ITEMS, LABEL
+from language import EN, translate
+from strategy import INTERVALS, ITEMS, LABEL
 from style import Banner, Choice, Number, Switch, glyph, theme
 from vision import ROOT
 
@@ -114,12 +117,22 @@ class Order(QFrame):
         _, layout = box(padding=18, widget=self)
         self.list = QListWidget()
         self.list.setAccessibleName(title)
+        self.list.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        self.list.setDefaultDropAction(Qt.DropAction.MoveAction)
+        self.list.setDropIndicatorShown(True)
+        self.list.setDragDropOverwriteMode(False)
+        self.list.setAutoScroll(True)
+        self.list.setAutoScrollMargin(38)
+        self.list.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.list.model().rowsMoved.connect(self.renumber)
         self.list.setMinimumHeight(155 if optional else 212)
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.list.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.up = button("↑  Lên", lambda: self.move(-1), "compact")
         self.down = button("↓  Xuống", lambda: self.move(1), "compact")
-        layout.addWidget(label(title, "title"))
+        layout.addWidget(
+            row(label(title, "title"), None, label("Kéo thả để sắp xếp", "muted"))
+        )
         if optional:
             self.catalog = Choice()
             self.catalog.setAccessibleName("Danh mục Tune-up")
@@ -136,6 +149,11 @@ class Order(QFrame):
         layout.addWidget(row(self.up, self.down, None, self.remove))
         self.remove.setVisible(optional)
         self.list.currentRowChanged.connect(self.buttons)
+
+    def renumber(self):
+        for i, key in enumerate(self.keys()):
+            self.list.item(i).setText(f"{i + 1:02d}    {self.names[key]}")
+        self.buttons()
 
     def buttons(self):
         idx = self.list.currentRow()
@@ -195,7 +213,7 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.3  ·  Maze Dive")
+        self.setWindowTitle("MazePilot 0.4  ·  Maze Dive")
         self.setWindowIcon(glyph("logo"))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
@@ -203,9 +221,13 @@ class Window(QMainWindow):
         )
         self.setMinimumSize(860, 540)
         self.options = root / "config" / "desktop.json"
-        self.dark = False
+        self.dark = self.night = False
+        self.lang = "vi"
         try:
-            self.dark = json.loads(self.options.read_text("utf-8")).get("dark") is True
+            options = json.loads(self.options.read_text("utf-8"))
+            self.night = options.get("night") is True
+            self.dark = self.night or options.get("dark") is True
+            self.lang = "en" if options.get("language") == "en" else "vi"
         except (ValueError, OSError, AttributeError):
             pass
         self.slots = Slots()
@@ -245,8 +267,9 @@ class Window(QMainWindow):
             area.setWidget(page)
             self.pages.addWidget(area)
         content.addWidget(self.footer())
-        self.set_theme()
         self.setup_tray()
+        self.bind_text()
+        self.apply_language()
         self.load_profile(0)
         self.visit(0)
         self.timer = QTimer(self)
@@ -263,7 +286,7 @@ class Window(QMainWindow):
         layout.addWidget(
             row(icon_label("logo", size=34), label("MazePilot", "brand"), None)
         )
-        layout.addSpacing(18)
+        layout.addSpacing(8)
         self.profiles = Choice()
         self.profiles.setObjectName("profiles")
         self.profiles.setAccessibleName("Hồ sơ LDPlayer")
@@ -279,7 +302,7 @@ class Window(QMainWindow):
         add.setAccessibleName("Thêm hồ sơ")
         layout.addWidget(row(label("HỒ SƠ", "meta"), None, add))
         layout.addWidget(self.profiles)
-        layout.addSpacing(12)
+        layout.addSpacing(4)
         self.nav = []
         for i, text in enumerate(PAGES):
             b = button("   " + text, lambda i=i: self.visit(i), "nav")
@@ -291,10 +314,15 @@ class Window(QMainWindow):
         self.running = label("", "meta")
         layout.addWidget(self.running)
         self.theme_btn = button("", self.flip_theme, "side")
-        layout.addWidget(self.theme_btn)
+        self.language_btn = button("", self.flip_language, "language")
+        self.language_btn.setFixedWidth(42)
+        self.theme_btn.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        layout.addWidget(row(self.theme_btn, self.language_btn, gap=2))
         self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
         layout.addWidget(self.tray_btn)
-        layout.addWidget(label("  v0.3     •     F10 dừng tất cả", "meta"))
+        layout.addWidget(label("  v0.4     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):
@@ -371,7 +399,13 @@ class Window(QMainWindow):
         setup.addWidget(
             label("Area 1–200. Đặt 0 lượt để chạy liên tục.", "muted", True)
         )
-        setup.addSpacing(2)
+        self.performance = Choice()
+        self.performance.setAccessibleName("Hiệu năng")
+        self.modes = ["Eco · Tiết kiệm", "Balanced · Cân bằng", "Performance · Nhanh"]
+        for key, title in zip(INTERVALS, self.modes):
+            self.performance.addItem(title, key)
+        setup.addWidget(row(label("Hiệu năng", "muted"), None, self.performance))
+        self.locked.append(self.performance)
         self.summary = label("", "muted", True)
         setup.addWidget(self.summary)
         setup.addStretch()
@@ -425,11 +459,14 @@ class Window(QMainWindow):
         w, layout = self.page()
         layout.addWidget(
             label(
-                "Đưa lựa chọn ưu tiên lên đầu danh sách. App giữ đội hình hiện tại.",
+                "Kéo thả để đổi ưu tiên. App giữ đội hình hiện tại.",
                 "muted",
                 True,
             )
         )
+        self.skip, skip_row = toggle("Tự bấm SKIP khi có thể")
+        layout.addWidget(skip_row)
+        self.locked.append(skip_row)
         self.routes = Order("Đường đi", LABEL)
         self.buffs = Order("Relic", LABEL)
         pair, pl = box(True, gap=14)
@@ -547,23 +584,81 @@ class Window(QMainWindow):
 
     def visit(self, i):
         self.pages.setCurrentIndex(i)
-        self.title.setText(PAGES[i])
+        self.title.setText(self.t(PAGES[i]))
         for n, b in enumerate(self.nav):
             b.setChecked(n == i)
             b.setIcon(glyph(ICONS[n], "#72efd4" if n == i else "#b8cadc"))
 
-    def set_theme(self):
-        QApplication.instance().setStyleSheet(theme(self.dark))
-        self.theme_btn.setText("   Giao diện sáng" if self.dark else "   Giao diện tối")
-        self.theme_btn.setIcon(glyph("sun" if self.dark else "moon"))
+    def t(self, text):
+        return translate(text, self.lang)
 
-    def flip_theme(self):
-        self.dark = not self.dark
+    def bind_text(self):
+        # Capture only static Qt labels. User-editable text and profile names
+        # never go through the translator.
+        self.bindings = []
+        for widget in self.findChildren(QWidget):
+            values = [
+                (widget.accessibleName(), widget.setAccessibleName),
+                (widget.toolTip(), widget.setToolTip),
+            ]
+            if isinstance(widget, (QPushButton, QLabel, QCheckBox)):
+                values.append((widget.text(), widget.setText))
+            if isinstance(widget, (QLineEdit, QPlainTextEdit)):
+                values.append((widget.placeholderText(), widget.setPlaceholderText))
+            for source, setter in values:
+                if source.strip() in EN:
+                    self.bindings.append((setter, source))
+        if self.tray:
+            for action in self.tray.contextMenu().actions():
+                self.bindings.append((action.setText, action.text()))
+
+    def apply_language(self):
+        for session in self.sessions:
+            session.language = self.lang
+        for setter, source in self.bindings:
+            setter(self.t(source))
+        self.language_btn.setText("VI" if self.lang == "en" else "EN")
+        target = "Tiếng Việt" if self.lang == "en" else "English"
+        self.language_btn.setToolTip(target)
+        self.language_btn.setAccessibleName(target)
+        for i, title in enumerate(self.modes):
+            self.performance.setItemText(i, self.t(title))
+        self.runs.setSpecialValueText(self.t("Liên tục"))
         self.set_theme()
+        self.visit(max(0, self.pages.currentIndex()))
+        self.last_logs = None
+        if hasattr(self, "loaded"):
+            self.summarize()
+            self.poll()
+
+    def save_options(self):
         try:
-            save_json(self.options, {"dark": self.dark})
+            save_json(
+                self.options,
+                {"dark": self.dark, "night": self.night, "language": self.lang},
+            )
         except OSError as err:
             self.warn(err)
+
+    def flip_language(self):
+        self.lang = "vi" if self.lang == "en" else "en"
+        self.apply_language()
+        self.save_options()
+
+    def set_theme(self):
+        QApplication.instance().setStyleSheet(theme(self.dark, self.night))
+        text = (
+            "Giao diện sáng"
+            if self.night
+            else ("Giao diện đen" if self.dark else "Giao diện tối")
+        )
+        self.theme_btn.setText(" " + self.t(text))
+        self.theme_btn.setIcon(glyph("sun" if self.night else "moon"))
+
+    def flip_theme(self):
+        self.dark, self.night = not self.night, self.dark and not self.night
+        self.set_theme()
+        self.save_options()
 
     def setup_tray(self):
         if not QSystemTrayIcon.isSystemTrayAvailable():
@@ -599,7 +694,7 @@ class Window(QMainWindow):
         self.activateWindow()
 
     def warn(self, err):
-        QMessageBox.warning(self, "MazePilot", str(err))
+        QMessageBox.warning(self, "MazePilot", self.t(str(err)))
 
     def folder(self, path):
         try:
@@ -611,7 +706,7 @@ class Window(QMainWindow):
 
     def browse(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Chọn adb.exe của LDPlayer", "", "ADB (adb.exe adb)"
+            self, self.t("Chọn adb.exe của LDPlayer"), "", "ADB (adb.exe adb)"
         )
         if path:
             self.adb.setText(path)
@@ -621,7 +716,7 @@ class Window(QMainWindow):
             return
         self.scanning = True
         self.scan_btn.setEnabled(False)
-        self.scan_status.setText("Đang tìm thiết bị…")
+        self.scan_status.setText(self.t("Đang tìm thiết bị…"))
         cfg = self.read()
         target = self.current
 
@@ -652,7 +747,7 @@ class Window(QMainWindow):
             if ids
             else "Không thấy thiết bị. Kiểm tra ADB cục bộ hoặc nhập địa chỉ 127.0.0.1 và cổng."
         )
-        self.scan_status.setText(error or msg)
+        self.scan_status.setText(self.t(error or msg))
         self.current.log(error or msg)
 
     def read(self):
@@ -662,6 +757,8 @@ class Window(QMainWindow):
             "area": self.area.value(),
             "runs": self.runs.value(),
             "recover": self.recover.isChecked(),
+            "performance": self.performance.currentData(),
+            "skip": self.skip.isChecked(),
             "dry": self.dry.isChecked(),
             "spend": self.spend.isChecked(),
             "extra": self.extra.isChecked(),
@@ -683,11 +780,14 @@ class Window(QMainWindow):
         self.serial.clear()
         self.serial.setCurrentText(cfg["serial"])
         self.scan_status.setText(
-            "Ví dụ emulator-5554 hoặc 127.0.0.1:5555. Mỗi hồ sơ dùng một máy riêng."
+            self.t(
+                "Ví dụ emulator-5554 hoặc 127.0.0.1:5555. Mỗi hồ sơ dùng một máy riêng."
+            )
         )
+        self.performance.setCurrentIndex(self.performance.findData(cfg["performance"]))
         for k in ("area", "runs"):
             getattr(self, k).setValue(cfg[k])
-        for k in ("dry", "spend", "extra", "recover"):
+        for k in ("dry", "spend", "extra", "recover", "skip"):
             getattr(self, k).setChecked(cfg[k])
         for k in ("items", "routes", "buffs"):
             getattr(self, k).fill(cfg[k])
@@ -699,13 +799,14 @@ class Window(QMainWindow):
     def new_profile(self):
         name, ok = QInputDialog.getText(
             self,
-            "Thêm hồ sơ",
-            "Tên hiển thị",
+            self.t("Thêm hồ sơ"),
+            self.t("Tên hiển thị"),
             text=f"LDPlayer {len(self.sessions) + 1}",
         )
         if not ok or not name.strip():
             return
         s = Session("player-" + uuid4().hex[:8], self.root, self.slots)
+        s.language = self.lang
         s.name = name.strip()[:32]
         cfg = deepcopy(self.current.cfg)
         cfg.update(serial="", dry=True)
@@ -727,7 +828,9 @@ class Window(QMainWindow):
             return
         if (
             QMessageBox.question(
-                self, "Gỡ hồ sơ", f"Gỡ {s.name}? Nhật ký và ảnh lỗi vẫn được giữ lại."
+                self,
+                self.t("Gỡ hồ sơ"),
+                self.t(f"Gỡ {s.name}? Nhật ký và ảnh lỗi vẫn được giữ lại."),
             )
             != QMessageBox.StandardButton.Yes
         ):
@@ -748,25 +851,33 @@ class Window(QMainWindow):
         more = self.extra.isChecked()
         self.more.setEnabled(on)
         self.ore_info.setText(
-            (
-                "Mua thêm trong danh mục sau khi xét các mục đã chọn."
-                if more
-                else "Chỉ mua theo danh sách bên dưới, ưu tiên từ trên xuống."
+            self.t(
+                (
+                    "Mua thêm trong danh mục sau khi xét các mục đã chọn."
+                    if more
+                    else "Chỉ mua theo danh sách bên dưới, ưu tiên từ trên xuống."
+                )
+                if on
+                else "Tắt mua sẽ kết thúc lượt và bỏ toàn bộ Ore còn lại."
             )
-            if on
-            else "Tắt mua sẽ kết thúc lượt và bỏ toàn bộ Ore còn lại."
         )
         self.ore_info.setText(
             self.ore_info.text()
-            + (" Dùng hệ số MAX. Ore dư sẽ mất khi kết thúc lượt." if on else "")
+            + (
+                self.t(" Dùng hệ số MAX. Ore dư sẽ mất khi kết thúc lượt.")
+                if on
+                else ""
+            )
         )
         self.summary.setText(
-            "Chỉ ghi thao tác dự kiến, không chạm vào game."
-            if self.dry.isChecked()
-            else (
-                "Tự chạm và tiêu Ore. Kiểm tra danh sách mua trước khi chạy."
-                if on
-                else "Tự chạm và bỏ toàn bộ Ore cuối lượt."
+            self.t(
+                "Chỉ ghi thao tác dự kiến, không chạm vào game."
+                if self.dry.isChecked()
+                else (
+                    "Tự chạm và tiêu Ore. Kiểm tra danh sách mua trước khi chạy."
+                    if on
+                    else "Tự chạm và bỏ toàn bộ Ore cuối lượt."
+                )
             )
         )
 
@@ -818,42 +929,48 @@ class Window(QMainWindow):
             if stopping
             else ("Tạm dừng" if snap["paused"] else snap["state"])
         )
-        self.badge.setText(status)
+        self.badge.setText(self.t(status))
         self.start.setEnabled(not active and not self.scanning)
         self.stop.setEnabled(active and not stopping)
         self.pause.setEnabled(active and not stopping)
         pause_text = "Tiếp tục" if snap["paused"] else "Tạm dừng"
+        pause_text = self.t(pause_text)
         if self.pause.text() != pause_text:
             self.pause.setText(pause_text)
             self.pause.setIcon(glyph("start" if snap["paused"] else "pause", "#66839c"))
         for w in [*self.locked, self.save_btn]:
             w.setEnabled(not active)
         n = self.runs.value()
+        runs_text = (
+            f"{n} lượt" if self.lang == "vi" else f"{n} run" + ("s" if n != 1 else "")
+        )
         self.banner.setText(
-            f"Area {self.area.value()}   ·   " + (f"{n} lượt" if n else "Liên tục")
+            f"Area {self.area.value()}   ·   "
+            + (runs_text if n else self.t("Liên tục"))
         )
         device = (
             (snap["device"] if active else "")
             or self.serial.currentText().strip()
-            or "Tự chọn thiết bị"
+            or self.t("Tự chọn thiết bị")
         )
         resolution = snap["display"] if active else ""
         self.screen.setText(
-            device + "    /    " + (resolution or "Tự nhận độ phân giải")
+            device + "    /    " + (resolution or self.t("Tự nhận độ phân giải"))
         )
         sec = snap["seconds"]
         for node, n in zip(
             self.metrics,
             [
                 snap["runs"],
-                f"{snap['earned']:,}".replace(",", "."),
+                f"{snap['earned']:,}".replace(",", "." if self.lang == "vi" else ","),
                 snap["purchases"],
                 f"{sec // 3600:02}:{sec // 60 % 60:02}:{sec % 60:02}",
             ],
         ):
             node.setText(str(n))
         if self.last_logs != snap["logs"]:
-            logs = self.last_logs = snap["logs"]
+            self.last_logs = snap["logs"]
+            logs = [line[:10] + self.t(line[10:]) for line in self.last_logs]
             self.logbox.setPlainText("\n".join(logs))
             self.feed.setCurrentIndex(int(bool(logs)))
             for i, node in enumerate(self.preview):
@@ -862,13 +979,18 @@ class Window(QMainWindow):
                 node.setToolTip(v)
                 node.setVisible(bool(v))
         running = sum(s.active() for s in self.sessions)
-        self.running.setText(f"  {running} hồ sơ đang chạy" if running else "")
+        running_text = (
+            f"{running} hồ sơ đang chạy"
+            if self.lang == "vi"
+            else f"Active profiles · {running}"
+        )
+        self.running.setText("  " + running_text if running else "")
         for i, s in enumerate(self.sessions):
             title = ("●  " if s.active() else "") + s.name
             if self.profiles.itemText(i) != title:
                 self.profiles.setItemText(i, title)
         if self.tray:
-            self.tray.setToolTip(f"MazePilot • {running} hồ sơ đang chạy")
+            self.tray.setToolTip(f"MazePilot • {running_text}")
         if os.name == "nt" and ctypes.windll.user32.GetAsyncKeyState(0x79) & 0x8000:
             self.stop_all()
 

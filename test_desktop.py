@@ -12,7 +12,8 @@ from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QModelIndex
+from PySide6.QtWidgets import QAbstractItemView, QApplication
 
 from app import Session, Slots
 from desktop import Window
@@ -40,6 +41,20 @@ class SessionTests(unittest.TestCase):
         locks.release(a)
         b.reserve("127.0.0.1:5555")
 
+    def test_polling_modes(self):
+        for mode, interval in (("eco", 0.85), ("balanced", 0.5), ("performance", 0.28)):
+            with TemporaryDirectory() as folder:
+                session = Session(root=Path(folder))
+                session.stop.wait = Mock(side_effect=[False, True])
+                device = Mock()
+                device.connect.return_value = "emulator-5554"
+                device.snap.return_value = np.zeros((720, 1280, 3), np.uint8)
+                session.loop(dict(DEFAULT, performance=mode), device)
+                delays = [call.args[0] for call in session.stop.wait.call_args_list]
+                self.assertEqual(delays[0], interval)
+                self.assertGreater(delays[1], interval)
+                device.input.assert_not_called()
+
     def test_native_error_image(self):
         with TemporaryDirectory() as root:
             base = Path(root)
@@ -59,6 +74,11 @@ class SessionTests(unittest.TestCase):
                     np.fromfile(str(base / "screenshots/last-error.png"), np.uint8), 1
                 )
                 self.assertEqual(image.shape, (1080, 1920, 3))
+                details = json.loads(
+                    (base / "screenshots/last-error.json").read_text("utf-8")
+                )
+                self.assertEqual(details["width"], 1920)
+                self.assertIn("done", details)
                 self.assertTrue((base / "logs/session.log").exists())
                 self.assertFalse((base / "unused").exists())
 
@@ -94,6 +114,57 @@ class Desktop(unittest.TestCase):
         w.close()
         self.win = Window(self.root)
         self.assertTrue(self.win.dark)
+
+    def test_language_night_and_mode(self):
+        w = self.win
+        w.visit(2)
+        w.items.add.click()
+        w.skip.click()
+        w.performance.setCurrentIndex(0)
+        cfg = w.read()
+        w.current.log("Dự kiến · Đổi hệ số mua sang MAX (1242, 124)")
+        w.language_btn.click()
+        self.assertEqual(w.title.text(), "Spend Ore")
+        self.assertIn("Switch multiplier to MAX", w.logbox.toPlainText())
+        self.assertEqual(w.read(), cfg)
+        self.assertEqual(w.start.text(), "Start")
+        w.theme_btn.click()
+        w.theme_btn.click()
+        self.assertTrue(w.night)
+        self.assertIn("#000000", self.qt.styleSheet())
+        w.save_btn.click()
+        self.assertIn(
+            "Settings saved", (self.root / "logs/session.log").read_text("utf-8")
+        )
+        w.close()
+        self.win = w = Window(self.root)
+        self.assertTrue(w.night)
+        self.assertEqual(w.lang, "en")
+        self.assertEqual(w.read(), cfg)
+        w.language_btn.click()
+        self.assertEqual(w.start.text(), "Bắt đầu")
+        w.theme_btn.click()
+        self.assertFalse(w.dark)
+        self.assertFalse(w.night)
+
+    def test_reorder_model(self):
+        w = self.win
+        for order in (w.items, w.routes, w.buffs):
+            self.assertEqual(
+                order.list.dragDropMode(), QAbstractItemView.DragDropMode.InternalMove
+            )
+            keys = order.keys()
+            root = QModelIndex()
+            self.assertTrue(order.list.model().moveRow(root, 0, root, len(keys)))
+            self.qt.processEvents()
+            self.assertEqual(order.keys(), keys[1:] + keys[:1])
+            self.assertTrue(order.list.item(0).text().startswith("01"))
+            self.assertEqual(order.list.item(0).toolTip(), order.names[keys[1]])
+        cfg = w.read()
+        w.save_btn.click()
+        w.close()
+        self.win = Window(self.root)
+        self.assertEqual(self.win.read(), cfg)
 
     def test_portable(self):
         w = self.win

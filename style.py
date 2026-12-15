@@ -245,7 +245,7 @@ class Switch(QWidget):
             self.box.click()
 
 
-def theme(dark):
+def theme(dark, night=False):
     if dark:
         bg, card, text, muted, border, field, hover, accent, soft, red = (
             "#101925",
@@ -272,10 +272,20 @@ def theme(dark):
             "#ddf6ef",
             "#ba394e",
         )
+    rail = "#101f31"
+    if night:
+        bg, card, field, rail = "#000000", "#0e0e0e", "#060606", "#000000"
+        text, muted, border, hover, soft = (
+            "#fafafa",
+            "#b6bcbc",
+            "#303333",
+            "#172d29",
+            "#12342d",
+        )
     return f"""
     QWidget {{ color:{text}; font-size:14px; }}
     QMainWindow, QWidget#canvas, QDialog, QScrollArea {{ background:{bg}; }}
-    QWidget#rail {{ background:#101f31; }}
+    QWidget#rail {{ background:{rail}; }}
     QLabel, QCheckBox {{ background:transparent; }}
     QLabel#brand {{ color:white; font-weight:700; font-size:23px; }}
     QLabel#meta {{ color:#88a3b9; font-size:12px; font-weight:600; }}
@@ -305,6 +315,9 @@ def theme(dark):
     QPushButton#nav, QPushButton#side {{ text-align:left; padding:10px 14px; color:#b8cadc; background:transparent; border:0; border-radius:8px;min-height:22px; }}
     QPushButton#nav:hover,QPushButton#side:hover {{ color:#fff; background:#1b354b; }}
     QPushButton#nav:checked {{ color:#72efd4; background:#1a414c; }}
+    QPushButton#language {{padding:5px 2px; color:#72efd4; background:transparent; border:1px solid #345664; font-size:13px;}}
+    QPushButton#language:hover {{ background:#1a414c; }}
+    QPushButton#side {{padding:7px;}}
     QPushButton#side:disabled {{ color:#617689; }}
     QPushButton#compact {{padding:6px 10px;}}
     QPushButton:disabled,QPushButton#danger:disabled,QPushButton#go:disabled,QSpinBox:disabled,QComboBox:disabled,QLineEdit:disabled {{color:{muted};background:{bg};border-color:{border};}}
@@ -321,6 +334,7 @@ def theme(dark):
     QCheckBox#toggle {{spacing:0px;font-weight:600;}}
     QListWidget,QPlainTextEdit {{background:{field};border:1px solid {border};border-radius:8px;outline:none;padding:4px;}}
     QListWidget::item {{padding:9px 10px;border-radius:6px;}}
+    QListWidget::item:hover {{background:{hover};}}
     QListWidget::item:selected {{background:{soft};color:{accent};}}
     QScrollArea {{border:0;}}
     QScrollBar:vertical {{background:transparent;width:8px;}}

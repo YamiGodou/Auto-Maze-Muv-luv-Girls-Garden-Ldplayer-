@@ -39,7 +39,7 @@ class Policy(unittest.TestCase):
         s.ore.return_value = 65
         s.score.return_value = 1
         s.tab.return_value = 2
-        s.button.return_value = None
+        s.item_state.return_value = ("LvMAX", None)
         p = Pilot(DEFAULT)
         self.assertEqual(p.tune(s).code, "skip_item")
         p.commit(p.tune(s))
@@ -53,9 +53,62 @@ class Policy(unittest.TestCase):
         p.commit(Action("buy", "", value=("100", 65)))
         self.assertEqual(p.tune(s).code, "blocked")
 
+    def test_upgrade_settings(self):
+        cfg = validate({"area": 50, "items": ["202", "200", "201", "100", "101"]})
+        self.assertTrue(cfg["skip"])
+        self.assertEqual(cfg["performance"], "balanced")
+        with self.assertRaises(ValueError):
+            validate({"performance": "unlimited"})
+
+    def test_tune_order_and_balance(self):
+        p = Pilot({"items": ["202", "200", "201", "100", "101"]})
+        s = Mock()
+        s.ore.return_value = 160
+        s.multiplier_ready.return_value = False
+        self.assertEqual(p.tune(s).code, "max")
+        s.multiplier_ready.return_value = True
+        s.tab.return_value = 2
+        s.item_state.return_value = ("LvMAX", None)
+        for key in ("202", "200", "201"):
+            action = p.tune(s)
+            self.assertEqual((action.code, action.value), ("skip_item", key))
+            p.commit(action)
+        self.assertEqual(p.tune(s).point, (80, 317))
+        s.tab.side_effect = lambda coords: 1 if len(coords) == 4 else 0
+        s.item_state.return_value = ("unknown", None)
+        self.assertEqual(p.tune(s).code, "wait")
+        self.assertNotIn("100", p.skipped)
+        s.item_state.return_value = ("active", (594, 233))
+        action = p.tune(s)
+        self.assertEqual(action.value, ("100", 160))
+        p.commit(action)
+        self.assertEqual(p.tune(s).code, "blocked")
+        self.assertEqual(p.purchases, 0)
+        s.ore.return_value = None
+        self.assertEqual(p.tune(s).code, "wait")
+        s.ore.return_value = 54
+        s.item_state.return_value = ("disabled", None)
+        p.commit(p.tune(s))
+        self.assertEqual(p.purchases, 1)
+        p.commit(p.tune(s))
+        self.assertEqual(p.tune(s).code, "done")
+        self.assertFalse(p.pending_quit)
+        p.commit(p.tune(s))
+        self.assertTrue(p.pending_quit)
+
+    def test_unrelated_and_dimmed(self):
+        for shade in (0, 110, 255):
+            s = Screen(np.full((720, 1280, 3), shade, np.uint8), Mock())
+            self.assertFalse(s.can_skip())
+            self.assertFalse(s.tune_up())
+            self.assertIsNone(s.ore())
+            self.assertEqual(s.item_state(0), ("unknown", None))
+            self.assertEqual(Pilot(DEFAULT).decide(s).code, "wait")
+
     def test_quit_scope(self):
         p = Pilot(DEFAULT)
         s = Mock()
+        s.tune_up.return_value = False
         s.has.return_value = False
         s.event.return_value = s.retry_network.return_value = None
         s.discard_warning.return_value = True
@@ -123,6 +176,7 @@ class Policy(unittest.TestCase):
 
     def test_priority(self):
         s = Mock()
+        s.tune_up.return_value = False
         s.has.side_effect = lambda *names, **kw: names[0] == "route"
         s.route.return_value = (
             [("event", 460, 163), ("unknown", 460, 325), ("battle", 460, 487)],
@@ -148,7 +202,7 @@ class Replay(unittest.TestCase):
             (36.4, "login"),
             (48, "quest"),
             (54, "maze"),
-            (91, "battle"),
+            (91, "skip"),
             (97, "battle_end"),
             (100, "wait"),
             (181, "leave"),
@@ -191,6 +245,91 @@ class Replay(unittest.TestCase):
             self.assertFalse(
                 any(Screen(self.frame(t), reader).button(i) for i in range(6))
             )
+
+    def test_counter_160(self):
+        # Assemble 1, 6, 0 from three observed balances, independent of OCR.
+        scale = 1.5 if self.full_hd else 1
+        image = self.frame(375)
+        top, bottom = round(42 * scale), round(70 * scale)
+        image[top:bottom, round(1150 * scale) : round(1254 * scale)] = 226
+        for t, source, target in [
+            (405.7, 1234, 1206),
+            (403, 1206, 1220),
+            (407, 1234, 1234),
+        ]:
+            x, y = round(source * scale), round(target * scale)
+            image[top:bottom, y : y + round(14 * scale)] = self.frame(t)[
+                top:bottom, x : x + round(14 * scale)
+            ]
+        s = Screen(image, Reader())
+        self.assertTrue(s.tune_up())
+        self.assertEqual(s.ore(), 160)
+        self.assertEqual(Pilot(DEFAULT).decide(s).code, "max")
+
+    def test_shifted_controls(self):
+        reader = Reader()
+        for t, code, balance in [
+            (375, "max", 1118),
+            (378, "section", 1118),
+            (392, "buy", 1118),
+            (403, "skip_item", 616),
+            (405.7, "buy", 1),
+            (407, "done", 0),
+            (91, "skip", None),
+            (74, "prepare", None),
+        ]:
+            image = self.frame(t)
+            pilot = Pilot(DEFAULT)
+            if t == 405.7:
+                pilot.skipped.add("202")
+            for dx, dy in ((-4, 4), (3, -2), (7, 6), (-6, -7)):
+                with self.subTest(t=t, dx=dx, dy=dy):
+                    screen = Screen(np.roll(image, (dy, dx), (0, 1)), reader)
+                    self.assertEqual(pilot.decide(screen).code, code)
+                    if balance is not None:
+                        self.assertEqual(screen.ore(), balance)
+
+    def test_tune_unknown_and_blocked(self):
+        reader = Reader()
+        screen = Screen(self.frame(378), reader)
+        self.assertEqual(screen.item_state(0), ("disabled", None))
+        self.assertEqual(Pilot({"items": ["000"]}).decide(screen).code, "skip_item")
+        image = self.frame(392)
+        scale = image.shape[1] / 1280
+        image[
+            round(325 * scale) : round(409 * scale),
+            round(484 * scale) : round(710 * scale),
+        ] = 235
+        action = Pilot(DEFAULT).decide(Screen(image, reader))
+        self.assertEqual(action.code, "wait")
+        self.assertFalse(action.point)
+        self.assertEqual(Pilot(DEFAULT).decide(Screen(image // 2, reader)).code, "wait")
+
+    def test_start_area(self):
+        reader = Reader()
+        p = Pilot({"area": 50})
+        self.assertEqual(p.decide(Screen(self.frame(74), reader)).code, "prepare")
+        self.assertEqual(p.decide(Screen(self.frame(62), reader)).code, "open")
+        self.assertEqual(
+            Pilot({"area": 51}).decide(Screen(self.frame(79), reader)).code, "back"
+        )
+
+    def test_skip_conditions(self):
+        reader = Reader()
+        screen = Screen(self.frame(91), reader)
+        p = Pilot(DEFAULT)
+        self.assertEqual(Pilot({"skip": False}).decide(screen).code, "battle")
+        action = p.decide(screen)
+        self.assertEqual(action.code, "skip")
+        p.commit(action)
+        self.assertEqual(p.decide(screen).code, "battle")
+        p.commit(Action("battle_end", ""))
+        self.assertEqual(p.decide(screen).code, "skip")
+        image = self.frame(91)
+        scale = image.shape[1] / 1280
+        image[: round(42 * scale)] = 0
+        self.assertEqual(Pilot(DEFAULT).decide(Screen(image, reader)).code, "battle")
+        self.assertFalse(Screen(self.frame(91) // 2, reader).can_skip())
 
     def test_session(self):
         # Successive ADB snapshots. The same screen persists for two polls per decision.

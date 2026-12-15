@@ -13,6 +13,27 @@ import tesserocr
 
 ROOT = Path(__file__).resolve().parent
 FEATURES = {}
+LOCAL = {
+    "done",
+    "ore",
+    "mult",
+    "maxText",
+    "suspend",
+    "tune",
+    "skip",
+    "turn",
+    "prepare",
+    "selectArea",
+    "dive",
+    "area0",
+    "area1",
+    "area5",
+    "results",
+    "report",
+    "next",
+    "resultsNext",
+    "oreLabel",
+}
 for name, (x, y, w, h, n, data) in json.loads(
     (ROOT / "features.json").read_text()
 ).items():
@@ -20,6 +41,44 @@ for name, (x, y, w, h, n, data) in json.loads(
         -1, n
     )
     FEATURES[name] = (x, y, w, h, pixels * 8 + 4)
+
+
+# Small per-digit nearest-neighbour classifier. Each sample is a 12 × 16
+# foreground mask plus its original width/height ratio. No external runtime.
+_SAMPLES = json.loads((ROOT / "digits.json").read_text("utf-8"))
+_LABELS = np.array([d for d, _, _ in _SAMPLES])
+_ASPECT = np.array([a for _, a, _ in _SAMPLES])
+_BITMAPS = np.unpackbits(
+    np.frombuffer(b"".join(bytes.fromhex(bits) for _, _, bits in _SAMPLES), np.uint8)
+).reshape(-1, 192)
+
+
+def digits(patch, threshold, height):
+    """Reject ambiguous characters so the reader can fall back to Tesseract."""
+    _, _, components, _ = cv.connectedComponentsWithStats(
+        (patch < threshold).astype(np.uint8)
+    )
+    boxes = sorted(
+        (x, y, w, h)
+        for x, y, w, h, n in components[1:]
+        if height * 0.70 <= h <= height * 1.3 and n >= 16 and w >= 2
+    )
+    text = ""
+    for x, y, w, h in boxes:
+        glyph = cv.resize(
+            patch[y : y + h, x : x + w], (12, 16), interpolation=cv.INTER_AREA
+        )
+        distances = np.count_nonzero(_BITMAPS != (glyph < threshold).ravel(), axis=1)
+        distances = distances + 0.75 * np.abs(_ASPECT - 100 * w / h)
+        best = distances.argmin()
+        label = _LABELS[best]
+        if (
+            distances[best] > 40
+            or distances[_LABELS != label].min() - distances[best] < 8
+        ):
+            return None, len(boxes)
+        text += str(label)
+    return (int(text) if text else None), len(boxes)
 
 
 class Reader:
@@ -49,8 +108,12 @@ class Screen:
         if im is None or im.shape not in ((720, 1280, 3), (1080, 1920, 3)):
             raise ValueError("Đặt LDPlayer nằm ngang, 1920 × 1080 hoặc 1280 × 720.")
         self.size = (im.shape[1], im.shape[0])
+        self.source = im
+        self.scores = {}
+        self.offsets = {}
+        self.details = {}
         if self.size == (1920, 1080):
-            im = cv.resize(im, (1280, 720), interpolation=cv.INTER_AREA)
+            im = cv.resize(im, (1280, 720), interpolation=cv.INTER_LINEAR)
         self.im, self.ocr = im, reader
         self.gray = cv.cvtColor(im, cv.COLOR_BGR2GRAY)
 
@@ -70,15 +133,98 @@ class Screen:
         return (*coords, *point[4:])
 
     def score(self, name):
+        if name in self.scores:
+            return self.scores[name]
         x, y, w, h, ref = FEATURES[name]
-        patch = cv.resize(
-            self.gray[y : y + h, x : x + w],
-            ref.shape[::-1],
-            interpolation=cv.INTER_AREA,
+        patch = self.gray[y : y + h, x : x + w]
+
+        def correlate(crop):
+            small = cv.resize(crop, ref.shape[::-1], interpolation=cv.INTER_AREA)
+            return float(cv.matchTemplate(small, ref, cv.TM_CCOEFF_NORMED)[0, 0])
+
+        score = 0.0
+        if abs(cv.mean(ref)[0] - cv.mean(patch)[0]) <= 34:
+            score = correlate(patch)
+            # Only search a small neighbourhood on a miss. Re-score the original
+            # pixels to avoid accepting a bright shape on a dimmed screen.
+            if score < 0.92 and (score > 0.25 or name in LOCAL):
+                margin = min(9, x, y, 1280 - x - w, 720 - y - h)
+                source = self.gray[
+                    y - margin : y + h + margin, x - margin : x + w + margin
+                ]
+                if ref.shape != (h, w):
+                    source = cv.resize(
+                        source,
+                        (
+                            ref.shape[1] + 2 * round(margin * ref.shape[1] / w),
+                            ref.shape[0] + 2 * round(margin * ref.shape[0] / h),
+                        ),
+                        interpolation=cv.INTER_AREA,
+                    )
+                result = cv.matchTemplate(source, ref, cv.TM_CCOEFF_NORMED)
+                _, peak, _, (i, j) = cv.minMaxLoc(result)
+                if peak > score:
+                    left = x + round((i - (result.shape[1] - 1) / 2) * w / ref.shape[1])
+                    top = y + round((j - (result.shape[0] - 1) / 2) * h / ref.shape[0])
+                    nearby = self.gray[top : top + h, left : left + w]
+                    if (
+                        nearby.shape == (h, w)
+                        and abs(cv.mean(ref)[0] - cv.mean(nearby)[0]) <= 34
+                    ):
+                        near_score = correlate(nearby)
+                        if near_score > score:
+                            score = near_score
+                            self.offsets[name] = (left - x, top - y)
+        self.scores[name] = score
+        return score
+
+    def diagnostic(self):
+        names = ("done", "mult", "ore", "tune", "suspend", "maxText", "skip", "turn")
+        return {**{k: round(self.score(k), 3) for k in names}, **self.details}
+
+    def tune_up(self):
+        # Require the Done button, the Ore glyph, and at least two independent
+        # landmarks. Some frames have no title during the entry animation.
+        if not self.has("done", threshold=0.72):
+            return False
+        landmarks = sum(self.score(k) > 0.74 for k in ("mult", "suspend", "tune"))
+        if self.score("ore") > 0.72:
+            return landmarks >= 2
+        # Fall back only when all the other controls are clear and the
+        # counter still contains the purple gem in its expected location.
+        if landmarks < 3:
+            return False
+        b, g, r = cv.split(self.im[38:71, 1101:1130])
+        return bool(np.mean((b > 75) & (r > 45) & (g < 115) & (b > r) & (r > g)) > 0.14)
+
+    def can_skip(self):
+        if not self.has("turn", "skip", threshold=0.72):
+            return False
+        dx, dy = self.offsets.get("skip", (0, 0))
+        b, g, r = cv.split(self.im[51 + dy : 82 + dy, 1152 + dx : 1250 + dx])
+        return (
+            np.mean((b > 145) & (g > 90) & (r < 85)) > 0.40
+            and np.mean((r > 195) & (g > 195) & (b > 195)) > 0.025
         )
-        if abs(float(ref.mean()) - patch.mean()) > 34:
-            return 0
-        return float(cv.matchTemplate(patch, ref, cv.TM_CCOEFF_NORMED)[0, 0])
+
+    def lobby_area(self):
+        # The leading zeroes on this display are pale grey.
+        mask = (self.gray[209:307, 885:1171] < 110).astype(np.uint8)
+        count = sum(
+            1
+            for _, _, w, h, n in cv.connectedComponentsWithStats(mask)[2][1:]
+            if h >= 60 and n > 500 and w >= 15
+        )
+        if not 1 <= count <= 3:
+            return None
+        if count == 2 and self.score("area5") > 0.88:
+            for digit in (0, 1):
+                if self.score("area" + str(digit)) > 0.88:
+                    return 50 + digit
+        value = self.ocr.number(255 - mask * 255)
+        if value and value <= 200 and len(str(value)) == count:
+            return value
+        return None
 
     def has(self, *names, threshold=0.78):
         return all(self.score(k) > threshold for k in names)
@@ -102,10 +248,11 @@ class Screen:
             if not 15 <= len(g) <= 25 or g[0] <= 169 or g[-1] >= 603:
                 continue
             y = int((g[0] + g[-1]) // 2)
-            digits = self.ocr.read(
-                self.im[g[0] - 5 : g[-1] + 6, 431:501], chars="0123456789", scale=2
-            )
-            value = int(digits) if digits.isdigit() else None
+            patch = self.gray[g[0] - 5 : g[-1] + 6, 431:501]
+            value, _ = digits(patch, 144, 20)
+            if value is None:
+                text = self.ocr.read(patch, chars="0123456789", scale=2)
+                value = int(text) if text.isdigit() else None
             rows.append((y, value))
         if len(rows) < 3:
             return []
@@ -185,50 +332,98 @@ class Screen:
         return self.ocr.number(digits)
 
     def ore(self):
-        patch = self.gray[40:69, 1153:1258]
-        if np.sum(patch < 125) < 8:
+        # Tie the crop to the gem so the numeric reader never sees the
+        # curved right edge of the counter as an extra digit.
+        self.score("ore")
+        dx, dy = self.offsets.get("ore", (0, 0))
+        left, top = 1149 + dx, 41 + dy
+        right, bottom = 1254 + dx, 71 + dy
+        patch = self.gray[top:bottom, left:right]
+        value, count = digits(patch, 125, 16)
+        self.details["balance_reader"] = "digits"
+        if value is None and count:
+            # OCR the original native-resolution data, then retry on a mask.
+            scale = self.size[0] / 1280
+            original = self.source[
+                round(top * scale) : round(bottom * scale),
+                round(left * scale) : round(right * scale),
+            ]
+            self.details["balance_reader"] = "OCR"
+            value = self.ocr.number(original)
+            if value is None or len(str(value)) != count:
+                value = self.ocr.number((patch >= 125).astype(np.uint8) * 255)
+        if value is None or len(str(value)) != count or count > 6:
             return None
-        xx = np.where(patch < 125)[1]
-        if xx.min() >= 81 and xx.max() - xx.min() < 6:
-            return 1
-        if (
-            xx.min() >= 81
-            and np.count_nonzero(patch < 125) > 65
-            and self.has("mult", "done")
+        # A narrow 1 misread as 0 must never cause an early exit.
+        if value == 0 and (
+            not self._zero_shape(patch) or any(self.button(i) for i in range(6))
         ):
-            # The single zero has a hole and every button is disabled.
-            _contours, tree = cv.findContours(
-                (patch < 135).astype("uint8"), cv.RETR_CCOMP, cv.CHAIN_APPROX_SIMPLE
+            return None
+        self.details["ore_remaining"] = value
+        return value
+
+    @staticmethod
+    def _zero_shape(patch):
+        contours, tree = cv.findContours(
+            (patch < 125).astype(np.uint8), cv.RETR_CCOMP, cv.CHAIN_APPROX_SIMPLE
+        )
+        return (
+            tree is not None
+            and sum(
+                t[3] >= 0 and cv.contourArea(c) > 15 for c, t in zip(contours, tree[0])
             )
-            if (
-                tree is not None
-                and any(t[3] >= 0 for t in tree[0])
-                and not any(self.button(i) for i in range(6))
-            ):
-                return 0
-        return self.ocr.number(self.im[37:73, 1150:1260])
+            == 1
+        )
+
+    def multiplier_ready(self):
+        return self.score("maxText") > 0.77
 
     def tab(self, coords):
         scores = []
         for x, y in coords:
             b, g, r = cv.split(self.im[y - 12 : y + 12, x - 62 : x + 62])
             scores.append(np.mean((r < 85) & (b > 210) & (g > 81)))
-        return int(np.argmax(scores)) if max(scores) > 0.23 else None
+        if sum(x > 0.30 for x in scores) != 1:
+            return None
+        return int(np.argmax(scores))
 
     def button(self, slot):
-        dx, dy = slot % 2 * 522, slot // 2 * 132
-        x, y = 594 + dx, 233 + dy
-        # Require Ore glyph and a live Max or Use label. Avoid dimmed daily slots.
-        cost, cx, cy = self.find("cost", (x - 104, y - 8, 61, 51))
-        if cost < 0.69 or self.im[cy - 10 : cy + 11, cx - 10 : cx + 10, 0].max() < 153:
-            return None
-        label = max(self.find(k, (x - 60, y - 39, 120, 46))[0] for k in ("buy", "use"))
-        if label < 0.72:
-            return None
-        b, g, r = self.im[y - 14, x - 48]
-        if not (r > 195 and (g < 105 or b > 195)):
-            return None
-        return (x, y)
+        state, point = self.item_state(slot)
+        return point if state == "active" else None
+
+    def item_state(self, slot):
+        x, y = 594 + slot % 2 * 522, 233 + slot // 2 * 132
+        b, g, r = cv.split(self.im[y - 23 : y - 2, x - 82 : x + 82])
+        if np.mean((r > 210) & (g > 70) & (g < 162) & (b < 68)) > 0.53:
+            return "LvMAX", None
+        if np.mean((b > 125) & (g > 110) & (r < 55)) > 0.60:
+            return "unavailable", None
+        cost, cx, cy = self.find("cost", (x - 111, y - 12, 76, 58))
+        if cost < 0.63:
+            return "unknown", None
+        brightness = int(self.im[cy - 10 : cy + 11, cx - 10 : cx + 11, 0].max())
+        if (
+            brightness < 145
+            and np.mean((r < 145) & (g < 72) & (b < 105) & (r > 54)) > 0.55
+        ):
+            return "disabled", None
+        if brightness < 153:
+            return "unknown", None
+        pink = np.mean((r > 200) & (g < 112) & (b > 81)) > 0.45
+        white = np.mean((r > 185) & (g > 185) & (b > 185)) > 0.45
+        if not (pink or white):
+            return "unknown", None
+        label = "buy" if pink else "use"
+        match = self.find(label, (x - 62, y - 39, 124, 50))[0]
+        if match < 0.70:
+            # Tesseract fallback for glyphs rendered at a different density.
+            patch = self.gray[y - 32 : y + 2, x - 76 : x + 76]
+            text = (
+                self.ocr.read(255 - patch if pink else patch, scale=2).strip().lower()
+            )
+            if text not in (("max", "purchase") if pink else ("use",)):
+                return "unknown", None
+        return "active", (x, y)
 
     def discard_warning(self):
         _b, g, r = cv.split(self.im[529:560, 661:835])
@@ -246,7 +441,8 @@ class Screen:
 
     def retry_network(self):
         # Only a single unambiguous Retry button on a connection error.
-        if self.gray[230:470, 360:920].mean() < 165:
+        box = self.gray[230:470, 360:920]
+        if cv.mean(box)[0] < 165 or np.count_nonzero(box < 120) < 100:
             return None
         body = self.ocr.read(self.im[232:460, 342:938], 6, scale=1).lower()
         if not re.search(

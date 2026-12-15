@@ -15,7 +15,8 @@ from tempfile import NamedTemporaryFile
 import cv2
 
 from device import Device
-from strategy import DEFAULT, Pilot, validate
+from language import translate
+from strategy import DEFAULT, INTERVALS, Pilot, validate
 from vision import ROOT, Reader, Screen
 
 # Avoid multiplying OpenCV's thread count by the number of running instances.
@@ -70,6 +71,7 @@ class Session:
     def __init__(self, key="settings", root=ROOT, slots=None):
         if not re.fullmatch(r"settings|player-[0-9a-f]{8}", key):
             raise ValueError("Tên hồ sơ không hợp lệ.")
+        self.language = "vi"
         self.key = key
         self.root = Path(root)
         self.pref = self.root / "config" / (key + ".json")
@@ -110,7 +112,8 @@ class Session:
         }
 
     def log(self, msg):
-        line = time.strftime("%H:%M:%S") + "  " + msg
+        stamp = time.strftime("%H:%M:%S") + "  "
+        line = stamp + msg
         with self.lock:
             self.logs.appendleft(line)
             self.stats["last"] = msg
@@ -120,7 +123,7 @@ class Session:
                 if path.exists() and path.stat().st_size > 1500000:
                     path.replace(self.logs_dir / "previous.log")
                 with path.open("a", encoding="utf-8") as f:
-                    f.write(line + "\n")
+                    f.write(stamp + translate(msg, self.language) + "\n")
 
     def screenshot(self, im):
         self.shots.mkdir(exist_ok=True, parents=True)
@@ -188,6 +191,7 @@ class Session:
 
     def loop(self, cfg, device):
         pilot = Pilot(cfg)
+        active_delay, wait_delay, battle_delay = INTERVALS[pilot.cfg["performance"]]
         reader = Reader()
         for attempt in range(4):
             try:
@@ -212,16 +216,35 @@ class Session:
         failures = relaunch = 0
         candidate = previous = preview = None
         repeat = streak = 0
-        im = None
-
+        im = s = None
         size = None
+        delay = active_delay
+        last_recovery = 0.0
+        last_tune = None
 
         def fail(msg):
             if im is not None:
                 self.screenshot(im)
+                if s is not None:
+                    detail = s.diagnostic()
+                    detail.update(
+                        width=s.size[0],
+                        height=s.size[1],
+                        last_action=self.stats["last"],
+                    )
+                    save_json(self.shots / "last-error.json", detail)
+                    self.log(
+                        "Tune-up / SKIP · "
+                        + " · ".join(
+                            f"{k} {v}"
+                            for k, v in detail.items()
+                            if k in ("done", "mult", "ore", "skip", "turn")
+                        )
+                    )
             raise RuntimeError(msg)
 
-        while not self.stop.wait(0.27):
+        while not self.stop.wait(delay):
+            delay = active_delay
             if self.pause.is_set():
                 self.stats["state"] = "Tạm dừng"
                 candidate = None
@@ -234,6 +257,8 @@ class Session:
             try:
                 if failures:
                     device.connect()
+                # Drop the previous full-size buffers before starting another capture.
+                im = s = None
                 im = device.snap()
                 try:
                     s = Screen(im, reader)
@@ -246,6 +271,16 @@ class Session:
                 elif size != s.size:
                     fail("Độ phân giải đã thay đổi. Kiểm tra LDPlayer rồi chạy lại.")
                 a = pilot.decide(s)
+                if s.details.get("balance_reader"):
+                    tune = (
+                        s.details.get("ore_remaining"),
+                        s.details.get("balance_reader"),
+                    )
+                    if tune != last_tune:
+                        self.log(
+                            f"Tune-up · {tune[0] if tune[0] is not None else '?'} Ore · {tune[1]}"
+                        )
+                        last_tune = tune
                 point = s.native(a.point)
                 if a.code != "buff":
                     pilot.choice = None
@@ -269,7 +304,9 @@ class Session:
                         and relaunch < 2
                         and time.monotonic() - progress > 24
                         and a.code == "wait"
+                        and time.monotonic() - last_recovery > 8
                     ):
+                        last_recovery = time.monotonic()
                         pkg = device.package()
                         if (
                             pkg
@@ -288,8 +325,7 @@ class Session:
                             progress = time.monotonic()
                             self.stop.wait(6)
                     failures = 0
-                    if a.code == "battle":
-                        self.stop.wait(1.25)
+                    delay = battle_delay if a.code == "battle" else wait_delay
                     continue
                 if dry:
                     if a.title != preview:
@@ -336,12 +372,13 @@ class Session:
                     self.log("Đủ số lượt yêu cầu.")
                     return
                 if a.code == "complete":
+                    last_tune = None
                     relaunch = streak = 0
                 streak += 1
                 if streak > 460:
                     fail("Chưa kết thúc lượt sau 460 bước, hãy kiểm tra màn hình.")
                 failures = 0
-                self.stop.wait(a.delay)
+                delay = max(active_delay, a.delay)
             except (ConnectionError, subprocess.TimeoutExpired) as e:
                 failures += 1
                 candidate = None
