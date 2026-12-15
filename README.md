@@ -1,10 +1,33 @@
 # MazePilot • Auto Maze cho Muv-Luv Girls Garden X
 
+## [⬇ Tải MazePilot v0.2 cho Windows 64-bit (87 MB)](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.2-win64.zip)
+
+**Bấm vào liên kết trên để lấy bản chạy sẵn.** Nếu dùng **Code → Download ZIP**, hãy mở thư mục `downloads` trong mã nguồn rồi giải nén thêm tệp `MazePilot-0.2-win64.zip`.
+
+### Bắt đầu nhanh
+
+1. Giải nén toàn bộ gói Windows, mở thư mục `MazePilot` và giữ nguyên các tệp đi kèm. Bạn không cần cài Python.
+2. Bật **Local ADB** trong LDPlayer 9 và khởi động lại giả lập. Chọn **1280 × 720, DPI 240**. Mở game tiếng Anh ở màn hình **Quest → Maze Dive**.
+3. Chạy **MazePilot.exe**. Trong tab trình duyệt vừa mở, chọn **Kết nối → Quét thiết bị**, chọn đúng giả lập rồi lưu.
+4. Bật **Chỉ quan sát** và nhấn **Bắt đầu**. Kiểm tra nhật ký dự kiến mở danh sách Area. Bấm **Dừng** để chỉnh cấu hình.
+5. Xem lại **Tiêu Ore** và **Chiến thuật**. Chọn Area đã mở khóa và **1 lượt**, bỏ chọn **Chỉ quan sát** và nhấn **Bắt đầu**. Nhấn **F10** nếu cần dừng.
+
+> Bản thử chưa ký số, đã chạy kiểm thử trên Wine với ADB mô phỏng. Hãy theo dõi lượt đầu trên LDPlayer. App có thể tự tiêu Ore và xác nhận bỏ Ore dư theo cấu hình.
+
+<details>
+<summary>Kiểm tra tệp tải về bằng SHA-256</summary>
+
+Trong PowerShell, mở thư mục chứa ZIP rồi chạy `Get-FileHash .\MazePilot-0.2-win64.zip -Algorithm SHA256`. Kết quả cần trùng với mã sau.
+
+`9df10d232150825de8bb98a3f548a7279901e93f0e06472d3eb130d80d46380d`
+
+</details>
+
 Bản thử **0.2** cho một tài khoản trên LDPlayer 9, game EroLabs tiếng Anh. App đọc ảnh và gửi thao tác chạm qua ADB cục bộ. Bạn vẫn dùng được chuột Windows khi game chạy trong giả lập. Cần để game ở phía trước **bên trong Android**.
 
 ## Chạy bản Windows x64
 
-1. Giải nén toàn bộ ZIP ra thư mục riêng. Giữ nguyên `runtime`, `tessdata` và các tệp đi kèm. Bản portable đã có Python. Nếu tải ZIP mã nguồn từ GitHub, dùng hướng dẫn build bên dưới.
+1. Giải nén toàn bộ ZIP ra thư mục riêng. Giữ nguyên `runtime`, `tessdata` và các tệp đi kèm. Bản portable đã có Python. 
 2. Trong LDPlayer 9 bật **ADB cục bộ** (Local connection), khởi động lại giả lập. Dùng màn hình ngang 1280 × 720, DPI 240, giao diện tiếng Anh. Cấu hình mẫu là LDPlayer 9.1.49.3 64-bit, 60 FPS.
 3. Đăng nhập game, mở **Quest → Maze Dive** và kiểm tra đội hình. Chạy `MazePilot.exe`. Bảng điều khiển tiếng Việt mở ở một địa chỉ 127.0.0.1 ngẫu nhiên trong trình duyệt mặc định.
 4. Mở **Kết nối → Quét thiết bị**. Nếu cần, nhập đường dẫn đầy đủ tới adb.exe trong thư mục cài LDPlayer. Khi thấy nhiều máy, chọn đúng mã. Nếu ADB chưa liệt kê máy, nhập địa chỉ cục bộ của máy, ví dụ `127.0.0.1:5555`. Lưu thiết lập.
