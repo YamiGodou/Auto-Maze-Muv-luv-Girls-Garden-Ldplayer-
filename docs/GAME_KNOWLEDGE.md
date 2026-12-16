@@ -44,7 +44,8 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | K17 | VERIFIED | S4 cho thấy Start Area 010, 060, 023, 048, 097, 170 theo thứ tự thời gian trong bộ bổ sung. Số 0 đệm đầu nhạt hơn chữ số có nghĩa. Bộ trước có 070 ở sảnh và Area 70 ở Quest Preparation. Chưa quan sát giao diện khi số tầng vượt 200. |
 | K18 | VERIFIED | Trên S5, một phần nút Prepare ở sảnh nằm cùng vị trí với nút Auto sau khi chuyển sang Quest Preparation. Explore nằm thấp hơn, tách khỏi Auto. Xem [phát lại chuyển màn chậm](PROJECT_STATE.md#prepare-auto). |
 | K19 | VERIFIED | S6 hiện nút nhà ở góc phải trên sảnh Maze Dive, Quest ở thanh dưới màn Home và thẻ MAZE DIVE trên màn Quest. Thẻ ghi Area 71 trong khi Start Area ở sảnh ghi 050. Không dùng số trên thẻ để thay mục tiêu người chơi. |
-| H05 | HYPOTHESIS | Có thể quay về Home rồi vào lại Maze sau khi kẹt trước Explore. Chưa biết Home có dùng được khi Auto đang mở, có hộp thoại xác nhận hay game đã lưu đội hình mới. Cần đối chiếu nhân vật, vị trí và Player Memory trước và sau. |
+| K20 | VERIFIED | Người chơi xác nhận khi thao tác thủ công có thể chạm ngoài để đóng bảng Auto. Khi về Home → Quest → Maze Dive → Prepare, người chơi thấy lại đội hình ban đầu. Chưa có ảnh bảng Auto để kiểm tra vùng chạm hoặc đối chiếu từng Player Memory. |
+| H05 | HYPOTHESIS | Sau xác nhận K20, cần kiểm chứng riêng khả năng tự nhận diện và đóng Auto, khả năng dùng Home khi còn bảng che và cách kiểm tra đội hình trước Explore. Chưa thử phục hồi tự động. |
 
 <a id="routes"></a>
 

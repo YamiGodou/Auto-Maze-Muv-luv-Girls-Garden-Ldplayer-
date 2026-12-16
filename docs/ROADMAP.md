@@ -14,6 +14,8 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 
 ### Chuyển màn và thông báo Relic · đề xuất chờ chốt
 
+Đề xuất thử riêng hai lỗi trong v0.5.3 trước khi đánh giá Hybrid AI cho v0.6. Nếu nhận ra đúng bảng Auto, ưu tiên chạm ngoài một lần theo [K20](GAME_KNOWLEDGE.md) ở vùng đã kiểm tra. Đọc lại Quest Preparation và kiểm tra đội trước khi tiếp tục. Giữ [đường về Home](#home-recovery) làm dự phòng.
+
 1. **Giữ nguyên đội**. Phát lại [ca Prepare](PROJECT_STATE.md#prepare-auto) cả khi sảnh kéo dài, ADB chậm, tạm dừng rồi tiếp tục hoặc mất kết nối lúc gửi. Sau khi gửi Prepare một lần, khóa gửi lại cho đến khi xác định được kết quả. Nếu không rõ trạng thái, chờ có giới hạn rồi dừng. Chỉ Explore khi Quest Preparation ổn định và khớp Area. Thử cả quay lại do sai Area, mở phiên ngay tại Quest Preparation và chạy lượt kế tiếp. Không để khóa cũ chặn lượt mới.
 2. **Đóng đúng thông báo**. Thử [B1 và B2](PROJECT_STATE.md#relic-layouts) ở cả hai độ phân giải. Kiểm tra ngữ cảnh, tiêu đề, ô thưởng và nền mờ qua hai khung. Khi chắc chắn đây là thông báo nhận Relic, thử đóng một lần ở vùng ngoài đã kiểm tra. Đọc lại màn hình, chỉ tiếp tục nếu thông báo đã biến mất và Next sáng. Nếu còn lớp phủ hoặc nhận diện mâu thuẫn, không bấm xuyên hay thử liên tục.
 3. **Kiểm tra nhầm lẫn**. Dùng cả thông báo chưa biết, dấu × đơn lẻ, Next mờ, màn chọn Relic, hộp thoại mua và xác nhận bỏ Ore. Không suy ra quyền đóng từ một dấu × hay một từ khóa. Chế độ quan sát phải gửi 0 thao tác.
