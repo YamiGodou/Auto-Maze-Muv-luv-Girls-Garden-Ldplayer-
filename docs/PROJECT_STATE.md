@@ -138,6 +138,8 @@ Phát lại ngoại tuyến trên Linux với khung V1 gốc 720p và bản phó
 
 **Cách tránh tạm thời trên v0.5.2**. Đặt 1 lượt. Khi MazePilot đã dừng, tự bấm Prepare trong game, kiểm tra Area và đội hình tại Quest Preparation rồi mới bắt đầu tự động. Phát lại từ đây cho Explore khi đúng Area, quay lại khi sai. Chưa thử trên LDPlayer thật. Chạy liên tục có thể gặp lại rủi ro ở lượt kế.
 
+**Khả năng vào lại từ Home**. Phát lại ngoại tuyến v0.5.2 trên Linux bằng các khung V1 giây 48, 54, 74, 77 ở 720p và bản phóng 1080p. Với mục tiêu 50, `Pilot.decide` và `commit` lần lượt cho Quest → Maze Dive → Prepare → Explore, số lượt hoàn thành vẫn bằng 0. Đây là bốn khung chọn riêng, chưa chứng minh game chuyển màn liên tục. Chưa có nhánh tự quay về Home trong game từ màn kẹt sau Auto. Xem [đề xuất phục hồi](ROADMAP.md#home-recovery).
+
 <a id="relic-layouts"></a>
 
 ### RELIC OBTAINED ở giữa hoặc phía trên RELIC LOST

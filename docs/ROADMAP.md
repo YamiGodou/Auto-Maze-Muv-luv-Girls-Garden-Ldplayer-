@@ -18,6 +18,14 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 2. **Đóng đúng thông báo**. Thử [B1 và B2](PROJECT_STATE.md#relic-layouts) ở cả hai độ phân giải. Kiểm tra ngữ cảnh, tiêu đề, ô thưởng và nền mờ qua hai khung. Khi chắc chắn đây là thông báo nhận Relic, thử đóng một lần ở vùng ngoài đã kiểm tra. Đọc lại màn hình, chỉ tiếp tục nếu thông báo đã biến mất và Next sáng. Nếu còn lớp phủ hoặc nhận diện mâu thuẫn, không bấm xuyên hay thử liên tục.
 3. **Kiểm tra nhầm lẫn**. Dùng cả thông báo chưa biết, dấu × đơn lẻ, Next mờ, màn chọn Relic, hộp thoại mua và xác nhận bỏ Ore. Không suy ra quyền đóng từ một dấu × hay một từ khóa. Chế độ quan sát phải gửi 0 thao tác.
 
+<a id="home-recovery"></a>
+
+### Về Home trước Explore · phương án dự phòng chưa chốt
+
+- Giữ điểm Prepare và khóa bấm lặp. Chỉ cân nhắc phục hồi khi chắc chắn chưa bắt đầu lượt, nhận ra màn cụ thể và nút Home trong game đang dùng được. Không bấm theo tọa độ khi gặp màn lạ, cửa sổ che nút, Event, trận hoặc Tune-up.
+- Đề xuất tối đa một lần phục hồi cho mỗi lần chuẩn bị lượt. Kiểm tra từng màn Home → Quest → Maze Dive, giữ số lượt và mục tiêu. Đọc lại Start Area ở sảnh theo [K19](GAME_KNOWLEDGE.md), kiểm tra Area ở Quest Preparation. Không tính lần quay về này là hoàn thành lượt.
+- Khi nghi đã chạm Auto, chỉ tiếp tục nếu kiểm chứng được đội hình và Player Memory vẫn như ban đầu. Thiếu căn cứ, có hộp thoại lạ hoặc phục hồi thất bại thì dừng báo người chơi. Chưa xác minh [H05](GAME_KNOWLEDGE.md).
+
 <a id="area-d09"></a>
 
 ### Area mở rộng · đã triển khai trong v0.5.2, chờ thử trên game
