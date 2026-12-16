@@ -198,15 +198,48 @@ class Screen:
         b, g, r = cv.split(self.im[38:71, 1101:1130])
         return bool(np.mean((b > 75) & (r > 45) & (g < 115) & (b > r) & (r > g)) > 0.14)
 
+    def _turn_visible(self):
+        if self.has("turn", threshold=0.72):
+            return True
+        # Bright skill effects change the background behind TURN. Compare
+        # just the white strokes, only after verifying the live SKIP button.
+        x, y, w, h, ref = FEATURES["turn"]
+        patch = self.gray[y : y + h, x : x + w]
+        mask = cv.inRange(patch, 201, 255)
+        strokes = cv.inRange(ref, 201, 255)
+        score = float(cv.matchTemplate(mask, strokes, cv.TM_CCOEFF_NORMED)[0, 0])
+        self.details["turn_strokes"] = round(score, 3)
+        return score > 0.50
+
     def can_skip(self):
-        if not self.has("turn", "skip", threshold=0.72):
+        if not self.has("skip", threshold=0.72):
             return False
         dx, dy = self.offsets.get("skip", (0, 0))
         b, g, r = cv.split(self.im[51 + dy : 82 + dy, 1152 + dx : 1250 + dx])
         return (
             np.mean((b > 145) & (g > 90) & (r < 85)) > 0.40
             and np.mean((r > 195) & (g > 195) & (b > 195)) > 0.025
+            and self._turn_visible()
         )
+
+    def achievements_unlocked(self):
+        # Reject ordinary menus before invoking OCR. The heading and the
+        # single bottom button must both belong to this specific dialog.
+        header = cv.inRange(self.im[32:92, 310:960], (175, 100, 0), (255, 240, 120))
+        if cv.countNonZero(header) < header.size * 0.62:
+            return False
+        if (
+            self.gray[627:670, 550:730].mean() < 192
+            or self.gray[180:585, 315:960].mean() < 182
+            or self.gray[140:600, :278].mean() > 110
+            or self.gray[140:600, 1000:].mean() > 110
+        ):
+            return False
+        heading = self.ocr.read(255 - self.im[39:82, 430:847], scale=2)
+        if "".join(heading.lower().split()) != "achievementsunlocked":
+            return False
+        button = self.ocr.read(self.im[630:667, 580:699], scale=2)
+        return button.strip().lower() == "close"
 
     def lobby_area(self):
         # The leading zeroes on this display are pale grey.
@@ -271,7 +304,14 @@ class Screen:
 
     def selected_area(self, y):
         b, g, r = cv.split(self.im[y - 39 : y + 40, 342:370])
-        return np.count_nonzero((b > 175) & (g > 160) & (r < 166)) > 25
+        # Adjacent rows are only ~75 pixels apart. A single cyan edge
+        # can belong to the row above or below the requested one.
+        cyan = (b > 175) & (g > 160) & (r < 166)
+        return (
+            np.count_nonzero(cyan) > 25
+            and np.count_nonzero(cyan[:28]) >= 5
+            and np.count_nonzero(cyan[-28:]) >= 5
+        )
 
     def prepared_area(self):
         s = self.ocr.read(255 - self.im[145:179, 710:920])
@@ -421,6 +461,17 @@ class Screen:
         patch = self.gray[top:bottom, left:right]
         value, count = digits(patch, 125, 16)
         self.details["balance_reader"] = "digits"
+        if value is None and 0 < count <= 6:
+            # Anti-aliased 5s can look like 8s. Vary the ink threshold,
+            # but never accept a retry which dropped or added a digit.
+            votes = [
+                v
+                for level in (110, 135)
+                for v, n in [digits(patch, level, 16)]
+                if v is not None and n == count
+            ]
+            if len(votes) == 2 and votes[0] == votes[1]:
+                value = votes[0]
         if value is None and count:
             # OCR the original native-resolution data, then retry on a mask.
             scale = self.size[0] / 1280

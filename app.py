@@ -254,7 +254,7 @@ class Session:
         size = None
         delay = active_delay
         last_recovery = 0.0
-        last_tune = None
+        last_tune = previous_balance = None
 
         def fail(msg):
             if im is not None and s is not None:
@@ -283,6 +283,7 @@ class Session:
                 if pause_start is None:
                     pause_start = time.monotonic()
                 candidate = None
+                previous_balance = None
                 progress = time.monotonic()
                 continue
             if pause_start is not None:
@@ -336,16 +337,15 @@ class Session:
                 if a.code != "wait":
                     waiting_since = None
                     counted_wait = False
-                if s.details.get("balance_reader"):
-                    tune = (
-                        s.details.get("ore_remaining"),
-                        s.details.get("balance_reader"),
-                    )
-                    if tune != last_tune:
-                        self.log(
-                            f"Tune-up · {tune[0] if tune[0] is not None else '?'} Ore · {tune[1]}"
-                        )
-                        last_tune = tune
+                balance = s.details.get("ore_remaining")
+                if (
+                    balance is not None
+                    and balance == previous_balance
+                    and balance != last_tune
+                ):
+                    self.log(f"Tune-up · {balance} Ore · {s.details['balance_reader']}")
+                    last_tune = balance
+                previous_balance = balance
                 point = s.native(a.point)
                 if a.code != "buff":
                     pilot.choice = None
@@ -439,8 +439,10 @@ class Session:
                     failures = 0
                     continue
                 # Require two independent consistent frames. Scroll jitter is never accepted.
-                if a != candidate:
-                    candidate = a
+                # Even non-purchase actions (MAX, tab changes, skipping a
+                # capped item) must agree on the balance after a purchase.
+                if (a, balance) != candidate:
+                    candidate = (a, balance)
                     continue
                 candidate = None
                 # Let stale transition frames clear before repeating a tap.
@@ -515,6 +517,7 @@ class Session:
             except (ConnectionError, subprocess.TimeoutExpired) as e:
                 failures += 1
                 candidate = None
+                previous_balance = None
                 if not cfg["recover"] or failures > 3:
                     fail(str(e))
                 self.log(f"Kết nối lại ADB · lần {failures}/3")

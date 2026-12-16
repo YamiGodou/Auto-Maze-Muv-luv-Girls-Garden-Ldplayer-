@@ -11,7 +11,7 @@ import numpy as np
 from app import Session
 from device import Device
 from strategy import DEFAULT, ITEMS, Action, Pilot, classify, validate
-from vision import Reader, Screen
+from vision import FEATURES, Reader, Screen
 
 
 def reward_overlay():
@@ -32,6 +32,106 @@ def reward_overlay():
 
 
 class Policy(unittest.TestCase):
+    def test_achievement_needs_title_and_close(self):
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        frame[30:95, 300:980] = (250, 135, 5)
+        frame[95:690, 300:980] = 235
+        reader = Mock()
+        p = Pilot(DEFAULT)
+        p.commit(Action("done", ""))
+        for title, button in (("Info", "Close"), ("Achievements Unlocked", "OK")):
+            reader.read.side_effect = [title, button]
+            self.assertFalse(Screen(frame, reader).achievements_unlocked())
+        reader.read.side_effect = ["Achievements Unlocked", "Close"]
+        s = Screen(cv2.resize(frame, (1920, 1080)), reader)
+        action = p.decide(s)
+        self.assertEqual(
+            (action.code, s.native(action.point)), ("achievement", (960, 974))
+        )
+        p.commit(action)
+        self.assertEqual(p.runs, 0)
+        self.assertTrue(p.finishing)
+        reader.read.reset_mock()
+        self.assertFalse(Screen(frame // 2, reader).achievements_unlocked())
+        reader.read.assert_not_called()
+
+    def test_turn_strokes_on_bright_effect(self):
+        x, y, w, h, ref = FEATURES["turn"]
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        frame[y : y + h, x : x + w] = np.where(ref > 200, 255, 182)[:, :, None]
+        frame[51:82, 1152:1250] = (210, 120, 10)
+        frame[58:64, 1160:1215] = 255
+        s = Screen(frame, None)
+        s.scores["skip"] = 0.91
+        self.assertEqual(s.score("turn"), 0)
+        self.assertTrue(s.can_skip())
+        self.assertGreater(s.details["turn_strokes"], 0.5)
+        for dimmed in (True, False):
+            negative = frame.copy()
+            if dimmed:
+                negative[51:82, 1152:1250] //= 2
+            else:
+                negative[y : y + h, x : x + w] = 240
+            s = Screen(negative, None)
+            s.scores["skip"] = 0.91
+            self.assertFalse(s.can_skip())
+
+    def test_area_needs_both_edges_and_correct_lobby(self):
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        frame[282:285, 343:369] = (245, 180, 10)
+        self.assertFalse(Screen(frame, None).selected_area(320))
+        frame[352:355, 343:369] = (245, 180, 10)
+        s = Screen(frame, None)
+        self.assertTrue(s.selected_area(320))
+        s.scores.update(choose=1, confirm=1)
+        s.area_rows = lambda: [(51, 245), (50, 320), (49, 395)]
+        p = Pilot(DEFAULT)
+        verify = p.decide(s)
+        self.assertEqual(verify.code, "verify")
+        p.commit(verify)
+        s.scores.update(choose=0, dive=1, selectArea=1, prepare=1)
+        s.lobby_area = lambda: 51
+        self.assertEqual(p.decide(s).code, "open")
+        s.lobby_area = lambda: 50
+        self.assertEqual(p.decide(s).code, "prepare")
+        s.scores["choose"] = 1
+        s.area_rows = lambda: [(53, 245), (52, 320), (51, 395)]
+        self.assertEqual(p.decide(s).point, (552, 552, 552, 402, 560))
+        s.area_rows = lambda: [(51, 245), (49, 395)]
+        self.assertEqual(p.decide(s).code, "wait")
+
+    def test_balance_must_stabilize_before_max(self):
+        d = Mock()
+        d.connect.return_value = "emulator-5554"
+        d.package.return_value = "test.game"
+        d.snap.return_value = np.zeros((720, 1280, 3), np.uint8)
+        readings = iter([1585, 1555, 1555])
+
+        def ore(s):
+            value = next(readings)
+            s.details.update(ore_remaining=value, balance_reader="OCR")
+            return value
+
+        with (
+            TemporaryDirectory() as root,
+            patch.object(Screen, "tune_up", return_value=True),
+            patch.object(Screen, "ore", ore),
+            patch("app.Reader"),
+        ):
+            session = Session(root=Path(root))
+            session.log = Mock()
+            session.stop.wait = Mock(side_effect=[False, False, False, True])
+            session.loop(dict(DEFAULT, dry=False), d)
+            d.input.assert_called_once_with((1242, 124))
+            self.assertEqual(d.snap.call_count, 3)
+            d.package.assert_called_once()
+            balances = [
+                c.args[0]
+                for c in session.log.call_args_list
+                if c.args[0].startswith("Tune-up ·")
+            ]
+            self.assertEqual(balances, ["Tune-up · 1555 Ore · OCR"])
+
     def test_reward_overlay(self):
         reader = Mock()
         reader.read.return_value = ""  # exercise the stylized-font fallback
@@ -77,6 +177,13 @@ class Policy(unittest.TestCase):
         self.assertEqual(classify("Tatsumiya Core", ""), "ore")
         self.assertEqual(classify("Boost Gear", ""), "speed")
         self.assertEqual(classify("Power Force", ""), "atk")
+        self.assertIsNone(classify("Override", "Deals DMG using ally ATK"))
+        self.assertIsNone(
+            classify("", "Deals 40 DMG to enemies based on average ally ATK.")
+        )
+        self.assertEqual(
+            classify("Double Strike", "Increases the following ATK by 50%"), "atk"
+        )
         self.assertIsNone(classify("Worm", "Enemies ATK decreases"))
         self.assertIsNone(classify("Dodge", "Decreases all enemies' SPD"))
         self.assertIsNone(classify("Armor Gear", ""))
@@ -156,6 +263,7 @@ class Policy(unittest.TestCase):
         p = Pilot(DEFAULT)
         s = Mock()
         s.relic_popup.return_value = False
+        s.achievements_unlocked.return_value = False
         s.tune_up.return_value = False
         s.has.return_value = False
         s.event.return_value = s.retry_network.return_value = None
@@ -225,6 +333,7 @@ class Policy(unittest.TestCase):
     def test_priority(self):
         s = Mock()
         s.relic_popup.return_value = False
+        s.achievements_unlocked.return_value = False
         s.tune_up.return_value = False
         s.has.side_effect = lambda *names, **kw: names[0] == "route"
         s.route.return_value = (

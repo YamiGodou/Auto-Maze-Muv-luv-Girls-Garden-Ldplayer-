@@ -1,5 +1,25 @@
 # MazePilot · Changelog
 
+## v0.5.1 · Windows x64
+
+### English
+
+- **Achievements Unlocked** — MazePilot checks the dialog title and Close button on two frames, then dismisses it. A run finishes when Maze Dive returns.
+- **Battle and Boss SKIP** — When effects brighten the background, the app checks the white strokes of TURN. It still requires a lit SKIP on two frames and keeps the existing retry limit.
+- **Tune-up** — Ambiguous digits get a second check at two contrast thresholds. Two consecutive readings must agree before the app logs a balance or takes an action. Purchases still require a confirmed decrease.
+- **Relics** — Override scales damage with ATK. It no longer gets priority as an ATK increase. It can still appear in a random pick.
+- **Area selection** — Shorter swipes near the target, checks on both edges of the highlighted row and a fresh Area check after returning to the lobby.
+- **Upgrade** — Extract the ZIP to a new folder. Copy only `config/` from v0.5. Data Collection stays off by default. [English guide](README.md#english) · [Privacy](README.md#privacy)
+
+### Tiếng Việt
+
+- **Achievements Unlocked** — App kiểm tra tiêu đề và nút Close qua hai khung hình rồi đóng thông báo. Lượt chạy kết thúc khi Maze Dive hiện lại.
+- **SKIP trận thường và Boss** — Khi hiệu ứng làm sáng nền, app kiểm tra riêng nét chữ trắng của TURN. App vẫn cần thấy nút SKIP sáng ở hai khung hình và giữ nguyên giới hạn bấm lại.
+- **Tune-up** — App thử thêm hai ngưỡng tương phản khi chữ số khó đọc. Hai lần đọc liên tiếp phải khớp trước khi ghi số dư hoặc thao tác. Sau khi mua, số dư phải giảm.
+- **Relic** — Override gây sát thương dựa trên ATK nên không còn được ưu tiên như thẻ tăng ATK. App vẫn có thể chọn thẻ này khi chọn ngẫu nhiên.
+- **Chọn Area** — App vuốt ngắn hơn khi gần đến mục tiêu, kiểm tra hai mép của hàng đang chọn và đọc lại Area khi về sảnh.
+- **Nâng cấp** — Giải nén vào thư mục mới, chỉ chép thư mục `config/` từ v0.5. Tính năng lưu ảnh vẫn mặc định tắt. [Hướng dẫn](README.md#tieng-viet) · [Quyền riêng tư](README.md#quyen-rieng-tu)
+
 ## v0.5 · Windows x64
 
 ### English

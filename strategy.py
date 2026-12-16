@@ -103,6 +103,12 @@ def classify(title, desc):
         return "ore"
     if re.search(r"enem|foe", text) and not re.search("allies|ally", text):
         return None
+    # Override scales its damage with ally ATK without granting an ATK buff.
+    # The description is a second cue when OCR misses the card name.
+    if name == "override" or re.search(
+        r"\b(?:dmg|damage)\b.*\bbased on\b.{0,45}\batk\b", text
+    ):
+        return None
     if "boostgear" in name or re.search(r"\b(spd|speed|attack speed)\b", text):
         return "speed"
     if name in ("powerforce", "resonance") or re.search(r"\batk\b(?! skill)", text):
@@ -170,6 +176,8 @@ class Pilot:
             return Action("battle", "Đang chiến đấu")
         if s.relic_popup():
             return Action("relic_obtained", "Đóng RELIC OBTAINED", (1237, 43))
+        if s.achievements_unlocked():
+            return Action("achievement", "Đóng Achievements Unlocked", (640, 649))
         if self.pending_quit and s.discard_warning():
             return Action("discard", "Xác nhận bỏ Ore dư", (752, 546), delay=2)
         if s.tune_up():
@@ -216,11 +224,17 @@ class Pilot:
                 if num == area:
                     if s.selected_area(y):
                         return Action(
-                            "verify", "Xác nhận Area " + str(area), (757, 650)
+                            "verify", "Xác nhận Area " + str(area), (757, 650), y
                         )
                     return Action("select", "Chọn Area " + str(area), (514, y))
+            if rows[-1][0] < area < rows[0][0]:
+                # Missing row during a scroll transition. Read the next frame.
+                return WAIT
             distance = rows[-1][0] - area if area < rows[-1][0] else rows[0][0] - area
-            y1, y2 = (552, 210) if distance > 0 else (210, 552)
+            # Close to the target, scroll just far enough to bring it
+            # comfortably into view. Avoid jumping past it repeatedly.
+            span = min(342, 75 * (abs(distance) + 1))
+            y1, y2 = (552, 552 - span) if distance > 0 else (210, 210 + span)
             return Action(
                 "scroll",
                 f"Tìm Area {area} · đang ở {rows[0][0]}",
@@ -231,7 +245,8 @@ class Pilot:
         if s.has("dive", "selectArea", "prepare"):
             if self.finishing:
                 return Action("complete", "Đã trở về Maze Dive")
-            if not self.verified and s.lobby_area() != area:
+            current = s.lobby_area()
+            if current != area and (current is not None or not self.verified):
                 return Action("open", "Mở danh sách Area", (1118, 167))
             return Action("prepare", "Dùng đội hình hiện tại", (1139, 593))
         if s.has("prep", "explore"):
