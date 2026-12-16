@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**Bản ứng dụng gần nhất trong repo là v0.5.1 Windows x64**. Mốc đối chiếu mã `0d3d3e3c711085640bf1a3a933cb398f6e3b3823`. Đợt lập hồ sơ tri thức chỉ thay Markdown. Không đổi mã, thiết lập, ZIP, số phiên bản hoặc cài chiến thuật mới. Với HEAD khác mốc này, kiểm tra diff trước khi dùng kết luận cũ.
+**Bản hiện tại là v0.5.2 Windows x64**. Đối chiếu với thẻ Git `v0.5.2`. Mốc trước là v0.5.1 (`0d3d3e3`). Xem [changelog](../CHANGELOG.md) và [kết quả thử v0.5.2](#checks052). Phiên bản này giữ lựa chọn chiến thuật, quyền mua, chế độ quan sát và quyền riêng tư đã chốt.
 
 | Cần biết | Nơi đọc |
 |---|---|
@@ -20,7 +20,7 @@ Repo [YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-](https://github.com/Yam
 | `launcher.c`, `resources.rc`, `boot.py`, `build.py`, `requirements.txt` | Khởi động EXE, kiểm tra `--check`, đóng gói Python 3.12 x64, Qt và OCR. `downloads/` chứa ZIP đã phát hành. `build.py` sao chép cả `docs/`, chỉ đặt tài liệu có thể phát hành và ảnh hướng dẫn đã duyệt tại đây. |
 | `desktop.py`, `style.py`, `language.py` | Giao diện PySide6, Anh/Việt, Light/Dark/Night, kéo thả, khay Windows và nhiều hồ sơ. F10 dừng tất cả khi cửa sổ có tiêu điểm. |
 | `app.py` · `Session.loop`, `Slots` và `device.py` · `Device` | Phiên riêng từng thiết bị, ảnh và thao tác ADB cục bộ. Khi chạy tự động, hai ảnh phải cho cùng hành động và số dư liên quan. Kiểm tra ứng dụng Android ở trước khi gửi lệnh. Ghi thống kê rồi cập nhật trạng thái qua `Pilot.commit`. Có dừng, tạm dừng, phục hồi có giới hạn và chế độ quan sát. |
-| `vision.py` · `Screen`, `Reader` | Chuẩn hóa khung hình về 1280 × 720, đổi lại tọa độ thiết bị khi bấm. OpenCV, mẫu `features.json`, bộ phân loại chữ số `digits.json`, OCR Tesseract tiếng Anh trong `tessdata/`. Chạy CPU cục bộ. |
+| `vision.py` · `Screen`, `Reader` | Chuẩn hóa khung hình về 1280 × 720, đổi lại tọa độ thiết bị khi bấm. OpenCV, mẫu `features.json`, mẫu số sảnh `area_digits.json`, bộ phân loại số danh sách và Ore `digits.json`, OCR Tesseract tiếng Anh trong `tessdata/`. Chạy CPU cục bộ. |
 | `strategy.py` · `DEFAULT`, `validate`, `classify`, `Pilot` | Kiểm tra thiết lập, chọn hành động, xác nhận chuyển trạng thái. `decide` vẫn đọc trực tiếp `Screen` và trả `Action` có điểm bấm. Chưa có bộ quy tắc chỉ nhận dữ liệu độc lập với UI. |
 | `metrics.py`, `dataset.py` | Thống kê theo phiên. Lưu ảnh có đồng ý riêng, lọc trùng, giới hạn dung lượng, xuất ZIP thủ công. Xem [quyền riêng tư](../README.md#quyen-rieng-tu). |
 | `test_pilot.py`, `test_privacy.py`, `test_desktop.py` | Mô phỏng và phát lại, quyền riêng tư, thời gian, hồ sơ và giao diện. Xem [cách chạy](../README.md#build). |
@@ -35,9 +35,9 @@ Tra `logs/session.log`, `previous.log` sau luân chuyển, `error.log` nếu có
 
 Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành công mọi nhánh trên game. Giá trị mặc định có thể khác hồ sơ đang dùng.
 
-| Luồng | Mã v0.5.1 | Khoảng cách với đặc tả |
+| Luồng | Mã v0.5.2 | Khoảng cách với đặc tả |
 |---|---|---|
-| Area và đội | `DEFAULT` chọn Area 50, 1 lượt. v0.5.1 cho chọn Area 1–200, 0 lượt để lặp. Dùng đội sẵn có. Kiểm tra Area trước Explore. | [D09](DECISIONS.md) đang chờ triển khai. Chưa biết danh sách đã clear, độ khỏe đội hay hiệu quả từng Area. Eco, Balanced và Performance chỉ đổi nhịp xử lý. Chưa có Auto Area hoặc bốn mode chiến thuật. |
+| Area và đội | Mặc định 50, 1 lượt. Nhập Area nguyên dương đã mở khóa, 0 lượt để lặp. Đội sẵn có. Đọc từng chữ số ở sảnh, dò hàng theo thứ tự, kiểm tra ở Quest Preparation trên hai khung trước Explore. | Đã triển khai [D09](DECISIONS.md). Chưa có ảnh thật trên 200, chưa biết danh sách đã clear hay độ khỏe đội. Eco, Balanced và Performance chỉ đổi nhịp xử lý. Chưa có Auto Area. |
 | Route | `Screen.route` chỉ xét cột SELECT. `Pilot.decide` ưu tiên **Boss → Unknown → Event → Risky Battle → Battle → Shop → Rest → Help**. Người dùng đổi thứ tự năm mục giữa. Cùng loại thì ưu tiên hàng gần vị trí đang chọn. Unknown dựa OCR chứa `unk` hoặc `???` khi khớp mẫu yếu. | Boss được ưu tiên cả khi còn lựa chọn khác. Chưa phân biệt Boss bắt buộc, chưa chấm điểm theo HP, tiến độ, Ore hay Relic. Chưa có nhánh riêng cho Random hoặc Craft. |
 | Event | `Screen.event` lấy phương án đầu theo hình dạng hoặc Next đang sáng. Có xử lý lớp RELIC OBTAINED, sau đó đọc lại màn. | Chưa đánh giá nội dung hay hậu quả. Event như Barter có thể làm phát sinh trao đổi dù bỏ Shop giữa lượt. |
 | Relic | `classify` xét OCR của ba thẻ, ưu tiên **Tatsumiya Ore → Speed → ATK** theo cấu hình, lấy thẻ đầu khớp nhóm cao nhất. Không khớp thì ngẫu nhiên và giữ lựa chọn khi chờ. Override bị loại khỏi ưu tiên ATK, vẫn có thể được chọn ngẫu nhiên. | Từ khóa Ore có thể xuất hiện trong điều kiện bất lợi. Chưa định giá theo dấu tăng/giảm, tier, số lượng, cộng dồn, số trận còn lại hoặc khả năng sống sót. |
@@ -57,17 +57,27 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
 
+<a id="checks052"></a>
+
+### v0.5.2 · đã kiểm thử ngoại tuyến
+
+- **Linux** với Qt offscreen, `MAZE_FRAMES` và ADB mô phỏng đạt 67/67. **Windows x64 qua Wine** chạy được `MazePilot.exe --check`, đạt 66 bài và bỏ qua `test_redirected_category` vì hệ điều hành không tạo liên kết thư mục. Ca đó đạt trên Linux.
+- **Sảnh**. Trên sáu ảnh [S4](GAME_KNOWLEDGE.md) theo thứ tự thời gian, v0.5.1 trên Linux trả 10, không rõ, không rõ, 46, không rõ, 110. v0.5.2 đọc đúng cả sáu và ảnh 070 cũ ở 1080p, bản thu nhỏ 720p và khi dịch nhẹ. ADB mô phỏng trên cặp ảnh 070 → Quest Preparation 70 gửi đúng Prepare rồi Explore. Với mục tiêu 10, cùng ảnh Quest Preparation 70 cho quyết định quay lại.
+- **Phạm vi mẫu**. S4 và khung V1 ở giây 74 dùng để tạo mười mẫu chữ số, mỗi mẫu là mặt nạ 12 × 16 và tỷ lệ rộng/cao. Kết quả trên chính các ảnh này là kiểm tra hồi quy. Ảnh 070 trước đó được giữ riêng để thử. Dữ liệu phóng, thu và dịch ảnh không phải lượt độc lập. Không suy ra tỷ lệ chính xác chung.
+- **Area mở rộng**. Đã kiểm tra nhập 201, lưu và mở lại hồ sơ 1001. Bài thử dùng ký tự mô phỏng cho ô số sảnh, hàng danh sách với OCR giả lập và kiểm tra quyết định ở Quest Preparation. Chưa xác minh game hiển thị bốn chữ số trong vùng đọc hiện tại.
+- **Relic**. Phát lại ảnh gốc Barter hai biểu tượng, mẫu một ô tối và ảnh Next từ Event trước bằng ADB mô phỏng trên hai kích thước. Đúng chuỗi × → Next. Không có kết quả dương tính giả khi gọi `relic_popup` trên 169 ảnh cũ ở 1080p. Vẫn thiếu ảnh thật của lỗi một biểu tượng. Xem [ca Area 60](#relic-area60).
+
 ## Tồn đọng và bước kế
 
 1. **Rủi ro mất Ore** ở Done và Event. Giữ nguyên mã cho đến khi có quyết định. Thử các nhánh bằng phát lại và quan sát trước khi cho phép thay đổi. Xem [các điểm chờ chốt](DECISIONS.md).
-2. **Cần thử trên v0.5.1 thật** với LDPlayer 9, 1920 × 1080 DPI 280. Theo dõi SKIP Boss, Achievements Unlocked → Close → sảnh, Barter → × → Next, số dư trước/sau mua, chọn lại Area, màn thua và các tình huống hiếm. Giữ kiểm tra hồi quy 1280 × 720 DPI 240.
+2. **Cần thử trên v0.5.2 thật** với LDPlayer 9, 1920 × 1080 DPI 280. Theo dõi SKIP Boss, Achievements Unlocked → Close → sảnh, Barter → × → Next, số dư trước/sau mua, chọn lại Area, màn thua và các tình huống hiếm. Giữ kiểm tra hồi quy 1280 × 720 DPI 240.
 3. **Thiếu nhãn và cách đo** cho Event, Route hiếm, Relic, tỷ lệ quyết toán và cơ chế Core. Đã có số dư, tiến độ và năm tỷ lệ HP trên bản đồ để đối chiếu thủ công. Ưu tiên ảnh kết quả [Acid](GAME_KNOWLEDGE.md#acid), các nhánh chưa gặp và dữ liệu từ lượt độc lập. Chưa triển khai đọc HP hoặc chấm điểm động.
 4. **Bước kế đề xuất** là kiểm tra độ ổn định và độ phủ số liệu theo [lộ trình](ROADMAP.md). Chưa bật thu thập thêm hay đổi thuật toán.
-5. **Area mở rộng · chỉ ghi nhận, chờ chốt bản sau.** Mốc 200 đang được áp dụng ở ô nhập trong `desktop.py`, kiểm tra hồ sơ `strategy.validate`, bộ đọc `Screen.lobby_area` và `Screen.area_rows` trong `vision.py`. `test_pilot.py` hiện coi 201 là lỗi. Bộ đọc ở sảnh còn kiểm tra tối đa ba chữ số. Khi triển khai cần xem lại vùng đọc, thông báo Anh/Việt trong `desktop.py`, `language.py` và hướng dẫn trong README. Xem [ca nghiệm thu D09](ROADMAP.md#area-d09).
+5. **Area mở rộng**. Khi game phát hành tầng mới, thử [ca nghiệm thu D09](ROADMAP.md#area-d09) bằng ảnh gốc và xác nhận các vùng đọc còn phù hợp.
 
 ### Area 70 · v0.5.1 đọc 070 thành 10 ở sảnh và mở lại danh sách
 
-**Đã tái hiện, chưa sửa.** Người chơi báo chọn được Area 60 nhưng bị lặp khi chọn 70. [Log bổ sung của phiên Event](#relic-area60) ghi nhận hai lần bắt đầu Area 60 lúc 21:37:53 và 21:41:23. Lúc 21:40:39 app xác nhận Area 70 rồi mở lại danh sách lúc 21:40:41. Chưa có ảnh đối chứng của sảnh 060.
+**Đã tái hiện trên v0.5.1. Đã sửa và phát lại trên v0.5.2.** Người chơi báo chọn được Area 60 nhưng bị lặp khi chọn 70. [Log bổ sung của phiên Event](#relic-area60) ghi nhận hai lần bắt đầu Area 60 lúc 21:37:53 và 21:41:23. Lúc 21:40:39 app xác nhận Area 70 rồi mở lại danh sách lúc 21:40:41. Đã bổ sung ảnh sảnh 060 trong S4.
 
 | Bằng chứng | Kết quả |
 |---|---|
@@ -75,11 +85,11 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 | Hai PNG 1920 × 1080 chụp sau phiên trên, `Screenshots.zip`, SHA-256 bắt đầu `9c96d1946a1e` | Ảnh 21:36:24 hiện Start Area **070**, `Screen.lobby_area()` trả **10**. Ảnh 21:38:41 hiện Quest Preparation **Area 70**, `Screen.prepared_area()` trả **70**. Mã trên Linux và bộ chạy Windows v0.5.1 qua Wine cho cùng kết quả trên ảnh gốc và bản thu nhỏ 1280 × 720. |
 | Phát lại ngoại tuyến với ADB mô phỏng | Dùng ảnh sảnh thật, mô phỏng các hàng và trạng thái chọn trong danh sách theo log. Chuỗi lệnh khớp 32/32 ở cả hai kích thước. Với ảnh Quest Preparation 70, một khung chưa gửi lệnh, hai khung liên tiếp gửi Explore khi đặt mục tiêu 70 và quay lại khi đặt 60. Chưa thử cách chạy tạm trên LDPlayer thật. |
 
-**Nguyên nhân.** Trong `vision.py`, bộ đọc ở sảnh bỏ số 0 mờ đầu tiên, đếm được hai chữ số đậm nhưng OCR nhầm 7 thành 1. Giá trị 10 vẫn thỏa điều kiện về độ dài và khoảng giá trị. Trong `strategy.py`, dù `Pilot.commit` đã ghi nhận xác nhận hàng 70, `Pilot.decide` vẫn mở lại danh sách khi đọc được một số khác mục tiêu. Các lệnh mở, cuộn và xác nhận xen kẽ khiến `Session.loop` đặt lại bộ đếm lặp và thời gian chờ tiến triển.
+**Nguyên nhân ở v0.5.1.** Trong `vision.py`, bộ đọc ở sảnh bỏ số 0 mờ đầu tiên, đếm được hai chữ số đậm nhưng OCR nhầm 7 thành 1. Giá trị 10 vẫn thỏa điều kiện về độ dài và khoảng giá trị. Trong `strategy.py`, dù `Pilot.commit` đã ghi nhận xác nhận hàng 70, `Pilot.decide` vẫn mở lại danh sách khi đọc được một số khác mục tiêu. Các lệnh mở, cuộn và xác nhận xen kẽ khiến `Session.loop` đặt lại bộ đếm lặp và thời gian chờ tiến triển.
 
-**Cách thử tạm cho một lượt.** Bấm Stop trong MazePilot, đặt Start Area 70 và Runs 1. Tại sảnh 070, tự bấm Prepare trong game. Kiểm tra Quest Preparation hiện Area 70, tắt chế độ Chỉ quan sát rồi bấm Start trong MazePilot. Để app bấm Explore. Lỗi có thể lặp khi quay về sảnh để chạy lượt tiếp theo.
+**Cách thử tạm cho một lượt trên v0.5.1.** Bấm Stop trong MazePilot, đặt Start Area 70 và Runs 1. Tại sảnh 070, tự bấm Prepare trong game. Kiểm tra Quest Preparation hiện Area 70, tắt chế độ Chỉ quan sát rồi bấm Start trong MazePilot. Để app bấm Explore. Lỗi có thể lặp khi quay về sảnh để chạy lượt tiếp theo.
 
-**Chờ Chốt bản sau.** Phân biệt chữ số 7 và 1 trên ảnh thật của 070, 010 và kiểm tra lại 060. Ghi mục tiêu cùng số đọc được ở từng màn, giới hạn số lần mở lại cùng mục tiêu và dừng có thông báo khi còn mâu thuẫn. Giữ kiểm tra đúng Area ở Quest Preparation trước Explore, kể cả khi sảnh đọc sai hoặc thiếu số. Theo dõi riêng việc [bỏ giới hạn 200](ROADMAP.md#area-d09).
+**Thay đổi v0.5.2.** So sánh mặt nạ chữ số ở hai ngưỡng. Chữ số gần nhau hoặc bị cắt có thể trả về chưa rõ. Trường hợp khớp yếu cần OCR đồng ý. Nhật ký phân biệt mục tiêu, số quan sát và nguồn đọc. Mỗi lượt cho phép tối đa hai lần mở danh sách, hai lần xác nhận và hai lần quay lại do sai Area. `Pilot.area_exhausted` cũng chặn cuộn tiếp nếu khoảng cách đến đích không cải thiện sau nhiều lần vuốt. Khi dừng, không đổi mục tiêu. Khi chuẩn bị không đọc được số, chờ và giữ giới hạn thời gian của phiên.
 
 ### Kiểm tra chéo nhận diện số trên v0.5.1
 
@@ -92,7 +102,7 @@ Phát lại ngoại tuyến trên Linux với khung V1 gốc 720p và bản phó
 | Quest Preparation | Đọc đúng 50 ở giây 77, 79 của V1 và 70 trên PNG gốc đã nêu. `Pilot.decide` chọn quay lại trên cả ba ảnh nếu đặt mục tiêu 10. Hai khung liên tiếp có thể cùng đọc sai nếu kiểu chữ gây nhầm ổn định. |
 | Ore | Search Results của V1 trả 1118 ở giây 366 và 372. Khớp 18/18 số dư trên `tune_up.zip` (SHA-256 bắt đầu `e7663df18d59`) với năm giá trị 0, 88, 1312, 1555, 2091. Trong đó 13 ảnh dùng bộ phân loại chữ số, 5 ảnh cần OCR. Kết quả chỉ áp dụng cho các khung đã lưu. |
 
-Ưu tiên bổ sung PNG sảnh 010 và 060. Nếu có thêm 023, 048, 097 và 170, kết hợp với mẫu hiện có sẽ bao phủ cả mười chữ số đậm và có ví dụ ba chữ số. Cần kiểm tra từng vị trí và tổ hợp trước khi kết luận về các Area khác.
+Đã nhận ảnh bổ sung S4. Xem [kết quả v0.5.2](#checks052).
 
 <a id="relic-area60"></a>
 
@@ -112,7 +122,7 @@ Phát lại ngoại tuyến trên Linux với khung V1 gốc 720p và bản phó
 
 **Cách thử tạm.** Khi app đã dừng, chỉ đóng × nếu thấy đúng RELIC OBTAINED. Nếu Next sáng, bấm Next rồi chờ bản đồ trước khi chạy tiếp. Kiểm tra lại số lượt vì Start tạo phiên mới.
 
-**Chờ Chốt bản sau.** Đề xuất ghi cục bộ lý do kiểm tra thất bại và điểm từng vùng khi dừng, giữ nguyên quyền riêng tư D06. Thử nhận diện theo tiêu đề và dấu × với một hoặc nhiều biểu tượng sáng, tối. Kiểm tra cả hộp thoại khác có × và Next bị che. Chỉ bấm Next sau khi lớp thưởng biến mất và nút sáng. Cần ảnh thật của biến thể một biểu tượng để xác minh trước khi kết luận.
+**Thay đổi v0.5.2.** Khi vùng thưởng dưới 16% điểm sáng, cần dấu ×, dải xanh, tiêu đề chính xác và ít nhất ba cạnh rõ của một ô thưởng. Khi còn lớp phủ, bỏ qua Next bên dưới. Khi dừng do lỗi, `last-error.json` và log ghi bước kiểm tra Relic cùng các chỉ số đã tính, không lưu văn bản OCR tự do hoặc ảnh chụp ngoài quyền D06. Chưa có ảnh thật để kết luận nguyên nhân ở lần dừng này.
 
 ## Kiểm tra khi mở phiên Codex mới
 

@@ -1,4 +1,4 @@
-"""MazePilot 0.5.1 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.5.2 desktop application. All widget updates happen on the Qt thread."""
 
 import ctypes
 import json
@@ -47,7 +47,7 @@ from app import Session, Slots, portable, save_json
 from device import Device
 from language import EN, translate
 from strategy import INTERVALS, ITEMS, LABEL
-from style import Banner, Choice, Number, Switch, glyph, theme
+from style import AreaNumber, Banner, Choice, Number, Switch, glyph, theme
 from vision import ROOT
 
 
@@ -223,7 +223,7 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.5.1  ·  Maze Dive")
+        self.setWindowTitle("MazePilot 0.5.2  ·  Maze Dive")
         self.setWindowIcon(glyph("logo"))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
@@ -336,7 +336,7 @@ class Window(QMainWindow):
         layout.addWidget(row(self.theme_btn, self.language_btn, gap=2))
         self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
         layout.addWidget(self.tray_btn)
-        layout.addWidget(label("  v0.5.1     •     F10 dừng tất cả", "meta"))
+        layout.addWidget(label("  v0.5.2     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):
@@ -396,8 +396,7 @@ class Window(QMainWindow):
         layout.addWidget(stats)
         pair, pl = box(True, gap=16)
         self.setup, setup = box(role="card", padding=18, gap=10)
-        self.area = Number()
-        self.area.setRange(1, 200)
+        self.area = AreaNumber()
         self.area.setValue(50)
         self.runs = Number()
         self.runs.setRange(0, 9999)
@@ -411,7 +410,7 @@ class Window(QMainWindow):
         fl.addWidget(field("Số lượt", self.runs), 1)
         setup.addWidget(fields)
         setup.addWidget(
-            label("Area 1–200. Đặt 0 lượt để chạy liên tục.", "muted", True)
+            label("Chọn Area đã mở khóa. Đặt 0 lượt để chạy liên tục.", "muted", True)
         )
         self.performance = Choice()
         self.performance.setAccessibleName("Hiệu năng")

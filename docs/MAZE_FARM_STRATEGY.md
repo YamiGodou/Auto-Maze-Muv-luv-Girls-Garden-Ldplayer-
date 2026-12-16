@@ -4,7 +4,7 @@
 
 Tệp gốc do người dùng cung cấp có SHA-256 `f3d05759c457d3e699149be996f8a77a8430540df6b86dbddb04f768bec9d1dd`. Mã này dùng để nhận biết tệp đầu vào trước khi biên tập. Phần cơ chế và năm nguồn guide đã chuyển sang [sổ kiến thức](GAME_KNOWLEDGE.md).
 
-> Mục tiêu đã thống nhất. Các mode, điểm, ngưỡng, công thức dự báo và ca nghiệm thu dưới đây là **HYPOTHESIS** cho đến khi được kiểm chứng và phê duyệt. Không nhập trực tiếp vào settings hiện tại. Xem [hành vi v0.5.1 và chênh lệch](PROJECT_STATE.md#behavior) trước khi dùng.
+> Mục tiêu đã thống nhất. Các mode, điểm, ngưỡng, công thức dự báo và ca nghiệm thu dưới đây là **HYPOTHESIS** cho đến khi được kiểm chứng và phê duyệt. Không nhập trực tiếp vào settings hiện tại. Xem [hành vi hiện tại và chênh lệch](PROJECT_STATE.md#behavior) trước khi dùng.
 
 ## 1. Mục tiêu và phạm vi
 

@@ -1,14 +1,22 @@
 # MazePilot · Changelog
 
-## Unreleased · Chưa phát hành
+## v0.5.2 · Windows x64
 
 ### English
 
-- Added repository instructions for Codex and a [project knowledge index](docs/PROJECT_STATE.md) covering current behavior, game evidence, decisions, the proposed farming strategy and the roadmap. The application, settings and v0.5.1 download are unchanged.
+- **Start Area** now recognizes the ten lobby digits individually. This fixes the 070 → 10, 048 → 46 and 170 → 110 readings on the supplied samples. Uncertain matches require agreement with OCR.
+- **Area search** accepts positive whole numbers beyond 200. It stops repeated searches, records target and observed values, and checks Quest Preparation before Explore. Unlocks still depend on the game.
+- **RELIC OBTAINED** can recognize a dim single card using the full title, close control and card edges. Failure details stay local. The single-card case and future Areas above 200 have only been simulated.
+- **Upgrade** by extracting into a new folder and copying only `config/` from v0.5.1. [English guide](README.md#english)
+- Added repository instructions for Codex and a [project knowledge index](docs/PROJECT_STATE.md) covering current behavior, game evidence, decisions, the proposed farming strategy and the roadmap.
 
 ### Tiếng Việt
 
-- Bổ sung hướng dẫn cho Codex và [mục lục tài liệu dự án](docs/PROJECT_STATE.md) phân biệt hành vi hiện tại, bằng chứng trong game, quyết định đã chốt, chiến thuật đề xuất và lộ trình. Giữ nguyên ứng dụng, cấu hình và bản tải v0.5.1.
+- **Start Area** đọc riêng từng chữ số. Sửa các ca 070 → 10, 048 → 46 và 170 → 110 trên ảnh đã nhận. Khi kết quả chưa chắc chắn, app đối chiếu với OCR.
+- **Tìm Area** nhận số nguyên dương trên 200. App giới hạn số lần tìm lại, ghi mục tiêu cùng số đọc được và kiểm tra Quest Preparation trước Explore. Game quyết định tầng nào đã mở khóa.
+- **RELIC OBTAINED** có thể nhận một ô tối qua tiêu đề đầy đủ, dấu × và các cạnh thẻ. Chi tiết lỗi lưu tại máy. Ca một ô tối và Area trên 200 mới được thử bằng dữ liệu mô phỏng.
+- **Nâng cấp** bằng cách giải nén vào thư mục mới rồi chép riêng `config/` từ v0.5.1. [Hướng dẫn](README.md#tieng-viet)
+- Bổ sung hướng dẫn cho Codex và [mục lục tài liệu dự án](docs/PROJECT_STATE.md) phân biệt hành vi hiện tại, bằng chứng trong game, quyết định đã chốt, chiến thuật đề xuất và lộ trình.
 
 ## v0.5.1 · Windows x64
 

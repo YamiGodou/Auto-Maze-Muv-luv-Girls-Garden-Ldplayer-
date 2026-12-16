@@ -2,7 +2,7 @@
 
 Các số phiên bản dưới đây là mốc **đề xuất** để thảo luận, chưa phải lịch phát hành. Mỗi giai đoạn cần được chốt đúng phạm vi. Dùng [trạng thái hiện tại](PROJECT_STATE.md) làm mốc so sánh, [quyết định dự án](DECISIONS.md) làm giới hạn và [mục 4 đặc tả](MAZE_FARM_STRATEGY.md#measure) để đánh giá. Nếu một thay đổi tăng Ore/phút nhưng làm tăng nguy cơ mất Ore, bấm sai hoặc kẹt lượt, giữ phương án đang dùng và báo đánh đổi.
 
-## 1 · Ổn định một tài khoản và đo đúng · ứng viên v0.5.2
+## 1 · Ổn định một tài khoản và đo đúng · đang thực hiện
 
 - Chạy quan sát trước trên LDPlayer 9, 1080p DPI 280. Đề xuất đợt 5–10 lượt Area 50 với cùng đội, cấu hình và chế độ để tìm lỗi kỹ thuật. Ghi riêng can thiệp tay, thời gian ADB, nhận diện, từ lúc SKIP sáng đến thao tác, lỗi chuyển màn, số dư và thời gian cuối lượt. Dùng ảnh phát lại để kiểm tra lại ở 720p.
 - Kiểm tra riêng Boss, Achievements, Barter, chọn Area, Defeat, OCR số dư và mua MAX. Làm rõ phương án khi tắt tự mua hoặc còn dư. Không tiêu Ore để thử nhánh chưa được phép.
@@ -12,9 +12,9 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 
 <a id="area-d09"></a>
 
-### Bản sau · Kiểm tra Area mở rộng khi được chốt
+### Area mở rộng · đã triển khai trong v0.5.2, chờ thử trên game
 
-Theo [D09](DECISIONS.md), kiểm tra riêng việc nhập số và việc game thực sự cho phép vào tầng. Không yêu cầu bật Auto Area.
+Xem [phạm vi đã thử](PROJECT_STATE.md#checks052). Theo [D09](DECISIONS.md), kiểm tra riêng việc nhập số và việc game thực sự cho phép vào tầng. Không yêu cầu bật Auto Area.
 
 - Kiểm tra nhập, tăng từ 200 lên 201, lưu và mở lại hồ sơ. Thử 1, 200, 201 và số có bốn chữ số bằng dữ liệu mô phỏng. Từ chối 0, số âm và giá trị không nguyên ở ô Area. Giữ quy ước 0 ở ô số lượt để chạy liên tục.
 - Phát lại danh sách đi qua mốc 200, kiểm tra số trên hàng được chọn, ở sảnh và tại Quest Preparation. Chỉ bấm Explore khi đọc đúng số đã yêu cầu. Ghi riêng phần chưa kiểm chứng trên game thật.

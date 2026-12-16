@@ -82,8 +82,8 @@ def validate(raw):
         raise ValueError("Giới hạn ảnh từ 1 đến 5000 MiB.")
     if out["performance"] not in INTERVALS:
         raise ValueError("Chế độ hiệu năng không hợp lệ.")
-    if not 1 <= out["area"] <= 200 or not 0 <= out["runs"] <= 9999:
-        raise ValueError("Area từ 1 đến 200, số lượt từ 0 đến 9999.")
+    if out["area"] < 1 or not 0 <= out["runs"] <= 9999:
+        raise ValueError("Area phải là số nguyên dương, số lượt từ 0 đến 9999.")
     for k in ("routes", "buffs"):
         if sorted(out[k]) != sorted(DEFAULT[k]):
             raise ValueError("Danh sách ưu tiên không hợp lệ.")
@@ -165,6 +165,26 @@ class Pilot:
         if self.cfg["extra"]:
             self.queue += [k for k in ITEMS if k not in self.queue]
         self.choice = None
+        self.reset_area_search()
+
+    def reset_area_search(self):
+        self.area_opens = self.area_verifies = self.area_backs = 0
+        self.area_best = None
+        self.area_stalls = 0
+
+    def area_exhausted(self, action):
+        # Count committed gestures, not frames. A changing list can still
+        # oscillate without getting closer to the requested Area.
+        if action.code == "scroll":
+            return (
+                self.area_stalls >= 3
+                and abs(action.value - self.cfg["area"]) >= self.area_best
+            )
+        return (
+            (action.code == "open" and self.area_opens >= 2)
+            or (action.code == "verify" and self.area_verifies >= 2)
+            or (action.code == "back" and self.area_backs >= 2)
+        )
 
     def decide(self, s):
         area = self.cfg["area"]
@@ -218,6 +238,11 @@ class Pilot:
             return self.choice
         if s.has("choose", "confirm"):
             rows = s.area_rows()
+            s.details.update(
+                area_screen="list",
+                area_read=rows[0][0] if rows else None,
+                area_target=area,
+            )
             if not rows:
                 return WAIT
             for num, y in rows:
@@ -246,11 +271,13 @@ class Pilot:
             if self.finishing:
                 return Action("complete", "Đã trở về Maze Dive")
             current = s.lobby_area()
+            s.details.update(area_screen="lobby", area_read=current, area_target=area)
             if current != area and (current is not None or not self.verified):
-                return Action("open", "Mở danh sách Area", (1118, 167))
-            return Action("prepare", "Dùng đội hình hiện tại", (1139, 593))
+                return Action("open", "Mở danh sách Area", (1118, 167), current)
+            return Action("prepare", "Dùng đội hình hiện tại", (1139, 593), current)
         if s.has("prep", "explore"):
             actual = s.prepared_area()
+            s.details.update(area_screen="prep", area_read=actual, area_target=area)
             if actual is None:
                 return WAIT
             if actual != area:
@@ -328,7 +355,23 @@ class Pilot:
         if a.code == "skip":
             self.skip_count += 1
             self.last_skip = time.monotonic()
+        if a.code in ("start", "complete"):
+            self.reset_area_search()
+        if a.code == "open":
+            self.area_opens += 1
+            self.verified = False
+            self.area_best = None
+            self.area_stalls = 0
+        if a.code == "scroll":
+            gap = abs(a.value - self.cfg["area"])
+            if self.area_best is None or gap < self.area_best:
+                self.area_best, self.area_stalls = gap, 0
+            else:
+                self.area_stalls += 1
+        if a.code == "back":
+            self.area_backs += 1
         if a.code == "verify":
+            self.area_verifies += 1
             self.verified = True
         if a.code in ("back", "start", "login"):
             self.verified = False

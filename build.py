@@ -124,6 +124,7 @@ def main():
         "test_pilot.py",
         "features.json",
         "digits.json",
+        "area_digits.json",
         "language.py",
         "dataset.py",
         "metrics.py",
@@ -157,7 +158,7 @@ def main():
         ],
         check=True,
     )
-    shutil.make_archive(str(OUT) + "-0.5.1-win64", "zip", OUT.parent, OUT.name)
+    shutil.make_archive(str(OUT) + "-0.5.2-win64", "zip", OUT.parent, OUT.name)
 
 
 if __name__ == "__main__":

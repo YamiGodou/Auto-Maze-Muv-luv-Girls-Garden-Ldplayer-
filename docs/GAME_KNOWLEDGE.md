@@ -23,6 +23,7 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | S1 | Cặp ảnh người dùng cung cấp sau DEFEAT, Area 200. |
 | S2 | Ảnh Tune-up dư 65 Ore và hộp thoại sau Done. Bộ ảnh các tab, ảnh gốc 1080p khi có 160 Ore và ảnh lỗi Type Gear. |
 | S3 | Ảnh trận có TURN và SKIP sáng. Người chơi xác nhận từng bấm SKIP thành công tại Boss. |
+| S4 | Hai bộ `Screenshots.zip` gốc 1920 × 1080. SHA-256 bắt đầu `9c96d1946a1e` cho cặp 070 và `eb4b8bf6afc1` cho sáu ảnh sảnh bổ sung. |
 | B1 | `last-error.zip`, sự kiện Barter. Đối chiếu mô tả thao tác đóng của người chơi. |
 | D1 | Bộ ảnh 1080p của ba lượt Area 50, đối chiếu phần cuối `session.log`. Các hàng dưới dùng giờ trong `unknown`, `events`, `relics1/2`, `boss1/2` và `tune_up`. Tên nhóm do app đặt không phải nhãn đúng mặc định. |
 | D2 | Cùng ba lượt D1. Đã ghép `routes1.zip`, `routes2.zip` (SHA-256 bắt đầu `bed5b2d75b55`) và các ảnh bản đồ trong `boss1/2`. Đối chiếu theo giờ lưu ảnh, lượt, Progress và thứ tự hành động. Giờ lưu có thể lệch sang giây kế so với log. HP ghi theo vị trí trái sang phải, không suy ra vai trò của nhân vật. |
@@ -37,6 +38,7 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | K04 | VERIFIED | S2 có Daily và Skill Report I, II với Today's Limit 0/14 và 0/5 trong ảnh. Có Type Gear và Artifacts với Physical, EN, Agile, Mining có ô LvMAX. Hệ số ×1 và MAX có thể hiển thị giá khác nhau. Số trong ảnh không phải hạn mức hay bảng giá chung. |
 | K05 | VERIFIED | S3 và D1 có trận Boss với SKIP sáng. Có tình huống bấm tay bỏ qua được theo xác nhận người chơi. Nút sáng hoặc kết quả đến nhanh không chứng minh mọi lệnh SKIP đều thành công. |
 | K06 | VERIFIED | D1 `unknown` 01:04:49 hiện Achievements Unlocked, Close và “After selecting Event Route 20 times, "Random" will be added as an option.” Phần thưởng ghi “New Route Unlocked - Random”. Chưa chứng minh Random đồng nghĩa với Unknown hay đã nhận diện được node đó. |
+| K17 | VERIFIED | S4 cho thấy Start Area 010, 060, 023, 048, 097, 170 theo thứ tự thời gian trong bộ bổ sung. Số 0 đệm đầu nhạt hơn chữ số có nghĩa. Bộ trước có 070 ở sảnh và Area 70 ở Quest Preparation. Chưa quan sát giao diện khi số tầng vượt 200. |
 
 <a id="routes"></a>
 

@@ -11,7 +11,7 @@ import numpy as np
 from app import Session
 from device import Device
 from strategy import DEFAULT, ITEMS, Action, Pilot, classify, validate
-from vision import FEATURES, Reader, Screen
+from vision import _AREA_ASPECT, _AREA_MASKS, FEATURES, Reader, Screen
 
 
 def reward_overlay():
@@ -160,12 +160,143 @@ class Policy(unittest.TestCase):
         frame[275:304, 470:810] = 255
         self.assertFalse(Screen(frame, reader).relic_popup())
 
+    def test_dim_reward_needs_exact_heading_and_card(self):
+        reader = Mock()
+        frame = reward_overlay()
+        frame[340:490, 490:800] = 0
+        reader.read.return_value = "RELIC OBTAINED"
+        self.assertFalse(Screen(frame, reader).relic_popup())
+        for centers in [(640,), (570, 710)]:
+            dim = frame.copy()
+            for x in centers:
+                dim[348:474, x - 63 : x + 63] = (40, 40, 38)
+                dim[348:474, x - 11 : x + 11] = 220
+            for im in (dim, cv2.resize(dim, (1920, 1080))):
+                reader.read.return_value = "RELIC OBTAINED"
+                s = Screen(im, reader)
+                self.assertEqual(Pilot(DEFAULT).decide(s).code, "relic_obtained")
+                self.assertLess(s.details["relic_light"], 0.16)
+                self.assertGreaterEqual(s.details["relic_edges"], 0.5)
+                for title in ("", "ITEM OBTAINED", "RELIC"):
+                    reader.read.return_value = title
+                    self.assertFalse(Screen(im, reader).relic_popup())
+
+    def test_area_glyph_combinations(self):
+        # Render normalized feature vectors as artificial test inputs.
+        reader = Mock()
+        for area in (1, 7, 10, 23, 48, 50, 51, 60, 70, 97, 110, 170, 200, 201, 1001):
+            frame = np.full((720, 1280, 3), 220, np.uint8)
+            x = 1160
+            for ch in reversed(str(area)):
+                n = int(ch)
+                h = 56
+                w = round(h * _AREA_ASPECT[n] / 100)
+                mask = cv2.resize(
+                    _AREA_MASKS[n].reshape(16, 12),
+                    (w, h),
+                    interpolation=cv2.INTER_NEAREST,
+                )
+                frame[230 : 230 + h, x - w : x] = np.where(mask, 55, 220)[:, :, None]
+                x -= w + 7
+            reader.number.return_value = area
+            for im in (frame, cv2.resize(frame, (1920, 1080))):
+                self.assertEqual(Screen(im, reader).lobby_area(), area)
+        frame[221:300, 918:1145] = 0
+        self.assertIsNone(Screen(frame, reader).lobby_area())
+
+    def test_area_list_above_200(self):
+        for first in (203, 1002):
+            frame = np.full((720, 1280, 3), 240, np.uint8)
+            for i in range(5):
+                cv2.putText(
+                    frame,
+                    str(first - i),
+                    (435, 212 + 75 * i),
+                    cv2.FONT_HERSHEY_DUPLEX,
+                    0.85,
+                    (30, 30, 30),
+                    2,
+                )
+            reader = Mock()
+            reader.read.side_effect = [str(first - i) for i in range(5)]
+            with patch("vision.digits", return_value=(None, 4)):
+                rows = Screen(frame, reader).area_rows()
+            self.assertEqual([v for v, y in rows], list(range(first, first - 5, -1)))
+
+    def test_area_search_only_counts_committed_actions(self):
+        p = Pilot(dict(DEFAULT, area=70))
+        for first in (200, 180, 167, 154, 141, 130, 115, 98, 83, 84, 83, 85):
+            a = Action("scroll", "", value=first)
+            self.assertFalse(p.area_exhausted(a))
+            p.commit(a)
+        self.assertTrue(p.area_exhausted(Action("scroll", "", value=83)))
+        self.assertFalse(p.area_exhausted(Action("scroll", "", value=75)))
+        for code in ("open", "verify", "back"):
+            a = Action(code, "")
+            for i in range(2):
+                self.assertFalse(p.area_exhausted(a))
+                p.commit(a)
+            self.assertTrue(p.area_exhausted(a))
+        p.commit(Action("start", ""))
+        self.assertFalse(p.area_exhausted(Action("open", "")))
+
+    def test_area_confirmation_loop_stops_without_exploring(self):
+        lobby = np.zeros((720, 1280, 3), np.uint8)
+        listing = lobby.copy()
+        listing[0, 0] = 255
+
+        def screen(im, reader):
+            s = Screen(im, reader)
+            if im[0, 0, 0]:
+                s.scores.update(choose=1, confirm=1)
+                s.area_rows = lambda: [(71, 245), (70, 320), (69, 395)]
+                s.selected_area = lambda y: True
+            else:
+                s.scores.update(dive=1, selectArea=1, prepare=1)
+                s.lobby_area = lambda: 10
+            return s
+
+        d = Mock()
+        d.connect.return_value = "emulator-5554"
+        d.package.return_value = "test.game"
+        d.snap.side_effect = [lobby, lobby, listing, listing] * 2 + [lobby, lobby]
+        with TemporaryDirectory() as tmp, patch("app.Screen", side_effect=screen):
+            session = Session(root=Path(tmp))
+            session.stop.wait = Mock(return_value=False)
+            with self.assertRaisesRegex(RuntimeError, "Area 70"):
+                session.loop(dict(DEFAULT, area=70, dry=False), d)
+            self.assertEqual(
+                [c.args[0] for c in d.input.call_args_list],
+                [(1118, 167), (757, 650)] * 2,
+            )
+            self.assertIn(
+                "đọc 10", (session.logs_dir / "session.log").read_text("utf-8")
+            )
+            self.assertFalse(list(Path(tmp).rglob("*.png")))
+
+    def test_preparation_ocr_rejects_partial_numbers(self):
+        reader = Mock()
+        s = Screen(np.zeros((720, 1280, 3), np.uint8), reader)
+        s.scores.update(prep=1, explore=1)
+        p = Pilot({"area": 201})
+        for text, cmd in (
+            ("Area 201", "start"),
+            ("Area 201B", "wait"),
+            ("Area 201 0", "wait"),
+            ("Area 20", "back"),
+            ("Area 0", "wait"),
+        ):
+            reader.read.return_value = text
+            self.assertEqual(p.decide(s).code, cmd)
+
     def test_limits(self):
-        for v in (1, 200):
+        for v in (1, 200, 201, 1001):
             self.assertEqual(validate({"area": v})["area"], v)
         for bad in (
             {"area": 0},
-            {"area": 201},
+            {"area": -1},
+            {"area": 1.5},
+            {"area": True},
             {"items": ["xyz"]},
             {"buffs": ["ore"]},
             {"runs": -1},

@@ -190,6 +190,21 @@ class Desktop(unittest.TestCase):
         self.assertFalse(w.current.consent.is_set())
         self.assertEqual(question.call_count, 3)
 
+    def test_area_entry_and_profile_above_200(self):
+        w = self.win
+        w.area.setValue(200)
+        w.area.stepUp()
+        self.assertEqual(w.read()["area"], 201)
+        w.area.setValue(1)
+        w.area.stepDown()
+        self.assertEqual(w.read()["area"], 1)
+        w.area.lineEdit().setText("1001")
+        w.language_btn.click()
+        w.save_btn.click()
+        w.close()
+        self.win = Window(self.root)
+        self.assertEqual(self.win.read()["area"], 1001)
+
     def test_portable(self):
         w = self.win
         w.area.setValue(198)

@@ -10,8 +10,9 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
     QPolygonF,
+    QValidator,
 )
-from PySide6.QtWidgets import QComboBox, QFrame, QSpinBox, QWidget
+from PySide6.QtWidgets import QAbstractSpinBox, QComboBox, QFrame, QSpinBox, QWidget
 
 
 def line(p, color, width=1.7):
@@ -230,7 +231,7 @@ class Choice(QComboBox):
         p.end()
 
 
-class Number(QSpinBox):
+class SpinButtons:
     def paintEvent(self, event):
         super().paintEvent(event)
         p = QPainter(self)
@@ -241,6 +242,46 @@ class Number(QSpinBox):
         trace(p, 0, -13, 0, -7)
         trace(p, -3, 10, 3, 10)
         p.end()
+
+
+class Number(SpinButtons, QSpinBox):
+    pass
+
+
+class AreaNumber(SpinButtons, QAbstractSpinBox):
+    """Let the game determine the last Area. Keep the profile value an int."""
+
+    def validate(self, text, pos):
+        if not text:
+            state = QValidator.State.Intermediate
+        elif text.isascii() and text.isdigit():
+            state = (
+                QValidator.State.Acceptable
+                if text.strip("0")
+                else QValidator.State.Intermediate
+            )
+        else:
+            state = QValidator.State.Invalid
+        return state, text, pos
+
+    def value(self):
+        try:
+            return int(self.lineEdit().text())
+        except ValueError:
+            return 0  # rejected by strategy.validate, never silently change target
+
+    def setValue(self, number):
+        self.lineEdit().setText(str(number))
+
+    def stepBy(self, steps):
+        self.setValue(max(1, self.value() + steps))
+        self.selectAll()
+
+    def stepEnabled(self):
+        flags = self.StepEnabledFlag.StepUpEnabled
+        if self.value() > 1:
+            flags |= self.StepEnabledFlag.StepDownEnabled
+        return flags
 
 
 class Switch(QWidget):
@@ -333,7 +374,7 @@ def theme(dark, night=False):
         font-weight:600; min-height:19px;
     }}
     QPushButton:hover,QToolButton:hover {{ background:{hover};border-color:{accent}; }}
-    QPushButton:focus, QToolButton:focus, QSpinBox:focus, QComboBox:focus, QLineEdit:focus, QListWidget:focus {{ border:1px solid {accent}; }}
+    QPushButton:focus, QToolButton:focus, QAbstractSpinBox:focus, QComboBox:focus, QLineEdit:focus, QListWidget:focus {{ border:1px solid {accent}; }}
     QPushButton#go {{ color:#fff; background:#047e70; border:1px solid #047e70; }}
     QPushButton#go:hover {{ background:#066657; }}
     QPushButton#danger {{color:{red};}}
@@ -347,11 +388,11 @@ def theme(dark, night=False):
     QPushButton#side {{padding:7px;}}
     QPushButton#side:disabled {{ color:#617689; }}
     QPushButton#compact {{padding:6px 10px;}}
-    QPushButton:disabled,QPushButton#danger:disabled,QPushButton#go:disabled,QSpinBox:disabled,QComboBox:disabled,QLineEdit:disabled {{color:{muted};background:{bg};border-color:{border};}}
-    QSpinBox, QLineEdit, QComboBox {{ background:{field}; border:1px solid {border}; border-radius:7px; padding:7px 10px; min-height:23px;selection-background-color:#068877;selection-color:white; }}
+    QPushButton:disabled,QPushButton#danger:disabled,QPushButton#go:disabled,QAbstractSpinBox:disabled,QComboBox:disabled,QLineEdit:disabled {{color:{muted};background:{bg};border-color:{border};}}
+    QAbstractSpinBox, QLineEdit, QComboBox {{ background:{field}; border:1px solid {border}; border-radius:7px; padding:7px 10px; min-height:23px;selection-background-color:#068877;selection-color:white; }}
     QComboBox::drop-down {{ border:none; width:24px; }}
-    QSpinBox::up-button, QSpinBox::down-button {{border:none; width:25px; background:{bg}; border-radius:4px;}}
-    QSpinBox::up-button:hover, QSpinBox::down-button:hover {{ background:{soft}; }}
+    QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{border:none; width:25px; background:{bg}; border-radius:4px;}}
+    QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {{ background:{soft}; }}
     QComboBox#profiles {{ color:#e5f1fa; background:#21374c; border:1px solid #32485e; padding:6px 9px; }}
     QComboBox QAbstractItemView,QMenu {{ background:{card};color:{text};selection-background-color:{soft};selection-color:{accent};border:1px solid {border};outline:0; }}
     QMenu::item {{padding:7px 18px;}}

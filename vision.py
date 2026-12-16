@@ -46,12 +46,53 @@ for name, (x, y, w, h, n, data) in json.loads(
 
 # Small per-digit nearest-neighbour classifier. Each sample is a 12 × 16
 # foreground mask plus its original width/height ratio. No external runtime.
-_SAMPLES = json.loads((ROOT / "digits.json").read_text("utf-8"))
-_LABELS = np.array([d for d, _, _ in _SAMPLES])
-_ASPECT = np.array([a for _, a, _ in _SAMPLES])
-_BITMAPS = np.unpackbits(
-    np.frombuffer(b"".join(bytes.fromhex(bits) for _, _, bits in _SAMPLES), np.uint8)
-).reshape(-1, 192)
+def digit_model(name):
+    samples = json.loads((ROOT / name).read_text("utf-8"))
+    labels = np.array([d for d, _, _ in samples])
+    aspect = np.array([a for _, a, _ in samples])
+    data = b"".join(bytes.fromhex(bits) for _, _, bits in samples)
+    masks = np.unpackbits(np.frombuffer(data, np.uint8)).reshape(-1, 192)
+    return labels, aspect, masks
+
+
+_LABELS, _ASPECT, _BITMAPS = digit_model("digits.json")
+_AREA_LABELS, _AREA_ASPECT, _AREA_MASKS = digit_model("area_digits.json")
+
+
+def area_glyphs(mask):
+    """Match each dark lobby glyph. Reject clipped, merged or ambiguous runs."""
+    components = cv.connectedComponentsWithStats(mask)[2][1:]
+    boxes = sorted((x, y, w, h) for x, y, w, h, n in components if n >= 80)
+    if not boxes:
+        return None
+    text = ""
+    strong = True
+    for x, y, w, h in boxes:
+        if (
+            x == 0
+            or y == 0
+            or x + w >= mask.shape[1]
+            or y + h >= mask.shape[0]
+            or h < 40
+            or not 0.30 <= w / h <= 1.20
+            or abs(y - boxes[0][1]) > 5
+            or abs(h - boxes[0][3]) > 6
+        ):
+            return None
+        glyph = cv.resize(
+            mask[y : y + h, x : x + w] * 255, (12, 16), interpolation=cv.INTER_AREA
+        )
+        distance = np.count_nonzero(_AREA_MASKS != (glyph.ravel() > 127), axis=1)
+        distance = distance + 0.45 * np.abs(_AREA_ASPECT - round(100 * w / h))
+        best, other = distance.argsort()[:2]
+        gap = distance[other] - distance[best]
+        if distance[best] > 25 or gap < 4:
+            return None
+        strong = strong and distance[best] <= 15 and gap >= 7
+        text += str(_AREA_LABELS[best])
+    if text.startswith("0"):
+        return None
+    return int(text), strong
 
 
 def digits(patch, threshold, height):
@@ -242,23 +283,21 @@ class Screen:
         return button.strip().lower() == "close"
 
     def lobby_area(self):
-        # The leading zeroes on this display are pale grey.
-        mask = (self.gray[209:307, 885:1171] < 110).astype(np.uint8)
-        count = sum(
-            1
-            for _, _, w, h, n in cv.connectedComponentsWithStats(mask)[2][1:]
-            if h >= 60 and n > 500 and w >= 15
-        )
-        if not 1 <= count <= 3:
+        # Ignore pale padding zeros. This font differs from the list and Ore.
+        patch = self.gray[209:307, 885:1171]
+        mask = (patch < 110).astype(np.uint8)
+        a = area_glyphs(mask)
+        b = area_glyphs((patch < 95).astype(np.uint8))
+        if not a or not b or a[0] != b[0]:
+            self.details["area_reader"] = "uncertain"
             return None
-        if count == 2 and self.score("area5") > 0.88:
-            for digit in (0, 1):
-                if self.score("area" + str(digit)) > 0.88:
-                    return 50 + digit
-        value = self.ocr.number(255 - mask * 255)
-        if value and value <= 200 and len(str(value)) == count:
-            return value
-        return None
+        if a[1] and b[1]:
+            self.details["area_reader"] = "digits"
+            return a[0]
+        # Whole-number OCR alone can turn 070 into 10. Only use it as a vote.
+        agree = self.ocr.number(255 - mask * 255) == a[0]
+        self.details["area_reader"] = "digits+OCR" if agree else "conflict"
+        return a[0] if agree else None
 
     def has(self, *names, threshold=0.78):
         return all(self.score(k) > threshold for k in names)
@@ -282,7 +321,7 @@ class Screen:
             if not 15 <= len(g) <= 25 or g[0] <= 169 or g[-1] >= 603:
                 continue
             y = int((g[0] + g[-1]) // 2)
-            patch = self.gray[g[0] - 5 : g[-1] + 6, 431:501]
+            patch = self.gray[g[0] - 5 : g[-1] + 6, 431:600]
             value, _ = digits(patch, 144, 20)
             if value is None:
                 text = self.ocr.read(patch, chars="0123456789", scale=2)
@@ -294,13 +333,13 @@ class Screen:
         def index(y):
             return round((y - rows[0][0]) / 74.7)
 
-        votes = Counter(v + index(y) for y, v in rows if v and v <= 200)
+        votes = Counter(v + index(y) for y, v in rows if v and v > 0)
         if not votes:
             return []
         first, count = votes.most_common(1)[0]
         if count < max(2, len(rows) // 2 + 1):
             return []
-        return [(first - index(y), y) for y, _ in rows if 1 <= first - index(y) <= 200]
+        return [(first - index(y), y) for y, _ in rows if first > index(y)]
 
     def selected_area(self, y):
         b, g, r = cv.split(self.im[y - 39 : y + 40, 342:370])
@@ -315,8 +354,8 @@ class Screen:
 
     def prepared_area(self):
         s = self.ocr.read(255 - self.im[145:179, 710:920])
-        m = re.search(r"area\s*(\d+)", s, re.IGNORECASE)
-        return int(m[1]) if m else None
+        m = re.fullmatch(r"area\s*([0-9]+)", s.strip(), re.IGNORECASE)
+        return (int(m[1]) or None) if m else None
 
     def route(self):
         # Only the column marked by the blue SELECT badge is actionable.
@@ -376,11 +415,26 @@ class Screen:
             out.append((title, desc))
         return out
 
+    def reward_card_edges(self):
+        """Check the sides of a centered card or of either card in a pair."""
+        best = 0.0
+        for x in (640, 570, 710):
+            # Compare narrow strips inside and outside the expected square.
+            tile = self.gray[335:485, x - 75 : x + 75]
+            edges = []
+            for view in (tile, tile.T):
+                for side in (view, view[::-1]):
+                    diff = cv.absdiff(side[:8, 27:123], side[22:30, 27:123])
+                    edges.append(float(np.mean(diff >= 25)))
+            best = max(best, sorted(edges)[1])  # at least three sides
+        return best
+
     def relic_popup(self):
         """Recognize the reward overlay even when resuming mid-Event."""
         # An X alone is shared with many dialogs. Find both white diagonals
         # inside the dark top-right corner, then require the banner and cards.
         corner = self.gray[18:68, 1212:1262]
+        self.details["relic_check"] = "corner"
         if cv.countNonZero(cv.inRange(corner, 205, 255)) < 175:
             return False
         y, x = np.indices((32, 32))
@@ -389,16 +443,18 @@ class Screen:
         confidence = cv.minMaxLoc(cv.matchTemplate(target, cross, cv.TM_CCOEFF_NORMED))[
             1
         ]
+        self.details.update(relic_check="cross", relic_cross=round(confidence, 3))
         if confidence < 0.72 or np.mean(corner < 100) < 0.60:
             return False
-        # A cyan strip behind two runs of white text, with light square
-        # reward icons below. Neither a confirmation nor a shop may qualify.
+        # A cyan strip behind two runs of white text.
         band = self.im[259:319, 471:810]
         blue = cv.inRange(band, (164, 87, 0), (255, 230, 135))
-        if cv.countNonZero(blue) < blue.size * 0.33:
+        ratio = cv.countNonZero(blue) / blue.size
+        self.details.update(relic_check="banner", relic_blue=round(ratio, 3))
+        if ratio < 0.33:
             return False
-        if np.mean(self.gray[355:465, 500:780] > 190) < 0.16:
-            return False
+        light = float(np.mean(self.gray[355:465, 500:780] > 190))
+        self.details.update(relic_check="title_size", relic_light=round(light, 4))
         title = cv.inRange(self.im[262:317, 450:830], (202, 207, 191), (255, 255, 255))
         rows, cols = np.where(title > 0)
         if not 2200 <= len(cols) <= 8600:
@@ -413,22 +469,40 @@ class Screen:
             255 - title, mode=7, chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ", scale=2
         )
         title_text = "".join(text.upper().split())
+        self.details["relic_check"] = "title"
         if title_text == "RELICOBTAINED":
+            if light < 0.16:
+                # Dim rewards require both exact text and a visible card.
+                edges = self.reward_card_edges()
+                self.details.update(
+                    relic_check="card_edges", relic_edges=round(edges, 3)
+                )
+                if edges < 0.50:
+                    return False
+            self.details["relic_check"] = "matched"
             return True
+        if light < 0.16:
+            return False
         if title_text and "RELIC" not in title_text and "OBTAINED" not in title_text:
             return False
         ink = (title[:, cols.min() : cols.max() + 1] > 0).sum(axis=0) > 2
         blanks = np.flatnonzero(~ink)
         gaps = np.split(blanks, np.flatnonzero(np.diff(blanks) > 1) + 1)
-        return (
+        matched = (
             ink.mean() > 0.73
             and any(
                 7 <= len(gap) <= 23 and 0.33 < gap.mean() / width < 0.41 for gap in gaps
             )
             and not any(len(gap) > 23 for gap in gaps)
         )
+        if matched:
+            self.details["relic_check"] = "spacing"
+        return matched
 
     def event(self):
+        if "relic_light" in self.details:
+            # The close control and banner are still visible over the event.
+            return None
         # A cyan heading over black text and a stack of pale option buttons.
         b, g, r = cv.split(self.im[80:245, 620:1230])
         bars = np.where(((b > 195) & (g > 104) & (r < 92)).sum(axis=1) > 460)[0]

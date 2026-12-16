@@ -255,6 +255,7 @@ class Session:
         delay = active_delay
         last_recovery = 0.0
         last_tune = previous_balance = None
+        last_area = None
 
         def fail(msg):
             if im is not None and s is not None:
@@ -266,6 +267,15 @@ class Session:
                 )
                 with suppress(OSError):
                     save_json(self.shots / "last-error.json", detail)
+                if "relic_check" in detail:
+                    self.log(
+                        "Relic · "
+                        + " · ".join(
+                            f"{k[6:]} {v}"
+                            for k, v in detail.items()
+                            if k.startswith("relic_")
+                        )
+                    )
                 self.log(
                     "Tune-up / SKIP · "
                     + " · ".join(
@@ -311,6 +321,25 @@ class Session:
                     fail("Độ phân giải đã thay đổi. Kiểm tra LDPlayer rồi chạy lại.")
                 a = pilot.decide(s)
                 now = time.monotonic()
+                stage = s.details.get("area_screen")
+                if stage:
+                    area_read = s.details["area_read"]
+                    source = s.details.get(
+                        "area_reader", "rows" if stage == "list" else "OCR"
+                    )
+                    observation = stage, area_read, source
+                    if observation != last_area:
+                        label = {
+                            "list": "Select Area (top)",
+                            "lobby": "Maze Dive",
+                            "prep": "Quest Preparation",
+                        }[stage]
+                        self.log(
+                            f"{label} · Area {cfg['area']} · đọc {area_read or '?'} · {source}"
+                        )
+                        last_area = observation
+                elif a.code in ("complete", "route", "battle"):
+                    last_area = None
                 boss = pilot.boss or (a.code in ("route", "pick") and a.value == "boss")
                 if dry:
                     if a.code in ("route", "pick"):
@@ -445,6 +474,10 @@ class Session:
                     candidate = (a, balance)
                     continue
                 candidate = None
+                if pilot.area_exhausted(a):
+                    fail(
+                        f"Không xác nhận được Area {cfg['area']}. Đã dừng tìm. Kiểm tra Area đã mở khóa."
+                    )
                 # Let stale transition frames clear before repeating a tap.
                 if (
                     a.point

@@ -59,7 +59,7 @@ EN = {
     "Giao diện tối": "Dark mode",
     "Giao diện đen": "Night mode",
     "Xuống khay": "Minimize to tray",
-    "v0.5.1     •     F10 dừng tất cả": "v0.5.1     •     F10 stops all",
+    "v0.5.2     •     F10 dừng tất cả": "v0.5.2     •     F10 stops all",
     "Lưu thiết lập": "Save settings",
     "Chỉ quan sát": "Observe only",
     "Chỉ đọc màn hình và ghi thao tác dự kiến. Không gửi lệnh chạm.": "Read the screen and log proposed actions without tapping.",
@@ -75,7 +75,7 @@ EN = {
     "Thiết lập lượt chạy": "Run settings",
     "Area bắt đầu": "Start Area",
     "Số lượt": "Runs",
-    "Area 1–200. Đặt 0 lượt để chạy liên tục.": "Area 1–200. Set runs to 0 to repeat continuously.",
+    "Chọn Area đã mở khóa. Đặt 0 lượt để chạy liên tục.": "Choose an unlocked Area. Set runs to 0 to repeat continuously.",
     "Chỉnh chiến thuật  →": "Edit strategy  →",
     "Hoạt động": "Activity",
     "Nhật ký  →": "Logs  →",
@@ -139,7 +139,7 @@ EN = {
     "Balanced · Cân bằng": "Balanced",
     "Performance · Nhanh": "Performance",
     "Chế độ hiệu năng không hợp lệ.": "Invalid performance mode.",
-    "Area từ 1 đến 200, số lượt từ 0 đến 9999.": "Choose an Area from 1 to 200 and a run count from 0 to 9999.",
+    "Area phải là số nguyên dương, số lượt từ 0 đến 9999.": "Use a positive whole number for Area and a run count from 0 to 9999.",
     "Danh sách ưu tiên không hợp lệ.": "Invalid priority list.",
     "Kiểm tra danh sách Tune-up.": "Check your Tune-up list.",
     "Chọn vật phẩm hoặc tắt tự mua.": "Choose items or disable automatic purchasing.",
@@ -205,6 +205,11 @@ EN = {
 
 # Match whole messages so names, file paths and numeric values remain intact.
 PATTERNS = [
+    (r"(.+) · Area (\d+) · đọc (\d+|\?) · (.+)", r"\1 · target Area \2 · read \3 · \4"),
+    (
+        r"Không xác nhận được Area (\d+)\. Đã dừng tìm\. Kiểm tra Area đã mở khóa\.",
+        r"Cannot confirm Area \1. Search stopped. Check that the Area is unlocked.",
+    ),
     (
         r"Tìm thấy (\d+) thiết bị. Chọn đúng máy trước khi chạy\.",
         r"Found \1 device(s). Select the correct one before starting.",
