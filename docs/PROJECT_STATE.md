@@ -67,7 +67,7 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 
 ### Area 70 · v0.5.1 đọc 070 thành 10 ở sảnh và mở lại danh sách
 
-**Đã tái hiện, chưa sửa.** Người chơi báo chọn được Area 60 nhưng bị lặp khi chọn 70. Chưa có ảnh đối chứng của Area 60.
+**Đã tái hiện, chưa sửa.** Người chơi báo chọn được Area 60 nhưng bị lặp khi chọn 70. [Log bổ sung của phiên Event](#relic-area60) ghi nhận hai lần bắt đầu Area 60 lúc 21:37:53 và 21:41:23. Lúc 21:40:39 app xác nhận Area 70 rồi mở lại danh sách lúc 21:40:41. Chưa có ảnh đối chứng của sảnh 060.
 
 | Bằng chứng | Kết quả |
 |---|---|
@@ -80,6 +80,26 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 **Cách thử tạm cho một lượt.** Bấm Stop trong MazePilot, đặt Start Area 70 và Runs 1. Tại sảnh 070, tự bấm Prepare trong game. Kiểm tra Quest Preparation hiện Area 70, tắt chế độ Chỉ quan sát rồi bấm Start trong MazePilot. Để app bấm Explore. Lỗi có thể lặp khi quay về sảnh để chạy lượt tiếp theo.
 
 **Chờ Chốt bản sau.** Phân biệt chữ số 7 và 1 trên ảnh thật của 070, 010 và kiểm tra lại 060. Ghi mục tiêu cùng số đọc được ở từng màn, giới hạn số lần mở lại cùng mục tiêu và dừng có thông báo khi còn mâu thuẫn. Giữ kiểm tra đúng Area ở Quest Preparation trước Explore, kể cả khi sảnh đọc sai hoặc thiếu số. Theo dõi riêng việc [bỏ giới hạn 200](ROADMAP.md#area-d09).
+
+<a id="relic-area60"></a>
+
+### Area 60 · Dừng sau Event với thông báo RELIC OBTAINED theo mô tả người chơi
+
+**Đã xác nhận thời điểm dừng, chưa xác định nguyên nhân trên ảnh thật.** Đối chiếu với v0.5.1. Người chơi thấy một biểu tượng và không bật lưu ảnh trong phiên này. Ảnh minh họa hai biểu tượng là mẫu [Barter E04](GAME_KNOWLEDGE.md) từ lần trước. Chưa biết tên Event, Relic hay bố cục chính xác lần này.
+
+| Bằng chứng | Kết quả |
+|---|---|
+| `session.log` SHA-256 bắt đầu `60a4d7eda558`, dòng 1594–1664, 1920 × 1080 | App bắt đầu Area 60 lúc 21:41:23, vào Event lúc 21:42:51 và ghi thao tác lựa chọn đầu hoặc tiếp tục lúc 21:42:53. Lúc 21:43:03 app báo chưa nhận diện được màn hình sau 8 giây. Không có lệnh đóng RELIC OBTAINED trong phiên này. |
+| `error.log` SHA-256 bắt đầu `d18cdafbc61c` và hai dòng cuối nhật ký phiên | Lúc 21:44:33, `Session.loop` dừng tự động sau 100 giây không tiến triển. Dòng Tune-up / SKIP do `fail` ghi chung khi dừng. Các điểm 0,0 không xác định màn hình hiện tại. `Screen.diagnostic` chưa ghi kết quả từng bước nhận diện thông báo Relic. |
+
+**Giả thuyết đã thử ngoại tuyến.** Trong `vision.py`, `Screen.relic_popup` kiểm tra dấu × trên nền tối, dải xanh, độ sáng vùng thưởng và tiêu đề. App không đếm biểu tượng. Sau chuẩn hóa về 1280 × 720, ít nhất 16% số điểm ảnh vùng thưởng 280 × 110 phải có mức xám trên 190. Nếu thiếu, hàm trả về trước khi đọc tiêu đề.
+
+- Trên Linux, ADB và thời gian mô phỏng ở 720p và 1080p, mẫu một ô thưởng ở giữa với 16,43% điểm sáng cho lệnh đóng. Giữ nguyên tiêu đề và dấu ×, giảm còn 15,71% thì app chờ và tái hiện nội dung 5 dòng cuối log cùng lỗi hết thời gian. Đây là mẫu hình học từ `test_pilot.reward_overlay`, không đo được độ sáng thực tế của phiên này. Cũng chưa loại trừ lỗi ở dấu ×, dải xanh hoặc tiêu đề.
+- Ảnh gốc Barter hai biểu tượng cho lệnh đóng ở cả hai kích thước. Mô phỏng bắt đầu lại trên ảnh Event cũ có Next sáng cho lệnh Next. Chưa kiểm thử trên LDPlayer thật với thông báo một biểu tượng.
+
+**Cách thử tạm.** Khi app đã dừng, chỉ đóng × nếu thấy đúng RELIC OBTAINED. Nếu Next sáng, bấm Next rồi chờ bản đồ trước khi chạy tiếp. Kiểm tra lại số lượt vì Start tạo phiên mới.
+
+**Chờ Chốt bản sau.** Đề xuất ghi cục bộ lý do kiểm tra thất bại và điểm từng vùng khi dừng, giữ nguyên quyền riêng tư D06. Thử nhận diện theo tiêu đề và dấu × với một hoặc nhiều biểu tượng sáng, tối. Kiểm tra cả hộp thoại khác có × và Next bị che. Chỉ bấm Next sau khi lớp thưởng biến mất và nút sáng. Cần ảnh thật của biến thể một biểu tượng để xác minh trước khi kết luận.
 
 ## Kiểm tra khi mở phiên Codex mới
 
