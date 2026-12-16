@@ -25,6 +25,7 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | S3 | Ảnh trận có TURN và SKIP sáng. Người chơi xác nhận từng bấm SKIP thành công tại Boss. |
 | B1 | `last-error.zip`, sự kiện Barter. Đối chiếu mô tả thao tác đóng của người chơi. |
 | D1 | Bộ ảnh 1080p của ba lượt Area 50, đối chiếu phần cuối `session.log`. Các hàng dưới dùng giờ trong `unknown`, `events`, `relics1/2`, `boss1/2` và `tune_up`. Tên nhóm do app đặt không phải nhãn đúng mặc định. |
+| D2 | Cùng ba lượt D1. Đã ghép `routes1.zip`, `routes2.zip` (SHA-256 bắt đầu `bed5b2d75b55`) và các ảnh bản đồ trong `boss1/2`. Đối chiếu theo giờ lưu ảnh, lượt, Progress và thứ tự hành động. Giờ lưu có thể lệch sang giây kế so với log. HP ghi theo vị trí trái sang phải, không suy ra vai trò của nhân vật. |
 
 ## Kết quả, Ore và giao diện
 
@@ -37,15 +38,40 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | K05 | VERIFIED | S3 và D1 có trận Boss với SKIP sáng. Có tình huống bấm tay bỏ qua được theo xác nhận người chơi. Nút sáng hoặc kết quả đến nhanh không chứng minh mọi lệnh SKIP đều thành công. |
 | K06 | VERIFIED | D1 `unknown` 01:04:49 hiện Achievements Unlocked, Close và “After selecting Event Route 20 times, "Random" will be added as an option.” Phần thưởng ghi “New Route Unlocked - Random”. Chưa chứng minh Random đồng nghĩa với Unknown hay đã nhận diện được node đó. |
 
+<a id="routes"></a>
+
+## Bản đồ SELECT ROUTE
+
+| Mã | Nhãn | Bằng chứng và phạm vi |
+|---|---|---|
+| K14 | VERIFIED | Trên D2, bản đồ hiển thị Progress dạng n/15, số dư Ore, năm tỷ lệ HP, cột SELECT và chi tiết ô đang chọn. Ở 01:06:24 ô Battle được tô sáng, phần REWARD hiện 55. Lúc 01:06:26 đã chọn Event, phần này trống. Cả hai ảnh vẫn ở 5/15 và 316 Ore. Không quy số thưởng trên ô đang xem cho ô sắp chọn. |
+| K15 | VERIFIED | Lượt 3 ở 7/15, 1021 Ore. 01:10:59 đang chọn Battle, cột mờ kế tiếp hiện Battle / Battle / Rest. 01:11:01 đổi sang Risky Battle, cột đó hiện Risky Battle / Event / Risky Battle. Khi chuyển sang 8/15 ở 01:11:16, ba ô đó nằm trong cột SELECT. Chưa xác minh mọi lần xem trước đều khớp bước tiếp theo. |
+| K16 | VERIFIED | Trong cả ba lượt Area 50, mỗi khi Progress hiện 4/15, 9/15 hoặc 14/15, cột SELECT chỉ có Boss Battle. Ô REWARD tương ứng hiện 102, 92 và 102 Ore. Đây là số hiển thị, chưa tính các thay đổi số dư sau trận. Chưa suy rộng sang Area khác. |
+| H04 | HYPOTHESIS | Có thể đánh giá thêm một bước bằng cột mờ gắn với ô đang xem. Cần thử trường hợp đổi qua lại, ảnh đang chuyển và tính thêm thời gian thao tác. Không coi các ô mờ là nút có thể bấm ngay. |
+
 ## Event
 
 | Mã | Nhãn | Tín hiệu và bằng chứng |
 |---|---|---|
-| E01 Wings | VERIFIED | D1 01:00:46 có Risk it và Leave, 01:00:49 hiện +200 Ore và Burn cho trận sau. 01:09:37–01:09:40 hiện +400 Ore và Poison. Hai màn kết quả không cho biết xác suất, công thức hoặc lượng HP thực mất. |
-| E02 Acid | VERIFIED | D1 01:01:47, 01:07:47 và 01:11:19 có Take Ore và Escape. Chưa có cặp ảnh chứng minh chi phí HP hay tỷ lệ thưởng. |
-| E03 Big Fish | VERIFIED | D1 01:06:29 có Drink và Leave. 01:06:32 có Next. Log xen giữa ghi đóng RELIC OBTAINED. Chưa xác nhận tên và tác dụng Relic nhận được. |
+| E01 Wings | VERIFIED | D1 01:00:46 có Risk it và Leave, 01:00:49 hiện +200 Ore và Burn cho trận sau. 01:09:37–01:09:40 hiện +400 Ore và Poison. D2 xác nhận 44 → 444 Ore ở lần sau. Ở lần khác lúc 01:10:01, D2 ghi 499 → 799 giữa hai mốc Progress, thiếu màn kết quả để xác định debuff. |
+| E02 Acid | VERIFIED | D1 01:01:47, 01:07:47 và 01:11:19 có Take Ore và Escape. D2 bổ sung số dư và HP hai phía của cả ba lần, xem bảng bên dưới. Log ghi thao tác “lựa chọn đầu / tiếp tục”, không ghi tên nút. |
+| E03 Big Fish | VERIFIED | D1 01:06:29 có Drink và Leave. 01:06:32 có Next. Log xen giữa ghi đóng RELIC OBTAINED. D2 ở 5/15 và 6/15 hiện cùng 316 Ore và cùng năm giá trị HP. Chưa xác nhận tên và tác dụng Relic nhận được. |
 | E04 Barter | VERIFIED | B1 có lớp RELIC OBTAINED với hai biểu tượng, dấu × góc phải và Next bị che phía dưới. Người chơi đóng × rồi bấm Next. Chưa xác minh chạm nơi khác, giá thực trừ hay phần thưởng cố định. |
 | E05 Liên hệ tên | HYPOTHESIS | Wings có thể liên quan GIANT_POISON_WING, Acid có thể liên quan ACID_SWAMP. Phải khớp nội dung lựa chọn, điều kiện và kết quả trước khi gán ID. |
+
+<a id="acid"></a>
+
+### E02 · Mức thay đổi quan sát được qua Acid
+
+**VERIFIED** cho các số hiển thị trước và sau từng Event. Các cặp ảnh cách một bước Progress, không có trận xen giữa theo log. HP là phần trăm hiển thị của năm vị trí. Mức giảm được tính bằng điểm phần trăm.
+
+| Lượt, giờ ảnh | Progress | Ore trước → sau | HP trước → sau |
+|---|---|---|---|
+| 1 · 01:01:44 → 01:01:52 | 5 → 6 | 455 → 682 (+227) | 80 / 66 / 51 / 79 / 79 → 60 / 46 / 31 / 59 / 59 |
+| 2 · 01:07:43 → 01:07:51 | 10 → 11 | 692 → 830 (+138) | 12 / 81 / 49 / 66 / 100 → 1 / 51 / 19 / 36 / 70 |
+| 3 · 01:11:16 → 01:11:24 | 8 → 9 | 1085 → 1627 (+542) | 72 / 69 / 72 / 72 / 73 → 62 / 59 / 62 / 62 / 63 |
+
+**HYPOTHESIS** · Mức tăng xấp xỉ 50%, 20% và 50% có thể phụ thuộc kết quả ngẫu nhiên hoặc điều kiện khác. Mức giảm HP khác nhau giữa các lần. Một vị trí còn 1% chưa chứng minh game luôn chặn HP ở 1% hoặc không thể mất nhân vật. Chưa có ảnh màn kết quả Acid và mẫu Escape để tách từng hiệu ứng.
 
 Các ID còn lại trong [bảng Event đề xuất](MAZE_FARM_STRATEGY.md#events) là tên ngữ nghĩa. Các giả định bên dưới đến từ tập guide do người dùng tổng hợp. Chưa có đủ ảnh để gán nút hoặc alias tiếng Anh.
 

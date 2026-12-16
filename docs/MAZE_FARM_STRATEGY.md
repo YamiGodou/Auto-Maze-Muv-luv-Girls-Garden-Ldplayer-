@@ -12,7 +12,7 @@ Tối đa hóa lượng Tatsumiya Ore thực nhận và có thể sử dụng m�
 
 ## 2. Cơ chế cần đối chiếu trên client
 
-Đọc [GAME_KNOWLEDGE.md](GAME_KNOWLEDGE.md) cùng đặc tả này. Dùng K01–K06 để xác định màn hình và giới hạn quan sát, K07–K13 cho mô tả thẻ, E01–E05 cho Event, R01–R06 và H01–H03 cho giả định còn mở. Ưu tiên dữ liệu đã xác minh đúng phiên bản hơn guide JP/Global. Dùng số thực tế tại Tune-up. Không gán tỷ lệ khi thiếu ảnh quyết toán. Chỉ dùng SKIP khi khả dụng, kể cả trận Event.
+Đọc [GAME_KNOWLEDGE.md](GAME_KNOWLEDGE.md) cùng đặc tả này. Dùng K01–K06 để xác định màn hình và giới hạn quan sát, K07–K13 cho mô tả thẻ, [K14–K16 cho bản đồ](GAME_KNOWLEDGE.md#routes), E01–E05 cho Event, R01–R06 và H01–H04 cho giả định còn mở. Ưu tiên dữ liệu đã xác minh đúng phiên bản hơn guide JP/Global. Dùng số thực tế tại Tune-up. Không gán tỷ lệ khi thiếu ảnh quyết toán. Chỉ dùng SKIP khi khả dụng, kể cả trận Event.
 
 Phân biệt `UNKNOWN` là một loại node trong game, `UNKNOWN_SCREEN` là app chưa nhận ra màn hình. Random cần bằng chứng riêng. Không suy ra loại node từ tên thư mục ảnh.
 
@@ -68,6 +68,8 @@ Kiểm tra màn hình → hành động bắt buộc → khả năng sống sót
 
 Điểm bên dưới biểu diễn ưu tiên tương đối. Chỉ điều chỉnh khi dữ liệu đủ tin cậy.
 
+**Đề xuất thử ngoại tuyến theo K14–K15**. Ghép REWARD và các ô xem trước với đúng ô đang có nhãn SELECT. Khi đổi ô, chờ phần chi tiết ổn định và đọc lại. Đo lợi ích của việc nhìn trước một bước so với chi phí đổi ô. Không gán cho một Event số thưởng đang hiển thị của Battle trước đó.
+
 | Route | Base score | Điều kiện điều chỉnh |
 |---|---:|---|
 | Event nhận diện được, có lợi lớn | 90 | Tăng nếu có Mine. Giảm nếu có rủi ro boss/HP |
@@ -118,7 +120,7 @@ Bảng đề xuất tách khỏi thao tác UI. Mỗi bản ghi cần `event_id`,
 |---|---|
 | BLUE_OBJECT / RED_OBJECT (trứng xanh/cầu đỏ) | Nhặt khi đủ sức đánh boss Event. Nếu chưa biết độ khó hoặc HP nguy cấp, cân nhắc bỏ qua. |
 | PERFECT_SPHERE | Chạm để lấy Collect nếu đúng nội dung. |
-| ACID_SWAMP | Nhặt Ore nếu chịu được trường hợp mất 30% HP. Kiểm tra giả định lợi ích tỷ lệ với số Ore hiện có. Nếu HP thấp hoặc chưa rõ HP, chọn theo phương án ít nguy cơ hơn. |
+| ACID_SWAMP | Kiểm tra [E02 Acid](GAME_KNOWLEDGE.md#acid) trước khi gán tên. Giữ kịch bản giảm 30 điểm phần trăm HP để thử sức chịu đựng của từng thành viên. Chưa coi đó là chi phí cố định hoặc mức tối đa. So sánh lợi ích theo số dư, ưu tiên phương án ít nguy cơ khi HP thấp hoặc chưa rõ. |
 | STONE_WALL_MOUTH | Nếu tùy chọn hiến 1000 Ore để nhận thưởng 7777 tồn tại, đủ Ore và chịu được chi phí HP, ưu tiên. Không nhầm với hiến relic hoặc nhảy vào. |
 | SHINING_LIGHT | Theo ánh sáng nếu đủ sức chiến đấu. |
 | GOLDEN_STATUE | Có thể đổi mất relic đang có lấy nhiều relic. Tránh nếu đang sở hữu relic cốt lõi khó thay. Không nhầm bản tượng chuyển động ở Area cao. |
