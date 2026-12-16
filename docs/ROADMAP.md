@@ -10,6 +10,16 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 
 **Điều kiện chuyển bước**. Truy được từng lượt từ bắt đầu đến kết cục hoặc lý do thiếu dữ liệu. Không có giao dịch lặp hay hành động ngoài phạm vi trong bộ kiểm tra. Báo tỷ lệ thiếu và các ca chưa giải quyết. Đợt thí điểm không đủ để tự đổi Area.
 
+<a id="area-d09"></a>
+
+### Bản sau · Kiểm tra Area mở rộng khi được chốt
+
+Theo [D09](DECISIONS.md), kiểm tra riêng việc nhập số và việc game thực sự cho phép vào tầng. Không yêu cầu bật Auto Area.
+
+- Kiểm tra nhập, tăng từ 200 lên 201, lưu và mở lại hồ sơ. Thử 1, 200, 201 và số có bốn chữ số bằng dữ liệu mô phỏng. Từ chối 0, số âm và giá trị không nguyên ở ô Area. Giữ quy ước 0 ở ô số lượt để chạy liên tục.
+- Phát lại danh sách đi qua mốc 200, kiểm tra số trên hàng được chọn, ở sảnh và tại Quest Preparation. Chỉ bấm Explore khi đọc đúng số đã yêu cầu. Ghi riêng phần chưa kiểm chứng trên game thật.
+- Nếu tầng chưa mở, không tồn tại hoặc chưa đọc chắc chắn, giới hạn số lần tìm và báo rõ cho người chơi. Không tự hạ xuống 200, đổi sang tầng gần nhất hoặc cuộn vô hạn.
+
 ## 2 · Nhận diện có kiểm chứng · ứng viên v0.6
 
 - Ưu tiên cải thiện vùng đọc, chữ số, thời gian chờ và xác nhận trạng thái. Lập bộ đối chứng bằng mẫu được chia sẻ tự nguyện, gồm nút sáng, mờ, bị che, popup và màn chuyển tiếp. Tách theo phiên hoặc lượt để các ảnh gần trùng không lọt giữa tập hiệu chỉnh và tập đánh giá.

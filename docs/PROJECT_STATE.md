@@ -37,7 +37,7 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 
 | Luồng | Mã v0.5.1 | Khoảng cách với đặc tả |
 |---|---|---|
-| Area và đội | `DEFAULT` chọn Area 50, 1 lượt. Người chơi chọn 1–200, 0 lượt để lặp. Dùng đội sẵn có. Kiểm tra Area trước Explore. | Chưa biết danh sách đã clear, độ khỏe đội hay hiệu quả từng Area. Eco, Balanced và Performance chỉ đổi nhịp xử lý. Chưa có Auto Area hoặc bốn mode chiến thuật. |
+| Area và đội | `DEFAULT` chọn Area 50, 1 lượt. v0.5.1 cho chọn Area 1–200, 0 lượt để lặp. Dùng đội sẵn có. Kiểm tra Area trước Explore. | [D09](DECISIONS.md) đang chờ triển khai. Chưa biết danh sách đã clear, độ khỏe đội hay hiệu quả từng Area. Eco, Balanced và Performance chỉ đổi nhịp xử lý. Chưa có Auto Area hoặc bốn mode chiến thuật. |
 | Route | `Screen.route` chỉ xét cột SELECT. `Pilot.decide` ưu tiên **Boss → Unknown → Event → Risky Battle → Battle → Shop → Rest → Help**. Người dùng đổi thứ tự năm mục giữa. Cùng loại thì ưu tiên hàng gần vị trí đang chọn. Unknown dựa OCR chứa `unk` hoặc `???` khi khớp mẫu yếu. | Boss được ưu tiên cả khi còn lựa chọn khác. Chưa phân biệt Boss bắt buộc, chưa chấm điểm theo HP, tiến độ, Ore hay Relic. Chưa có nhánh riêng cho Random hoặc Craft. |
 | Event | `Screen.event` lấy phương án đầu theo hình dạng hoặc Next đang sáng. Có xử lý lớp RELIC OBTAINED, sau đó đọc lại màn. | Chưa đánh giá nội dung hay hậu quả. Event như Barter có thể làm phát sinh trao đổi dù bỏ Shop giữa lượt. |
 | Relic | `classify` xét OCR của ba thẻ, ưu tiên **Tatsumiya Ore → Speed → ATK** theo cấu hình, lấy thẻ đầu khớp nhóm cao nhất. Không khớp thì ngẫu nhiên và giữ lựa chọn khi chờ. Override bị loại khỏi ưu tiên ATK, vẫn có thể được chọn ngẫu nhiên. | Từ khóa Ore có thể xuất hiện trong điều kiện bất lợi. Chưa định giá theo dấu tăng/giảm, tier, số lượng, cộng dồn, số trận còn lại hoặc khả năng sống sót. |
@@ -63,6 +63,7 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 2. **Cần thử trên v0.5.1 thật** với LDPlayer 9, 1920 × 1080 DPI 280. Theo dõi SKIP Boss, Achievements Unlocked → Close → sảnh, Barter → × → Next, số dư trước/sau mua, chọn lại Area, màn thua và các tình huống hiếm. Giữ kiểm tra hồi quy 1280 × 720 DPI 240.
 3. **Thiếu nhãn và cách đo** cho Event, Route hiếm, Relic, tỷ lệ quyết toán và cơ chế Core. Đã có số dư, tiến độ và năm tỷ lệ HP trên bản đồ để đối chiếu thủ công. Ưu tiên ảnh kết quả [Acid](GAME_KNOWLEDGE.md#acid), các nhánh chưa gặp và dữ liệu từ lượt độc lập. Chưa triển khai đọc HP hoặc chấm điểm động.
 4. **Bước kế đề xuất** là kiểm tra độ ổn định và độ phủ số liệu theo [lộ trình](ROADMAP.md). Chưa bật thu thập thêm hay đổi thuật toán.
+5. **Area mở rộng · chỉ ghi nhận, chờ chốt bản sau.** Mốc 200 đang được áp dụng ở ô nhập trong `desktop.py`, kiểm tra hồ sơ `strategy.validate`, bộ đọc `Screen.lobby_area` và `Screen.area_rows` trong `vision.py`. `test_pilot.py` hiện coi 201 là lỗi. Bộ đọc ở sảnh còn kiểm tra tối đa ba chữ số. Khi triển khai cần xem lại vùng đọc, thông báo Anh/Việt trong `desktop.py`, `language.py` và hướng dẫn trong README. Xem [ca nghiệm thu D09](ROADMAP.md#area-d09).
 
 ## Kiểm tra khi mở phiên Codex mới
 
