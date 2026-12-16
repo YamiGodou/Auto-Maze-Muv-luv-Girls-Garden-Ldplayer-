@@ -10,6 +10,14 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 
 **Điều kiện chuyển bước**. Truy được từng lượt từ bắt đầu đến kết cục hoặc lý do thiếu dữ liệu. Không có giao dịch lặp hay hành động ngoài phạm vi trong bộ kiểm tra. Báo tỷ lệ thiếu và các ca chưa giải quyết. Đợt thí điểm không đủ để tự đổi Area.
 
+<a id="popup-transition"></a>
+
+### Chuyển màn và thông báo Relic · đề xuất chờ chốt
+
+1. **Giữ nguyên đội**. Phát lại [ca Prepare](PROJECT_STATE.md#prepare-auto) cả khi sảnh kéo dài, ADB chậm, tạm dừng rồi tiếp tục hoặc mất kết nối lúc gửi. Sau khi gửi Prepare một lần, khóa gửi lại cho đến khi xác định được kết quả. Nếu không rõ trạng thái, chờ có giới hạn rồi dừng. Chỉ Explore khi Quest Preparation ổn định và khớp Area. Thử cả quay lại do sai Area, mở phiên ngay tại Quest Preparation và chạy lượt kế tiếp. Không để khóa cũ chặn lượt mới.
+2. **Đóng đúng thông báo**. Thử [B1 và B2](PROJECT_STATE.md#relic-layouts) ở cả hai độ phân giải. Kiểm tra ngữ cảnh, tiêu đề, ô thưởng và nền mờ qua hai khung. Khi chắc chắn đây là thông báo nhận Relic, thử đóng một lần ở vùng ngoài đã kiểm tra. Đọc lại màn hình, chỉ tiếp tục nếu thông báo đã biến mất và Next sáng. Nếu còn lớp phủ hoặc nhận diện mâu thuẫn, không bấm xuyên hay thử liên tục.
+3. **Kiểm tra nhầm lẫn**. Dùng cả thông báo chưa biết, dấu × đơn lẻ, Next mờ, màn chọn Relic, hộp thoại mua và xác nhận bỏ Ore. Không suy ra quyền đóng từ một dấu × hay một từ khóa. Chế độ quan sát phải gửi 0 thao tác.
+
 <a id="area-d09"></a>
 
 ### Area mở rộng · đã triển khai trong v0.5.2, chờ thử trên game
@@ -22,6 +30,8 @@ Xem [phạm vi đã thử](PROJECT_STATE.md#checks052). Theo [D09](DECISIONS.md)
 
 ## 2 · Nhận diện có kiểm chứng · ứng viên v0.6
 
+- **Hybrid AI cho popup**. Giữ kiểm tra hình ảnh nhẹ ở luồng chính. So sánh OCR nhiều vị trí với một bộ phân loại ảnh nhỏ chạy CPU cục bộ khi dấu hiệu lớp phủ có mặt nhưng bố cục quen thuộc không khớp. Cho phép trả về “chưa biết”. Bộ phân loại chỉ đề xuất loại màn, luồng thao tác vẫn phải xác nhận trước và sau khi bấm. Chỉ cân nhắc thêm mô hình nếu có lợi trên lượt mới. Lỗi gửi lại Prepare cần kiểm soát riêng dù nhận diện đúng.
+- Đo riêng số popup bị bỏ sót, đóng nhầm, đã gửi đóng nhưng lớp phủ còn hiện và thời gian tới Next hợp lệ. Chia theo bố cục và phiên, kiểm tra thêm khi đổi phiên bản game. Không dùng lại ba ảnh đã chọn vùng OCR để ước lượng kết quả trên lượt mới.
 - Ưu tiên cải thiện vùng đọc, chữ số, thời gian chờ và xác nhận trạng thái. Lập bộ đối chứng bằng mẫu được chia sẻ tự nguyện, gồm nút sáng, mờ, bị che, popup và màn chuyển tiếp. Tách theo phiên hoặc lượt để các ảnh gần trùng không lọt giữa tập hiệu chỉnh và tập đánh giá.
 - Chỉ thử mô hình nhẹ chạy tại máy cho tình huống bộ nhận diện hiện có còn mơ hồ. So sánh bỏ sót, bấm nhầm, độ trễ trung vị và phân vị 95, CPU và RAM trên cùng máy. Tách tài nguyên MazePilot khỏi LDPlayer. Không cần dịch vụ trả phí.
 - Các mốc từng được cân nhắc để đo là RAM dưới 250 MB, CPU trung bình dưới 5% trên i5-14400F với một hồ sơ và mô hình bổ sung dưới 10 MB nếu cần. Chưa có số đo đảm bảo những mốc này. GPU vẫn là tùy chọn.

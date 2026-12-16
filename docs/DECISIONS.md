@@ -16,6 +16,7 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 
 ## Chưa có quyết định thay thế
 
+- **Sau v0.5.2** người dùng chọn “Chỉ chẩn đoán và cập nhật tài liệu” cho [lỗi Prepare](PROJECT_STATE.md#prepare-auto) và [hai bố cục Relic](PROJECT_STATE.md#relic-layouts). Chưa duyệt sửa mã, đổi cách đóng, tích hợp mô hình hay phát hành v0.5.3. Thảo luận về Hybrid AI cho v0.6 vẫn ở mức đề xuất theo D08.
 - Khi tắt tự mua, có dừng hẳn ở Tune-up như đề xuất hay giữ luồng Done hiện tại. Cách xử lý số dư khi đã hết danh sách cũng cần quyết định riêng.
 - Chưa duyệt tự đổi Area, tự bỏ lượt, chọn theo HP, thay lựa chọn Event đầu tiên, đổi cách chọn ngẫu nhiên, mua giữa lượt hoặc dùng Craft. Cũng chưa duyệt bật mặc định bất kỳ chế độ thử nào.
 - Chưa chọn mô hình mới, ngưỡng hiệu năng bắt buộc hay lịch phát hành. Các mốc [lộ trình](ROADMAP.md) là đề xuất.

@@ -1,6 +1,8 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**Bản hiện tại là v0.5.2 Windows x64**. Đối chiếu với thẻ Git `v0.5.2`. Mốc trước là v0.5.1 (`0d3d3e3`). Xem [changelog](../CHANGELOG.md) và [kết quả thử v0.5.2](#checks052). Phiên bản này giữ lựa chọn chiến thuật, quyền mua, chế độ quan sát và quyền riêng tư đã chốt.
+**Bản hiện tại là v0.5.2 Windows x64**. Đối chiếu với thẻ Git `v0.5.2` (`ab319fe`). Mốc trước là v0.5.1 (`0d3d3e3`). Xem [changelog](../CHANGELOG.md) và [kết quả thử v0.5.2](#checks052). Phiên bản này giữ lựa chọn chiến thuật, quyền mua, chế độ quan sát và quyền riêng tư đã chốt.
+
+**Hai lỗi đã tái hiện sau phát hành, chưa sửa** gồm [Prepare có thể chạm Auto](#prepare-auto) và [kẹt trên hai bố cục Relic](#relic-layouts). Xem [phạm vi chờ chốt](DECISIONS.md).
 
 | Cần biết | Nơi đọc |
 |---|---|
@@ -65,7 +67,7 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 - **Sảnh**. Trên sáu ảnh [S4](GAME_KNOWLEDGE.md) theo thứ tự thời gian, v0.5.1 trên Linux trả 10, không rõ, không rõ, 46, không rõ, 110. v0.5.2 đọc đúng cả sáu và ảnh 070 cũ ở 1080p, bản thu nhỏ 720p và khi dịch nhẹ. ADB mô phỏng trên cặp ảnh 070 → Quest Preparation 70 gửi đúng Prepare rồi Explore. Với mục tiêu 10, cùng ảnh Quest Preparation 70 cho quyết định quay lại.
 - **Phạm vi mẫu**. S4 và khung V1 ở giây 74 dùng để tạo mười mẫu chữ số, mỗi mẫu là mặt nạ 12 × 16 và tỷ lệ rộng/cao. Kết quả trên chính các ảnh này là kiểm tra hồi quy. Ảnh 070 trước đó được giữ riêng để thử. Dữ liệu phóng, thu và dịch ảnh không phải lượt độc lập. Không suy ra tỷ lệ chính xác chung.
 - **Area mở rộng**. Đã kiểm tra nhập 201, lưu và mở lại hồ sơ 1001. Bài thử dùng ký tự mô phỏng cho ô số sảnh, hàng danh sách với OCR giả lập và kiểm tra quyết định ở Quest Preparation. Chưa xác minh game hiển thị bốn chữ số trong vùng đọc hiện tại.
-- **Relic**. Phát lại ảnh gốc Barter hai biểu tượng, mẫu một ô tối và ảnh Next từ Event trước bằng ADB mô phỏng trên hai kích thước. Đúng chuỗi × → Next. Không có kết quả dương tính giả khi gọi `relic_popup` trên 169 ảnh cũ ở 1080p. Vẫn thiếu ảnh thật của lỗi một biểu tượng. Xem [ca Area 60](#relic-area60).
+- **Relic**. Phát lại ảnh gốc Barter hai biểu tượng, mẫu một ô tối và ảnh Next từ Event trước bằng ADB mô phỏng trên hai kích thước. Đúng chuỗi × → Next. Không có kết quả dương tính giả khi gọi `relic_popup` trên 169 ảnh cũ ở 1080p. Lúc phát hành chưa có ảnh thật của lỗi một biểu tượng. Xem [ca Area 60](#relic-area60) và [ba ảnh nhận sau đó](#relic-layouts).
 
 ## Tồn đọng và bước kế
 
@@ -123,6 +125,36 @@ Phát lại ngoại tuyến trên Linux với khung V1 gốc 720p và bản phó
 **Cách thử tạm.** Khi app đã dừng, chỉ đóng × nếu thấy đúng RELIC OBTAINED. Nếu Next sáng, bấm Next rồi chờ bản đồ trước khi chạy tiếp. Kiểm tra lại số lượt vì Start tạo phiên mới.
 
 **Thay đổi v0.5.2.** Khi vùng thưởng dưới 16% điểm sáng, cần dấu ×, dải xanh, tiêu đề chính xác và ít nhất ba cạnh rõ của một ô thưởng. Khi còn lớp phủ, bỏ qua Next bên dưới. Khi dừng do lỗi, `last-error.json` và log ghi bước kiểm tra Relic cùng các chỉ số đã tính, không lưu văn bản OCR tự do hoặc ảnh chụp ngoài quyền D06. Chưa có ảnh thật để kết luận nguyên nhân ở lần dừng này.
+
+<a id="prepare-auto"></a>
+
+### Prepare có thể chạm Auto khi chuyển màn chậm
+
+**Rủi ro đổi đội trước Explore.** Trên [ảnh S5, K18](GAME_KNOWLEDGE.md), điểm Prepare do `Pilot.decide` chọn là (1139, 593) trên khung 720p. `Screen.native` đổi thành (1709, 890) ở 1080p, nằm trong Auto khi giao diện đội hình xuất hiện. Điểm Explore là (1746, 1022) ở 1080p.
+
+- **Log**. Trong phần bổ sung của B2, có ba cặp `Use current team` trước `Start Area 50` lúc 22:11:29 và 22:11:31, 22:16:22 và 22:16:24, 22:21:59 và 22:22:01. Đoạn tiếng Việt cũ cũng có một cặp lúc 01:00:01 và 01:00:03. Log xác nhận app gửi lặp. Không xác định được khung hình khi Android nhận lệnh hay lần nào đội thực sự bị đổi.
+- **Nguyên nhân có thể tái hiện**. `Session.loop` yêu cầu hai khung khớp nhưng chỉ chặn gửi lại cùng lệnh trong một giây. `Pilot.commit` chưa đánh dấu đang đợi Quest Preparation sau Prepare. Nếu hai khung mới vẫn hiện sảnh và đã hết thời gian chặn, một lần Prepare nữa có thể đến đúng lúc game chuyển màn.
+- **Thử ngoại tuyến**. Dùng Area 50 (V1 giây 74 và 77), Area 70 (S4), 720p và 1080p trên Linux và bộ chạy Windows v0.5.2 qua Wine. Mô phỏng ADB và đồng hồ, mỗi lần lấy ảnh cộng 0,45 giây vào nhịp chờ của app. Hai ảnh sảnh rồi hai ảnh chuẩn bị cho Prepare → Explore. Bốn ảnh sảnh rồi hai ảnh chuẩn bị cho Prepare → Prepare → Explore, hai lần Prepare cách nhau 1,25 giây ở Performance, 1,60 ở Balanced và 2,85 ở Eco. Đây là thời gian mô phỏng. Đổi chế độ không loại trừ lỗi. Chỉ quan sát không gửi lệnh.
+
+**Cách tránh tạm thời trên v0.5.2**. Đặt 1 lượt. Khi MazePilot đã dừng, tự bấm Prepare trong game, kiểm tra Area và đội hình tại Quest Preparation rồi mới bắt đầu tự động. Phát lại từ đây cho Explore khi đúng Area, quay lại khi sai. Chưa thử trên LDPlayer thật. Chạy liên tục có thể gặp lại rủi ro ở lượt kế.
+
+<a id="relic-layouts"></a>
+
+### RELIC OBTAINED ở giữa hoặc phía trên RELIC LOST
+
+**Đã tái hiện cả ba ảnh [B2](GAME_KNOWLEDGE.md) trên v0.5.2.** Ba bản `session.log` dài 2157, 2685 và 2706 dòng, SHA-256 lần lượt bắt đầu bằng `56cb47b282dd`, `16bb68c62659` và `68d99aa1c7b4`. Mỗi bản dài hơn chứa nguyên bản trước ở đầu. Chỉ tính mỗi sự kiện một lần. Các log không ghi phiên bản cho từng đoạn. `error.log` trùng tệp ở [ca 21:44:33](#relic-area60), số dòng khớp v0.5.1.
+
+| Ảnh B2 | Nhật ký và giới hạn đối chiếu | Điểm bị loại trong `Screen.relic_popup` v0.5.2 |
+|---|---|---|
+| Odd Pit 22:07:52 | Sau Enter Unknown ở Area 50, thao tác Event lúc 22:03:03, dừng lúc 22:04:44. Ảnh chụp sau khi dừng, chưa chứng minh đúng khung gây lỗi. | `title_size`, chữ 259 × 21 px, vùng thưởng sáng 24,35%. |
+| Big Fish 22:44:40 | Area 60, thao tác Event lúc 22:44:05, dừng 22:45:45. Log ghi `title_size`, độ sáng 17,63% tại lúc dừng. | `title_size`, chữ 260 × 21 px, vùng thưởng sáng 17,70% trên PNG. |
+| Tượng vàng 22:47:18 | Sau khi khởi động lại, thao tác Event lúc 22:47:03. Báo chưa nhận diện lúc 22:47:12 rồi ghi Enter Battle lúc 22:48:27. Không có lệnh đóng hoặc lỗi 100 giây trong đoạn này. Chưa rõ cách tiếp tục. | `banner`, tỷ lệ xanh 3,5% trong vùng cũ, thấp hơn ngưỡng 33%. Tiêu đề xanh nằm cao hơn. |
+
+**Kết quả phát lại**. Trên Linux và bộ chạy Windows qua Wine, ảnh gốc 1080p và bản thu nhỏ 720p đều cho điểm dấu × là 0,908. Hai tiêu đề nhỏ không đạt khung chữ 305–362 × 22–39 px sau chuẩn hóa 720p. Cả ba ảnh đều bị loại trước bước OCR. Hạ ngưỡng sáng 16% không giải quyết các ca này. Khi giữ nguyên từng ảnh với thời gian mô phỏng vượt 100 giây, app dừng và không gửi lệnh. Mẫu đối chứng Barter B1 vẫn cho lệnh đóng ×. Việc này chưa xác định nguyên nhân cho ca cũ thiếu ảnh lúc 21:44:33.
+
+**Thử đọc riêng, chưa tích hợp**. Trên Linux, thử OCR tiếng Anh trên vùng chữ trắng ở độ cao khác nhau, không dùng lệnh chạm. Ở 720p, đọc được RELIC OBTAINED quanh y = 305 trên hai ảnh đầu, quanh y = 203 trên ảnh thứ ba và RELIC LOST quanh y = 408. Dùng dải cao 54 px, x từ 450 đến trước 830, cắt vừa vùng chữ, thêm viền trắng 10 px sau đảo màu và phóng 3 lần. Trong 169 ảnh đối chứng D1/D2, không có vùng nào trả về chính xác một trong hai tiêu đề. Ba ảnh B2 dùng để chọn vùng, chưa có tập popup độc lập để đánh giá độ chính xác. Chưa thử mô hình phân loại popup hoặc thao tác đóng trên game.
+
+**Cách xử lý tạm**. Tạm dừng hoặc dừng app. Chỉ khi đã thấy rõ thông báo nhận Relic, chạm ngoài theo xác nhận của người chơi hoặc bấm ×. Chờ thông báo biến mất và Next sáng rồi mới tiếp tục. Nếu bắt đầu phiên mới, kiểm tra lại số lượt. Xem [tiêu chí thử bản sau](ROADMAP.md#popup-transition).
 
 ## Kiểm tra khi mở phiên Codex mới
 

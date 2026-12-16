@@ -24,7 +24,9 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | S2 | Ảnh Tune-up dư 65 Ore và hộp thoại sau Done. Bộ ảnh các tab, ảnh gốc 1080p khi có 160 Ore và ảnh lỗi Type Gear. |
 | S3 | Ảnh trận có TURN và SKIP sáng. Người chơi xác nhận từng bấm SKIP thành công tại Boss. |
 | S4 | Hai bộ `Screenshots.zip` gốc 1920 × 1080. SHA-256 bắt đầu `9c96d1946a1e` cho cặp 070 và `eb4b8bf6afc1` cho sáu ảnh sảnh bổ sung. |
+| S5 | Cặp ảnh 1920 × 1080 do người chơi gửi trực tiếp, Maze Dive 050 và Quest Preparation Area 50. Dùng để đối chiếu vị trí nút. Cặp ảnh không ghi thời điểm chạm. |
 | B1 | `last-error.zip`, sự kiện Barter. Đối chiếu mô tả thao tác đóng của người chơi. |
+| B2 | Ba PNG 1920 × 1080 trong `Screenshot_20261216-220752.zip`, `logs.zip` và `logs3.zip`. SHA-256 của ZIP lần lượt bắt đầu bằng `94d9a59e0a6f`, `a0d546def639`, `c12d60ede650`. Xem [đối chiếu với nhật ký](PROJECT_STATE.md#relic-layouts). |
 | D1 | Bộ ảnh 1080p của ba lượt Area 50, đối chiếu phần cuối `session.log`. Các hàng dưới dùng giờ trong `unknown`, `events`, `relics1/2`, `boss1/2` và `tune_up`. Tên nhóm do app đặt không phải nhãn đúng mặc định. |
 | D2 | Cùng ba lượt D1. Đã ghép `routes1.zip`, `routes2.zip` (SHA-256 bắt đầu `bed5b2d75b55`) và các ảnh bản đồ trong `boss1/2`. Đối chiếu theo giờ lưu ảnh, lượt, Progress và thứ tự hành động. Giờ lưu có thể lệch sang giây kế so với log. HP ghi theo vị trí trái sang phải, không suy ra vai trò của nhân vật. |
 
@@ -39,6 +41,7 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | K05 | VERIFIED | S3 và D1 có trận Boss với SKIP sáng. Có tình huống bấm tay bỏ qua được theo xác nhận người chơi. Nút sáng hoặc kết quả đến nhanh không chứng minh mọi lệnh SKIP đều thành công. |
 | K06 | VERIFIED | D1 `unknown` 01:04:49 hiện Achievements Unlocked, Close và “After selecting Event Route 20 times, "Random" will be added as an option.” Phần thưởng ghi “New Route Unlocked - Random”. Chưa chứng minh Random đồng nghĩa với Unknown hay đã nhận diện được node đó. |
 | K17 | VERIFIED | S4 cho thấy Start Area 010, 060, 023, 048, 097, 170 theo thứ tự thời gian trong bộ bổ sung. Số 0 đệm đầu nhạt hơn chữ số có nghĩa. Bộ trước có 070 ở sảnh và Area 70 ở Quest Preparation. Chưa quan sát giao diện khi số tầng vượt 200. |
+| K18 | VERIFIED | Trên S5, một phần nút Prepare ở sảnh nằm cùng vị trí với nút Auto sau khi chuyển sang Quest Preparation. Explore nằm thấp hơn, tách khỏi Auto. Xem [phát lại chuyển màn chậm](PROJECT_STATE.md#prepare-auto). |
 
 <a id="routes"></a>
 
@@ -57,9 +60,12 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 |---|---|---|
 | E01 Wings | VERIFIED | D1 01:00:46 có Risk it và Leave, 01:00:49 hiện +200 Ore và Burn cho trận sau. 01:09:37–01:09:40 hiện +400 Ore và Poison. D2 xác nhận 44 → 444 Ore ở lần sau. Ở lần khác lúc 01:10:01, D2 ghi 499 → 799 giữa hai mốc Progress, thiếu màn kết quả để xác định debuff. |
 | E02 Acid | VERIFIED | D1 01:01:47, 01:07:47 và 01:11:19 có Take Ore và Escape. D2 bổ sung số dư và HP hai phía của cả ba lần, xem bảng bên dưới. Log ghi thao tác “lựa chọn đầu / tiếp tục”, không ghi tên nút. |
-| E03 Big Fish | VERIFIED | D1 01:06:29 có Drink và Leave. 01:06:32 có Next. Log xen giữa ghi đóng RELIC OBTAINED. D2 ở 5/15 và 6/15 hiện cùng 316 Ore và cùng năm giá trị HP. Chưa xác nhận tên và tác dụng Relic nhận được. |
-| E04 Barter | VERIFIED | B1 có lớp RELIC OBTAINED với hai biểu tượng, dấu × góc phải và Next bị che phía dưới. Người chơi đóng × rồi bấm Next. Chưa xác minh chạm nơi khác, giá thực trừ hay phần thưởng cố định. |
+| E03 Big Fish | VERIFIED | D1 01:06:29 có Drink và Leave. 01:06:32 có Next. Log xen giữa ghi đóng RELIC OBTAINED. D2 ở 5/15 và 6/15 hiện cùng 316 Ore và cùng năm giá trị HP. Ở lần khác, B2 lúc 22:44:40 hiện RELIC OBTAINED với một biểu tượng. Chưa xác nhận tên và tác dụng Relic nhận được. |
+| E04 Barter | VERIFIED | B1 có lớp RELIC OBTAINED với hai biểu tượng, dấu × góc phải và Next bị che phía dưới. Người chơi đóng × rồi bấm Next. Chưa xác minh giá thực trừ hay phần thưởng cố định. |
 | E05 Liên hệ tên | HYPOTHESIS | Wings có thể liên quan GIANT_POISON_WING, Acid có thể liên quan ACID_SWAMP. Phải khớp nội dung lựa chọn, điều kiện và kết quả trước khi gán ID. |
+| E06 Odd Pit | VERIFIED | B2 lúc 22:07:52 hiện “Get 1 Relic.” và RELIC OBTAINED với một biểu tượng. Không đủ dữ liệu để đồng nhất Odd Pit với UNKNOWN_PIT hoặc suy ra kết quả của các lựa chọn khác. |
+| E07 Tượng vàng | VERIFIED | B2 lúc 22:47:18 hiện RELIC OBTAINED với ba biểu tượng phía trên và RELIC LOST với một biểu tượng phía dưới. Chữ kết quả ghi mất một và nhận ba Relic. Chưa biết tên chính xác của Event, điều kiện đổi hoặc tác dụng của từng Relic. Giữ ID GOLDEN_STATUE ở mức REFERENCE. |
+| E08 Đóng thông báo | VERIFIED | B2 có dấu × trên nền tối và Next mờ ở cả ba ảnh. Người chơi xác nhận đã có thể chạm ngoài để đóng RELIC OBTAINED. Chưa có chuỗi ảnh trước và sau để xác định một điểm chạm an toàn cho mọi bố cục. Không suy rộng sang cửa sổ chọn thẻ, mua hàng, mất Ore hoặc thông báo lạ. |
 
 <a id="acid"></a>
 
