@@ -78,6 +78,8 @@ These are base waits. The app checks more often near transitions and slows down 
 - Do not change resolution during a run. If recovery is enabled, the app can retry ADB and reopen the game from a recognized Android launcher. It does not enter passwords. If startup fails, run `MazePilot.exe --check` from the extracted folder and read `check.txt`.
 - This unsigned build was tested with recorded 720p frames, scaled 1080p frames, native 1080p captures including Achievements Unlocked and RELIC OBTAINED, and simulated ADB. Live LDPlayer at 280 DPI, Windows tray behavior and simultaneous real emulators still need verification. Rare events, defeat screens, different Areas and game updates can affect recognition.
 
+**For contributors** · Start with [project status and documentation](docs/PROJECT_STATE.md) (Vietnamese). The index separates current behavior, in-game evidence and proposed farming rules. Codex instructions live in `AGENTS.md` at the repository root.
+
 [Build from source](#build) · [Previous release](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.5)
 
 <a id="build"></a>
@@ -189,6 +191,8 @@ Kéo thả các dòng trong Chiến thuật và Tiêu Ore để đổi thứ t�
 - `config/` chứa hồ sơ và thiết lập giao diện. `logs/` chứa nhật ký phiên và lỗi. **Nhật ký → Chẩn đoán** mở `screenshots/` để xem `last-error.json` nếu có. Bản cũ có thể còn `last-error.png` trong thư mục riêng. v0.5.1 không tạo tệp ảnh này nữa.
 - Nếu bật khôi phục, app có thể kết nối lại ADB và mở lại game từ một số launcher Android quen thuộc. App không tự nhập mật khẩu. Nếu không mở được giao diện, chạy `MazePilot.exe --check` trong thư mục đã giải nén rồi xem `check.txt`.
 - Bản portable chưa ký số. Đã kiểm thử với ảnh video 720p, ảnh phóng lên 1080p, ảnh gốc 1080p gồm cả Achievements Unlocked và RELIC OBTAINED, cùng ADB mô phỏng. Chưa kiểm chứng trực tiếp LDPlayer ở DPI 280, khay hệ thống Windows và nhiều máy thật chạy đồng thời. Một số Event, màn thua, Area và thay đổi giao diện game có thể làm nhận diện sai.
+
+**Dành cho người phát triển** · Đọc [trạng thái dự án và mục lục tài liệu](docs/PROJECT_STATE.md) để phân biệt hành vi hiện tại, bằng chứng trong game và chiến thuật đề xuất. Hướng dẫn cho Codex nằm trong `AGENTS.md` ở gốc repo.
 
 ## Chạy từ mã nguồn
 

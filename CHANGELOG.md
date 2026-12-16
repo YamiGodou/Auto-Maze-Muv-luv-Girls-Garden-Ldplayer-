@@ -1,5 +1,15 @@
 # MazePilot · Changelog
 
+## Unreleased · Chưa phát hành
+
+### English
+
+- Added repository instructions for Codex and a [project knowledge index](docs/PROJECT_STATE.md) covering current behavior, game evidence, decisions, the proposed farming strategy and the roadmap. The application, settings and v0.5.1 download are unchanged.
+
+### Tiếng Việt
+
+- Bổ sung hướng dẫn cho Codex và [mục lục tài liệu dự án](docs/PROJECT_STATE.md) phân biệt hành vi hiện tại, bằng chứng trong game, quyết định đã chốt, chiến thuật đề xuất và lộ trình. Giữ nguyên ứng dụng, cấu hình và bản tải v0.5.1.
+
 ## v0.5.1 · Windows x64
 
 ### English
