@@ -65,6 +65,22 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 4. **Bước kế đề xuất** là kiểm tra độ ổn định và độ phủ số liệu theo [lộ trình](ROADMAP.md). Chưa bật thu thập thêm hay đổi thuật toán.
 5. **Area mở rộng · chỉ ghi nhận, chờ chốt bản sau.** Mốc 200 đang được áp dụng ở ô nhập trong `desktop.py`, kiểm tra hồ sơ `strategy.validate`, bộ đọc `Screen.lobby_area` và `Screen.area_rows` trong `vision.py`. `test_pilot.py` hiện coi 201 là lỗi. Bộ đọc ở sảnh còn kiểm tra tối đa ba chữ số. Khi triển khai cần xem lại vùng đọc, thông báo Anh/Việt trong `desktop.py`, `language.py` và hướng dẫn trong README. Xem [ca nghiệm thu D09](ROADMAP.md#area-d09).
 
+### Area 70 · v0.5.1 đọc 070 thành 10 ở sảnh và mở lại danh sách
+
+**Đã tái hiện, chưa sửa.** Người chơi báo chọn được Area 60 nhưng bị lặp khi chọn 70. Chưa có ảnh đối chứng của Area 60.
+
+| Bằng chứng | Kết quả |
+|---|---|
+| Phiên thật 1920 × 1080, `session.log` dòng 1509–1543, SHA-256 bắt đầu `711ae7eb5048` | Từ 21:34:04 đến 21:35:33, app mở danh sách 3 lần, cuộn 27 lần và xác nhận Area 70 lúc 21:34:38 và 21:35:13. Sau mỗi lần xác nhận, app mở lại danh sách sau 2 giây. Chưa đến Prepare. Số 200 trong log là hàng đầu danh sách. Log không ghi số đọc được ở sảnh. |
+| Hai PNG 1920 × 1080 chụp sau phiên trên, `Screenshots.zip`, SHA-256 bắt đầu `9c96d1946a1e` | Ảnh 21:36:24 hiện Start Area **070**, `Screen.lobby_area()` trả **10**. Ảnh 21:38:41 hiện Quest Preparation **Area 70**, `Screen.prepared_area()` trả **70**. Mã trên Linux và bộ chạy Windows v0.5.1 qua Wine cho cùng kết quả trên ảnh gốc và bản thu nhỏ 1280 × 720. |
+| Phát lại ngoại tuyến với ADB mô phỏng | Dùng ảnh sảnh thật, mô phỏng các hàng và trạng thái chọn trong danh sách theo log. Chuỗi lệnh khớp 32/32 ở cả hai kích thước. Với ảnh Quest Preparation 70, một khung chưa gửi lệnh, hai khung liên tiếp gửi Explore khi đặt mục tiêu 70 và quay lại khi đặt 60. Chưa thử cách chạy tạm trên LDPlayer thật. |
+
+**Nguyên nhân.** Trong `vision.py`, bộ đọc ở sảnh bỏ số 0 mờ đầu tiên, đếm được hai chữ số đậm nhưng OCR nhầm 7 thành 1. Giá trị 10 vẫn thỏa điều kiện về độ dài và khoảng giá trị. Trong `strategy.py`, dù `Pilot.commit` đã ghi nhận xác nhận hàng 70, `Pilot.decide` vẫn mở lại danh sách khi đọc được một số khác mục tiêu. Các lệnh mở, cuộn và xác nhận xen kẽ khiến `Session.loop` đặt lại bộ đếm lặp và thời gian chờ tiến triển.
+
+**Cách thử tạm cho một lượt.** Bấm Stop trong MazePilot, đặt Start Area 70 và Runs 1. Tại sảnh 070, tự bấm Prepare trong game. Kiểm tra Quest Preparation hiện Area 70, tắt chế độ Chỉ quan sát rồi bấm Start trong MazePilot. Để app bấm Explore. Lỗi có thể lặp khi quay về sảnh để chạy lượt tiếp theo.
+
+**Chờ Chốt bản sau.** Phân biệt chữ số 7 và 1 trên ảnh thật của 070, 010 và kiểm tra lại 060. Ghi mục tiêu cùng số đọc được ở từng màn, giới hạn số lần mở lại cùng mục tiêu và dừng có thông báo khi còn mâu thuẫn. Giữ kiểm tra đúng Area ở Quest Preparation trước Explore, kể cả khi sảnh đọc sai hoặc thiếu số. Theo dõi riêng việc [bỏ giới hạn 200](ROADMAP.md#area-d09).
+
 ## Kiểm tra khi mở phiên Codex mới
 
 Mở checkout có commit tài liệu, ở gốc repo và trong cuộc trò chuyện trống. Kiểm tra `git ls-files AGENTS.md README.md CHANGELOG.md 'docs/*.md'`. Phải thấy đủ tám tệp. Thử yêu cầu sau mà không dán lại chiến thuật.
