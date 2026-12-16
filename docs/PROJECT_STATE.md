@@ -81,6 +81,19 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 
 **Chờ Chốt bản sau.** Phân biệt chữ số 7 và 1 trên ảnh thật của 070, 010 và kiểm tra lại 060. Ghi mục tiêu cùng số đọc được ở từng màn, giới hạn số lần mở lại cùng mục tiêu và dừng có thông báo khi còn mâu thuẫn. Giữ kiểm tra đúng Area ở Quest Preparation trước Explore, kể cả khi sảnh đọc sai hoặc thiếu số. Theo dõi riêng việc [bỏ giới hạn 200](ROADMAP.md#area-d09).
 
+### Kiểm tra chéo nhận diện số trên v0.5.1
+
+Phát lại ngoại tuyến trên Linux với khung V1 gốc 720p và bản phóng 1080p, PNG gốc 1080p và bản thu nhỏ 720p. Bảng đếm mỗi ảnh gốc một lần. Các ảnh cùng lượt có thể lặp cùng giá trị. Chưa đo tỷ lệ sai trên toàn bộ Area hay trên LDPlayer trực tiếp.
+
+| Vùng đọc | Kết quả đối chiếu |
+|---|---|
+| Start Area | `Screen.lobby_area` dùng mẫu riêng và trả đúng 051 ở giây 60, 62 và 050 ở giây 73, 74, 409,7, 411, 412 của V1. Thử riêng OCR trên vùng số 050 ở 720p cho 54 trên bốn khung và 504 ở giây 409,7. App thực tế bỏ qua OCR trên cả năm khung này. 070 vẫn sai như mô tả trên. |
+| Select Area | `Screen.area_rows` đối chiếu thứ tự nhiều hàng. Khớp 27/27 hàng đọc được ở giây 64, 68, 70, 71, 72 của V1, gồm 20 Area khác nhau trong hai khoảng 47–60 và 195–200. Chưa có hàng 70 trong mẫu này. |
+| Quest Preparation | Đọc đúng 50 ở giây 77, 79 của V1 và 70 trên PNG gốc đã nêu. `Pilot.decide` chọn quay lại trên cả ba ảnh nếu đặt mục tiêu 10. Hai khung liên tiếp có thể cùng đọc sai nếu kiểu chữ gây nhầm ổn định. |
+| Ore | Search Results của V1 trả 1118 ở giây 366 và 372. Khớp 18/18 số dư trên `tune_up.zip` (SHA-256 bắt đầu `e7663df18d59`) với năm giá trị 0, 88, 1312, 1555, 2091. Trong đó 13 ảnh dùng bộ phân loại chữ số, 5 ảnh cần OCR. Kết quả chỉ áp dụng cho các khung đã lưu. |
+
+Ưu tiên bổ sung PNG sảnh 010 và 060. Nếu có thêm 023, 048, 097 và 170, kết hợp với mẫu hiện có sẽ bao phủ cả mười chữ số đậm và có ví dụ ba chữ số. Cần kiểm tra từng vị trí và tổ hợp trước khi kết luận về các Area khác.
+
 <a id="relic-area60"></a>
 
 ### Area 60 · Dừng sau Event với thông báo RELIC OBTAINED theo mô tả người chơi
