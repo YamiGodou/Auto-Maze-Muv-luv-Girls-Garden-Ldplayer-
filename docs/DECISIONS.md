@@ -13,10 +13,11 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 | D07 | Hỗ trợ tiếng Anh, tiếng Việt, giao diện sáng, tối và Night màu đen. README hướng dẫn bằng tiếng Anh trước, tiếng Việt sau. Khi phát hành có ZIP Windows, đường dẫn tải, hướng dẫn và changelog theo phiên bản trên GitHub. | Người dùng cộng đồng cần bản chạy được, dễ cài và dễ kiểm tra thay đổi. Bộ mã nguồn và bản portable có mục đích riêng. |
 | D08 | Trước khi thực hiện đề xuất, chờ người dùng chốt đúng phạm vi. Từng bước cải thiện kiến trúc hiện có. Codex cập nhật tài liệu liên quan trong cùng phiên khi có thay đổi thực chất. | Giữ quyết định qua nhiều phiên, tránh viết lại app và tránh làm thêm ngoài yêu cầu. Lần thiết lập hồ sơ dự án chỉ duyệt tài liệu. |
 | D09 | Yêu cầu cho bản sau là bỏ giới hạn cứng Area 200. Giữ số nguyên dương từ 1, không thay 200 bằng một trần cố định khác theo nội dung game. Tôn trọng Area người chơi chọn và chỉ bắt đầu khi xác nhận được đúng Area trong game. | Người chơi cho biết 200 là mốc hiện tại và game có thể mở thêm tầng. [Ảnh S1](GAME_KNOWLEDGE.md) xác nhận có Area 200. Ban đầu chỉ ghi tài liệu. Người dùng đã chốt nâng cấp sau khi gửi ảnh S4. Xem [kết quả v0.5.2](PROJECT_STATE.md#checks052). |
+| D10 | Chốt v0.5.3 trước v0.6. Giữ vị trí Prepare, khóa bấm lặp, ưu tiên đóng Auto và thông báo nhận Relic bằng chạm ngoài, kiểm tra kết quả. Giới hạn phục hồi qua Home ở bước chuẩn bị. | Tôn trọng D04, bảo vệ đội hình và số lượt. Ban đầu chỉ duyệt chẩn đoán sau v0.5.2, sau đó người dùng chốt triển khai và phát hành v0.5.3. Xem [kết quả](PROJECT_STATE.md#checks053). |
 
 ## Chưa có quyết định thay thế
 
-- **Sau v0.5.2** người dùng chọn “Chỉ chẩn đoán và cập nhật tài liệu” cho [lỗi Prepare](PROJECT_STATE.md#prepare-auto) và [hai bố cục Relic](PROJECT_STATE.md#relic-layouts). Chưa duyệt sửa mã, đổi cách đóng, tích hợp mô hình hay phát hành v0.5.3. Thảo luận về Hybrid AI cho v0.6 vẫn ở mức đề xuất theo D08.
+- Hybrid AI cho v0.6 vẫn ở mức đề xuất theo D08.
 - Khi tắt tự mua, có dừng hẳn ở Tune-up như đề xuất hay giữ luồng Done hiện tại. Cách xử lý số dư khi đã hết danh sách cũng cần quyết định riêng.
 - Chưa duyệt tự đổi Area, tự bỏ lượt, chọn theo HP, thay lựa chọn Event đầu tiên, đổi cách chọn ngẫu nhiên, mua giữa lượt hoặc dùng Craft. Cũng chưa duyệt bật mặc định bất kỳ chế độ thử nào.
 - Chưa chọn mô hình mới, ngưỡng hiệu năng bắt buộc hay lịch phát hành. Các mốc [lộ trình](ROADMAP.md) là đề xuất.

@@ -26,6 +26,7 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | S4 | Hai bộ `Screenshots.zip` gốc 1920 × 1080. SHA-256 bắt đầu `9c96d1946a1e` cho cặp 070 và `eb4b8bf6afc1` cho sáu ảnh sảnh bổ sung. |
 | S5 | Cặp ảnh 1920 × 1080 do người chơi gửi trực tiếp, Maze Dive 050 và Quest Preparation Area 50. Dùng để đối chiếu vị trí nút. Cặp ảnh không ghi thời điểm chạm. |
 | S6 | Ba ảnh có đánh dấu của người chơi. Theo thứ tự là sảnh Maze Dive, Home và Quest. Không có màn sau khi chạm Auto hoặc ảnh đội hình sau khi vào lại. |
+| S7 | Hai PNG gốc 1080p trong `Auto open and close window.zip` (SHA-256 bắt đầu `28dc947e087a`). Cùng màn Quest Preparation khi mở và sau khi đóng Auto. |
 | B1 | `last-error.zip`, sự kiện Barter. Đối chiếu mô tả thao tác đóng của người chơi. |
 | B2 | Ba PNG 1920 × 1080 trong `Screenshot_20261216-220752.zip`, `logs.zip` và `logs3.zip`. SHA-256 của ZIP lần lượt bắt đầu bằng `94d9a59e0a6f`, `a0d546def639`, `c12d60ede650`. Xem [đối chiếu với nhật ký](PROJECT_STATE.md#relic-layouts). |
 | D1 | Bộ ảnh 1080p của ba lượt Area 50, đối chiếu phần cuối `session.log`. Các hàng dưới dùng giờ trong `unknown`, `events`, `relics1/2`, `boss1/2` và `tune_up`. Tên nhóm do app đặt không phải nhãn đúng mặc định. |
@@ -44,8 +45,9 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | K17 | VERIFIED | S4 cho thấy Start Area 010, 060, 023, 048, 097, 170 theo thứ tự thời gian trong bộ bổ sung. Số 0 đệm đầu nhạt hơn chữ số có nghĩa. Bộ trước có 070 ở sảnh và Area 70 ở Quest Preparation. Chưa quan sát giao diện khi số tầng vượt 200. |
 | K18 | VERIFIED | Trên S5, một phần nút Prepare ở sảnh nằm cùng vị trí với nút Auto sau khi chuyển sang Quest Preparation. Explore nằm thấp hơn, tách khỏi Auto. Xem [phát lại chuyển màn chậm](PROJECT_STATE.md#prepare-auto). |
 | K19 | VERIFIED | S6 hiện nút nhà ở góc phải trên sảnh Maze Dive, Quest ở thanh dưới màn Home và thẻ MAZE DIVE trên màn Quest. Thẻ ghi Area 71 trong khi Start Area ở sảnh ghi 050. Không dùng số trên thẻ để thay mục tiêu người chơi. |
-| K20 | VERIFIED | Người chơi xác nhận khi thao tác thủ công có thể chạm ngoài để đóng bảng Auto. Khi về Home → Quest → Maze Dive → Prepare, người chơi thấy lại đội hình ban đầu. Chưa có ảnh bảng Auto để kiểm tra vùng chạm hoặc đối chiếu từng Player Memory. |
-| H05 | HYPOTHESIS | Sau xác nhận K20, cần kiểm chứng riêng khả năng tự nhận diện và đóng Auto, khả năng dùng Home khi còn bảng che và cách kiểm tra đội hình trước Explore. Chưa thử phục hồi tự động. |
+| K20 | VERIFIED | Người chơi xác nhận khi thao tác thủ công có thể chạm ngoài để đóng bảng Auto. Khi về Home → Quest → Maze Dive → Prepare, người chơi thấy lại đội hình ban đầu. Xem ảnh bổ sung S7 và K21 về phạm vi đối chiếu. |
+| K21 | VERIFIED | S7 hiện “Select auto-formation type”, Attack, Defense, Balance, Cancel và tùy chọn trang bị Memory. Ảnh sau khi đóng hiện Area 50 và Explore sáng. Một số ô đội hình và Memory bị che hoàn toàn ở ảnh đầu. Chưa thể kết luận từng ô giữ nguyên từ hai ảnh này. |
+| H05 | HYPOTHESIS | Cần xác minh phục hồi tự động trực tiếp trên game. Không dùng Home khi còn bảng che. Kết quả [phát lại](PROJECT_STATE.md#checks053) chỉ kiểm tra nhận diện và lệnh gửi. | |
 
 <a id="routes"></a>
 

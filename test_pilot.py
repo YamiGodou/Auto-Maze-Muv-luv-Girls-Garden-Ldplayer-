@@ -144,7 +144,7 @@ class Policy(unittest.TestCase):
                 self.assertEqual(a.code, "relic_obtained")
                 self.assertEqual(
                     screen.native(a.point),
-                    (1237, 43) if im.shape[0] == 720 else (1856, 65),
+                    (300, 550) if im.shape[0] == 720 else (450, 825),
                 )
         for region in (
             (slice(18, 68), slice(1212, 1262)),
@@ -180,6 +180,57 @@ class Policy(unittest.TestCase):
                 for title in ("", "ITEM OBTAINED", "RELIC"):
                     reader.read.return_value = title
                     self.assertFalse(Screen(im, reader).relic_popup())
+
+    def test_compact_rewards_and_loss(self):
+        reader = Mock()
+        for dual in (False, True):
+            im = reward_overlay()
+            im[:, 400:880] = 0
+            y = 203 if dual else 305
+            im[y - 29 : y + 29, 430:850] = (245, 155, 10)
+            im[y - 10 : y + 11, 510:770] = 255
+            for x in [532, 640, 748] if dual else [640]:
+                im[y + 47 : y + 143, x - 48 : x + 48] = 230
+            if dual:
+                im[380:435, 440:840] = (60, 45, 240)
+                im[393:423, 491:789] = 255
+                im[454:550, 592:688] = 230
+            for raw in [im, cv2.resize(im, (1920, 1080))]:
+                reader.read.side_effect = ["RELIC OBTAINED", "RELIC LOST"]
+                s = Screen(raw, reader)
+                p = Pilot(DEFAULT)
+                a = p.decide(s)
+                self.assertEqual(a.code, "relic_obtained")
+                self.assertEqual(a.value, "gain_loss" if dual else "compact")
+                p.commit(a)
+                reader.read.side_effect = ["RELIC OBTAINED", "RELIC LOST"]
+                self.assertEqual(p.decide(Screen(raw, reader)).code, "wait")
+                reader.read.side_effect = ["ITEM OBTAINED"]
+                self.assertFalse(Screen(raw, reader).relic_popup())
+                if dual:
+                    reader.read.side_effect = ["RELIC OBTAINED", "RELIC SELECT"]
+                    self.assertFalse(Screen(raw, reader).relic_popup())
+            im[y + 45 : y + 145, 580:700] = 0
+            reader.read.side_effect = ["RELIC OBTAINED", "RELIC LOST"]
+            self.assertFalse(Screen(im, reader).relic_popup())
+
+    def test_auto_dialog_needs_preparation_and_specific_text(self):
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        for name in ("prep", "explore"):
+            x, y, w, h, ref = FEATURES[name]
+            frame[y : y + h, x : x + w] = cv2.resize(ref, (w, h))[:, :, None] * 0.4
+        frame[136:192, 310:968] = (230, 160, 20)
+        reader = Mock()
+        texts = ["Select auto-formation type", "Attack Defense Balance", "Cancel"]
+        for i in range(3):
+            wrong = texts.copy()
+            wrong[i] = "Other"
+            reader.read.side_effect = wrong
+            self.assertFalse(Screen(frame, reader).auto_dialog())
+        reader.read.side_effect = texts
+        self.assertTrue(Screen(frame, reader).auto_dialog())
+        frame[10:52, 100:319] = 255
+        self.assertFalse(Screen(frame, reader).auto_dialog())
 
     def test_area_glyph_combinations(self):
         # Render normalized feature vectors as artificial test inputs.
@@ -594,6 +645,68 @@ class Replay(unittest.TestCase):
         self.assertFalse(action.point)
         self.assertEqual(Pilot(DEFAULT).decide(Screen(image // 2, reader)).code, "wait")
 
+    def test_slow_prepare_and_home_recovery(self):
+        reader = Reader()
+        lobby, prep, home, quest = [
+            Screen(self.frame(t), reader) for t in (74, 77, 48, 54)
+        ]
+        for recover in (False, True):
+            p = Pilot(dict(DEFAULT, recover=recover))
+            p.commit(p.decide(lobby))
+            self.assertEqual(p.decide(lobby, 14).code, "wait")
+            for t in (91, 301, 375):
+                self.assertFalse(p.decide(Screen(self.frame(t), reader), 20).point)
+            if recover:
+                for frame, code in (
+                    (lobby, "recover_home"),
+                    (home, "quest"),
+                    (quest, "maze"),
+                    (lobby, "returned"),
+                    (lobby, "prepare"),
+                ):
+                    a = p.decide(frame, 16)
+                    self.assertEqual(a.code, code)
+                    p.commit(a)
+            self.assertFalse(p.decide(lobby, 25).point)
+            self.assertEqual(p.runs, 0)
+            a = p.decide(prep)
+            self.assertEqual(a.code, "start")
+            p.commit(a, prep)
+            self.assertFalse(p.decide(prep).point)
+            self.assertFalse(p.decide(lobby).point)
+            p.commit(Action("complete", ""))
+            self.assertEqual(p.decide(lobby).code, "prepare")
+
+    def test_auto_recovery_checks_team(self):
+        reader = Reader()
+        prep = Screen(self.frame(77), reader)
+        p = Pilot(DEFAULT)
+        p.commit(Action("prepare", ""))
+        dialog = Screen(self.frame(77) // 3, reader)
+        dialog.auto_dialog = lambda: True
+        a = p.decide(dialog)
+        self.assertEqual(a.code, "close_auto")
+        p.commit(a, dialog)
+        self.assertFalse(p.decide(dialog, 17).point)
+        self.assertEqual(p.decide(prep).code, "start")
+        changed = prep.im.copy()
+        changed[425:504, 65:232] = 0
+        self.assertFalse(p.decide(Screen(changed, reader), 20).point)
+        self.assertFalse(Pilot(dict(DEFAULT, recover=False)).decide(dialog).point)
+
+    def test_prepare_uncertain_delivery_stops(self):
+        d = Mock()
+        d.connect.return_value = "sample"
+        d.package.return_value = "game"
+        d.snap.return_value = self.frame(74)
+        d.input.side_effect = ConnectionError()
+        with TemporaryDirectory() as tmp:
+            s = Session(root=Path(tmp))
+            s.stop.wait = Mock(return_value=False)
+            with self.assertRaisesRegex(RuntimeError, "Mất kết nối khi chuyển màn"):
+                s.loop(dict(DEFAULT, dry=False), d)
+        d.input.assert_called_once()
+
     def test_start_area(self):
         reader = Reader()
         p = Pilot({"area": 50})
@@ -638,7 +751,7 @@ class Replay(unittest.TestCase):
             self.assertFalse((Path(tmp) / "dataset").exists())
         self.assertEqual(
             [call.args[0] for call in d.input.call_args_list],
-            [(1856, 65), (1730, 1001)] if self.full_hd else [(1237, 43), (1153, 667)],
+            [(450, 825), (1730, 1001)] if self.full_hd else [(300, 550), (1153, 667)],
         )
 
     def test_boss_sequence(self):

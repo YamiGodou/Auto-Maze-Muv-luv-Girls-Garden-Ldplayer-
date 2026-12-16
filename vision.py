@@ -352,6 +352,69 @@ class Screen:
             and np.count_nonzero(cyan[-28:]) >= 5
         )
 
+    def auto_dialog(self):
+        """Require a dimmed Quest Preparation plus the specific formation dialog."""
+        if not 55 < self.gray[15:50, 108:308].mean() < 130:
+            return False
+        for name in ("prep", "explore"):
+            x, y, w, h, ref = FEATURES[name]
+            crop = self.gray[y : y + h, x : x + w]
+            if not 0.25 < crop.mean() / ref.mean() < 0.62:
+                return False
+            thumb = cv.resize(crop, ref.shape[::-1], interpolation=cv.INTER_AREA)
+            if cv.matchTemplate(thumb, ref, cv.TM_CCOEFF_NORMED)[0, 0] < 0.76:
+                return False
+        self.details["auto_check"] = "panel"
+        header = cv.inRange(self.im[136:192, 310:968], (165, 85, 0), (255, 220, 135))
+        if (
+            cv.countNonZero(header) < header.size * 0.55
+            or self.gray[636:677, 227:357].mean() > 115
+        ):
+            return False
+        for key, crop, label in (
+            ("title", self.gray[242:293, 392:793], "selectautoformationtype"),
+            ("options", self.gray[416:454, 435:847], "attackdefensebalance"),
+            ("cancel", self.gray[526:568, 573:708], "cancel"),
+        ):
+            self.details["auto_check"] = key
+            if re.sub("[^a-z]", "", self.ocr.read(crop).lower()) != label:
+                return False
+        self.details["auto_check"] = "matched"
+        return True
+
+    def team_sample(self, visible_only=False):
+        # Compare per-slot features in RAM. The dialog hides the middle slots.
+        boxes = [(65, 425, 232, 504), (992, 463, 1090, 526), (992, 547, 1090, 604)]
+        if not visible_only:
+            boxes.extend(
+                (x, y, x + 158, y + 76) for y in (425, 528) for x in (65, 271, 477)
+            )
+            boxes.extend(
+                (x, y, x + 120, y + 60) for y in (462, 547) for x in (677, 823, 970)
+            )
+        return tuple(
+            cv.resize(self.gray[y:v, x:u], (24, 12), interpolation=cv.INTER_AREA)
+            for x, y, u, v in boxes
+        )
+
+    def team_matches(self, previous):
+        current = self.team_sample()
+        for old, new in zip(previous, current):
+            if cv.matchTemplate(new, old, cv.TM_CCOEFF_NORMED)[0, 0] < 0.80:
+                return False
+        return True
+
+    def game_home_visible(self):
+        # Bright white house with blue door and outline in the game header.
+        roof = self.im[14:56, 1064:1113]
+        blue = cv.inRange(roof, (185, 75, 0), (255, 205, 110))
+        white = cv.inRange(roof, (220, 220, 220), (255, 255, 255))
+        return (
+            np.mean(white[18:24, 13:37]) > 210
+            and np.mean(blue[27:32, 23:26]) > 175
+            and np.mean(blue[34:39, 8:40]) > 105
+        )
+
     def prepared_area(self):
         s = self.ocr.read(255 - self.im[145:179, 710:920])
         m = re.fullmatch(r"area\s*([0-9]+)", s.strip(), re.IGNORECASE)
@@ -429,6 +492,57 @@ class Screen:
             best = max(best, sorted(edges)[1])  # at least three sides
         return best
 
+    def _compact_title(self, y, expected):
+        # Normalize the white letters independently of icon brightness.
+        region = self.im[y - 27 : y + 27, 450:830]
+        mask = cv.inRange(region, (202, 207, 191), (255, 255, 255))
+        x, top, width, height = cv.boundingRect(mask)
+        if not (
+            240 <= width <= 320 and 17 <= height <= 36 and abs(x + width / 2 - 190) < 12
+        ):
+            return False
+        ink = 255 - mask[top : top + height, x : x + width]
+        padded = cv.copyMakeBorder(ink, 10, 10, 10, 10, cv.BORDER_CONSTANT, value=255)
+        text = self.ocr.read(
+            padded, mode=7, chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ", scale=3
+        )
+        return "".join(text.upper().split()) == expected
+
+    def _compact_card(self, x, y):
+        tile = self.gray[y - 60 : y + 60, x - 60 : x + 60]
+        edges = []
+        for view in (tile, tile.T):
+            for side in (view, view[::-1]):
+                diff = cv.absdiff(side[:6, 24:96], side[14:20, 24:96])
+                edges.append(np.mean(diff >= 25))
+        return sorted(edges)[1] >= 0.50
+
+    def _compact_reward(self, y):
+        # Single row, or a higher reward row over a separate red loss banner.
+        band = self.im[y - 25 : y + 25, 501:779]
+        blue = cv.inRange(band, (164, 87, 0), (255, 230, 135))
+        if cv.countNonZero(blue) < blue.size * 0.52:
+            return False
+        self.details.update(relic_check="compact_title", relic_y=y)
+        if not self._compact_title(y, "RELICOBTAINED"):
+            return False
+        self.details["relic_check"] = "compact_card"
+        if not self._compact_card(640, y + 95):
+            return False
+        if y == 203:
+            self.details["relic_check"] = "loss"
+            red = cv.inRange(self.im[383:433, 501:779], (0, 0, 150), (147, 144, 255))
+            if (
+                cv.countNonZero(red) < red.size * 0.40
+                or not self._compact_title(408, "RELICLOST")
+                or not self._compact_card(640, 502)
+            ):
+                return False
+        self.details.update(
+            relic_check="matched", relic_layout="gain_loss" if y == 203 else "compact"
+        )
+        return True
+
     def relic_popup(self):
         """Recognize the reward overlay even when resuming mid-Event."""
         # An X alone is shared with many dialogs. Find both white diagonals
@@ -446,23 +560,28 @@ class Screen:
         self.details.update(relic_check="cross", relic_cross=round(confidence, 3))
         if confidence < 0.72 or np.mean(corner < 100) < 0.60:
             return False
+        # Never let a partly recognized overlay fall through to an Event option.
+        if self._compact_reward(203):
+            return True
+        if self.details.get("relic_y") == 203:
+            return False
         # A cyan strip behind two runs of white text.
         band = self.im[259:319, 471:810]
         blue = cv.inRange(band, (164, 87, 0), (255, 230, 135))
         ratio = cv.countNonZero(blue) / blue.size
         self.details.update(relic_check="banner", relic_blue=round(ratio, 3))
         if ratio < 0.33:
-            return False
+            return self._compact_reward(305)
         light = float(np.mean(self.gray[355:465, 500:780] > 190))
         self.details.update(relic_check="title_size", relic_light=round(light, 4))
         title = cv.inRange(self.im[262:317, 450:830], (202, 207, 191), (255, 255, 255))
         rows, cols = np.where(title > 0)
         if not 2200 <= len(cols) <= 8600:
-            return False
+            return self._compact_reward(305)
         width = int(cols.max() - cols.min() + 1)
         height = int(rows.max() - rows.min() + 1)
         if not (305 <= width <= 362 and 22 <= height <= 39):
-            return False
+            return self._compact_reward(305)
         # Prefer an explicit reading. The squared game font may merge
         # letters, so also check the 5/8-letter spacing of RELIC OBTAINED.
         text = self.ocr.read(
@@ -500,7 +619,7 @@ class Screen:
         return matched
 
     def event(self):
-        if "relic_light" in self.details:
+        if "relic_light" in self.details or "relic_y" in self.details:
             # The close control and banner are still visible over the event.
             return None
         # A cyan heading over black text and a stack of pale option buttons.

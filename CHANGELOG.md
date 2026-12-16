@@ -1,5 +1,21 @@
 # MazePilot · Changelog
 
+## v0.5.3 · Windows x64
+
+### English
+
+- **Prepare** locks after one tap to avoid hitting Auto or Player Memory during slow transitions. Explore requires a confirmed Area.
+- **Recovery** recognizes the Auto formation dialog, taps outside once and checks the visible team and Memory slots. A single in-game Home → Quest → Maze Dive retry is available before Explore on recognized screens when recovery is enabled.
+- **Relic rewards** support compact titles and combined gained/lost results. MazePilot dismisses the overlay once and waits for a bright Next. Local logs identify the layout, recovery attempts and timeouts.
+- **Upgrade** in a fresh folder and copy only `config/` from v0.5.2. [Instructions](README.md#english) · [Offline test scope](docs/PROJECT_STATE.md#checks053)
+
+### Tiếng Việt
+
+- **Prepare** chỉ bấm một lần khi chờ chuyển màn, tránh chạm Auto hoặc Player Memory. Cần đúng Area trước Explore.
+- **Phục hồi** nhận diện bảng Auto, chạm ngoài một lần và đối chiếu vùng đội hình, Memory nhìn thấy. Khi bật khôi phục, app có thể thử Home → Quest → Maze Dive một lần trước Explore trên màn đã nhận diện.
+- **Phần thưởng Relic** hỗ trợ tiêu đề nhỏ và màn vừa nhận vừa mất Relic. App đóng một lần rồi chờ Next sáng. Nhật ký cục bộ ghi bố cục, lần phục hồi và lỗi hết thời gian.
+- **Nâng cấp** vào thư mục mới, chỉ chép `config/` từ v0.5.2. [Hướng dẫn](README.md#tieng-viet) · [Phạm vi thử ngoại tuyến](docs/PROJECT_STATE.md#checks053)
+
 ## v0.5.2 · Windows x64
 
 ### English

@@ -1,8 +1,8 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**Bản hiện tại là v0.5.2 Windows x64**. Đối chiếu với thẻ Git `v0.5.2` (`ab319fe`). Mốc trước là v0.5.1 (`0d3d3e3`). Xem [changelog](../CHANGELOG.md) và [kết quả thử v0.5.2](#checks052). Phiên bản này giữ lựa chọn chiến thuật, quyền mua, chế độ quan sát và quyền riêng tư đã chốt.
+**Bản hiện tại là v0.5.3 Windows x64**. Đối chiếu với thẻ Git `v0.5.3`. Mốc trước là v0.5.2 (`ab319fe`). Xem [changelog](../CHANGELOG.md) và [kết quả thử v0.5.3](#checks053). Không thay đổi chính sách chiến thuật, mua hàng hoặc lưu ảnh.
 
-**Hai lỗi đã tái hiện sau phát hành, chưa sửa** gồm [Prepare có thể chạm Auto](#prepare-auto) và [kẹt trên hai bố cục Relic](#relic-layouts). Xem [phạm vi chờ chốt](DECISIONS.md).
+Đã xử lý [Prepare chạm Auto](#prepare-auto) và [hai bố cục Relic](#relic-layouts) theo [D10](DECISIONS.md). Đã kiểm tra bằng phát lại, chờ xác nhận trên game thật.
 
 | Cần biết | Nơi đọc |
 |---|---|
@@ -37,11 +37,11 @@ Tra `logs/session.log`, `previous.log` sau luân chuyển, `error.log` nếu có
 
 Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành công mọi nhánh trên game. Giá trị mặc định có thể khác hồ sơ đang dùng.
 
-| Luồng | Mã v0.5.2 | Khoảng cách với đặc tả |
+| Luồng | Mã v0.5.3 | Khoảng cách với đặc tả |
 |---|---|---|
 | Area và đội | Mặc định 50, 1 lượt. Nhập Area nguyên dương đã mở khóa, 0 lượt để lặp. Đội sẵn có. Đọc từng chữ số ở sảnh, dò hàng theo thứ tự, kiểm tra ở Quest Preparation trên hai khung trước Explore. | Đã triển khai [D09](DECISIONS.md). Chưa có ảnh thật trên 200, chưa biết danh sách đã clear hay độ khỏe đội. Eco, Balanced và Performance chỉ đổi nhịp xử lý. Chưa có Auto Area. |
 | Route | `Screen.route` chỉ xét cột SELECT. `Pilot.decide` ưu tiên **Boss → Unknown → Event → Risky Battle → Battle → Shop → Rest → Help**. Người dùng đổi thứ tự năm mục giữa. Cùng loại thì ưu tiên hàng gần vị trí đang chọn. Unknown dựa OCR chứa `unk` hoặc `???` khi khớp mẫu yếu. | Boss được ưu tiên cả khi còn lựa chọn khác. Chưa phân biệt Boss bắt buộc, chưa chấm điểm theo HP, tiến độ, Ore hay Relic. Chưa có nhánh riêng cho Random hoặc Craft. |
-| Event | `Screen.event` lấy phương án đầu theo hình dạng hoặc Next đang sáng. Có xử lý lớp RELIC OBTAINED, sau đó đọc lại màn. | Chưa đánh giá nội dung hay hậu quả. Event như Barter có thể làm phát sinh trao đổi dù bỏ Shop giữa lượt. |
+| Event | `Screen.event` lấy phương án đầu theo hình dạng hoặc Next đang sáng. Chạm ngoài RELIC OBTAINED một lần rồi chờ Next sáng. | Chưa đánh giá nội dung hay hậu quả. Event như Barter có thể làm phát sinh trao đổi dù bỏ Shop giữa lượt. |
 | Relic | `classify` xét OCR của ba thẻ, ưu tiên **Tatsumiya Ore → Speed → ATK** theo cấu hình, lấy thẻ đầu khớp nhóm cao nhất. Không khớp thì ngẫu nhiên và giữ lựa chọn khi chờ. Override bị loại khỏi ưu tiên ATK, vẫn có thể được chọn ngẫu nhiên. | Từ khóa Ore có thể xuất hiện trong điều kiện bất lợi. Chưa định giá theo dấu tăng/giảm, tier, số lượng, cộng dồn, số trận còn lại hoặc khả năng sống sót. |
 | Shop và hỗ trợ | Rời Shop giữa lượt, bỏ qua hỗ trợ khi nhận ra nút rời, giữ đội hiện có. | Chưa tính giá trị mua so với giữ Ore, chưa có công thức Craft hay chọn Help theo trạng thái đội. |
 | Trận và SKIP | Mặc định bật. Cần TURN và SKIP sáng qua hai khung hợp lệ, kể cả Boss. Tối đa ba lần mỗi trận, cách ít nhất 1,5 giây. Kết quả trong 8 giây sau lần bấm cuối là ước tính. | Không có xác nhận riêng từ game. Chưa đo được xác suất thắng hoặc lượng HP mất theo loại trận. |
@@ -59,6 +59,16 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
 
+<a id="checks053"></a>
+
+### v0.5.3 · kiểm tra ngoại tuyến
+
+- **Prepare và Auto**. Sau lệnh Prepare, `Pilot.entry` khóa gửi lặp kể cả khi sảnh còn hiển thị. Khi bật phục hồi, cần khớp nền Quest Preparation bị làm tối, bảng và các dòng chữ trên [S7](GAME_KNOWLEDGE.md) để gửi một chạm ngoài. Kiểm tra lại Area và so sánh các vùng đội hình, Memory còn thấy được. Khi đã có lần Explore trong phiên, đối chiếu thêm các ô với mẫu thu nhỏ lần trước trong RAM. Không xác định danh tính nhân vật. Lượt đầu không thể so sánh phần bị che nếu chưa có mẫu đầy đủ.
+- **Home**. Sau 15 giây, nếu vẫn thấy rõ sảnh hoặc màn chuẩn bị chưa đọc được Area và biểu tượng nhà sáng, có thể thử một lần Home → Quest → Maze Dive trước Explore. Kiểm tra từng bước trên hai khung. Khi chờ xác nhận chuyển màn hoặc Next sau Relic quá 30 giây, dừng và ghi lỗi. Màn lạ thông thường vẫn dùng giới hạn 100 giây. Nếu không chắc ADB đã chuyển lệnh Prepare, app dừng để tránh gửi lại.
+- **Linux** đạt 75/75 bài với Qt offscreen. **Windows qua Wine** đạt `MazePilot.exe --check`, 74 bài đạt, bỏ qua `test_redirected_category` do hệ điều hành không tạo liên kết thư mục. Bài này đạt trên Linux.
+- **Phát lại riêng trên cả hai môi trường**, 1080p và 720p, ADB giả lập. Ba ảnh B2 và Barter B1 cho lệnh chạm ngoài một lần, chờ qua khung tối rồi Next trên ảnh Event sáng ghép tiếp. Cặp S7 cho lệnh đóng Auto rồi Explore ở Area 50. Đã thử chuyển màn chậm, chuỗi qua Home bằng ảnh V1 và đọc lại bảy ảnh sảnh S4. Hai bộ nhận diện Auto và Relic không khớp nhầm trên 169 ảnh đối chứng D1/D2 ở 1080p. B2 và S7 đã dùng để hiệu chỉnh nên chưa ước tính được tỷ lệ chính xác trên ảnh độc lập.
+- **10 lượt mô phỏng liên tiếp** trên Linux, Performance 720p. Lặp chuỗi ảnh ghép từ V1, S7, B1/B2 trong cùng một phiên. Đếm đúng 10 lượt, mỗi lượt một Prepare, đóng Auto, Explore, đóng Relic và Next. Đây là kiểm tra trạng thái và số lệnh. Chưa đo tỷ lệ Clear, tốc độ farm hoặc độ ổn định trên LDPlayer thật.
+
 <a id="checks052"></a>
 
 ### v0.5.2 · đã kiểm thử ngoại tuyến
@@ -72,7 +82,7 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 ## Tồn đọng và bước kế
 
 1. **Rủi ro mất Ore** ở Done và Event. Giữ nguyên mã cho đến khi có quyết định. Thử các nhánh bằng phát lại và quan sát trước khi cho phép thay đổi. Xem [các điểm chờ chốt](DECISIONS.md).
-2. **Cần thử trên v0.5.2 thật** với LDPlayer 9, 1920 × 1080 DPI 280. Theo dõi SKIP Boss, Achievements Unlocked → Close → sảnh, Barter → × → Next, số dư trước/sau mua, chọn lại Area, màn thua và các tình huống hiếm. Giữ kiểm tra hồi quy 1280 × 720 DPI 240.
+2. **Cần thử trên v0.5.3 thật** với LDPlayer 9, 1920 × 1080 DPI 280. Theo dõi SKIP Boss, Achievements Unlocked → Close → sảnh, Auto → đóng → Explore, Barter → chạm ngoài → Next, số dư trước/sau mua, chọn lại Area, màn thua và các tình huống hiếm. Giữ kiểm tra hồi quy 1280 × 720 DPI 240.
 3. **Thiếu nhãn và cách đo** cho Event, Route hiếm, Relic, tỷ lệ quyết toán và cơ chế Core. Đã có số dư, tiến độ và năm tỷ lệ HP trên bản đồ để đối chiếu thủ công. Ưu tiên ảnh kết quả [Acid](GAME_KNOWLEDGE.md#acid), các nhánh chưa gặp và dữ liệu từ lượt độc lập. Chưa triển khai đọc HP hoặc chấm điểm động.
 4. **Bước kế đề xuất** là kiểm tra độ ổn định và độ phủ số liệu theo [lộ trình](ROADMAP.md). Chưa bật thu thập thêm hay đổi thuật toán.
 5. **Area mở rộng**. Khi game phát hành tầng mới, thử [ca nghiệm thu D09](ROADMAP.md#area-d09) bằng ảnh gốc và xác nhận các vùng đọc còn phù hợp.
@@ -128,7 +138,7 @@ Phát lại ngoại tuyến trên Linux với khung V1 gốc 720p và bản phó
 
 <a id="prepare-auto"></a>
 
-### Prepare có thể chạm Auto khi chuyển màn chậm
+### v0.5.2 · Prepare có thể chạm Auto khi chuyển màn chậm
 
 **Rủi ro đổi đội trước Explore.** Trên [ảnh S5, K18](GAME_KNOWLEDGE.md), điểm Prepare do `Pilot.decide` chọn là (1139, 593) trên khung 720p. `Screen.native` đổi thành (1709, 890) ở 1080p, nằm trong Auto khi giao diện đội hình xuất hiện. Điểm Explore là (1746, 1022) ở 1080p.
 
@@ -138,11 +148,11 @@ Phát lại ngoại tuyến trên Linux với khung V1 gốc 720p và bản phó
 
 **Cách tránh tạm thời trên v0.5.2**. Đặt 1 lượt. Khi MazePilot đã dừng, tự bấm Prepare trong game, kiểm tra Area và đội hình tại Quest Preparation rồi mới bắt đầu tự động. Phát lại từ đây cho Explore khi đúng Area, quay lại khi sai. Chưa thử trên LDPlayer thật. Chạy liên tục có thể gặp lại rủi ro ở lượt kế.
 
-**Khả năng vào lại từ Home**. Phát lại ngoại tuyến v0.5.2 trên Linux bằng các khung V1 giây 48, 54, 74, 77 ở 720p và bản phóng 1080p. Với mục tiêu 50, `Pilot.decide` và `commit` lần lượt cho Quest → Maze Dive → Prepare → Explore, số lượt hoàn thành vẫn bằng 0. Đây là bốn khung chọn riêng, chưa chứng minh game chuyển màn liên tục. Chưa có nhánh tự quay về Home trong game từ màn kẹt sau Auto. Xem [đề xuất phục hồi](ROADMAP.md#home-recovery).
+**Khả năng vào lại từ Home**. Phát lại ngoại tuyến v0.5.2 trên Linux bằng các khung V1 giây 48, 54, 74, 77 ở 720p và bản phóng 1080p. Với mục tiêu 50, `Pilot.decide` và `commit` lần lượt cho Quest → Maze Dive → Prepare → Explore, số lượt hoàn thành vẫn bằng 0. Đây là bốn khung chọn riêng, chưa chứng minh game chuyển màn liên tục. Bản v0.5.2 chưa có nhánh tự về Home. Xem [phục hồi trong v0.5.3](ROADMAP.md#home-recovery).
 
 <a id="relic-layouts"></a>
 
-### RELIC OBTAINED ở giữa hoặc phía trên RELIC LOST
+### v0.5.2 · RELIC OBTAINED ở giữa hoặc phía trên RELIC LOST
 
 **Đã tái hiện cả ba ảnh [B2](GAME_KNOWLEDGE.md) trên v0.5.2.** Ba bản `session.log` dài 2157, 2685 và 2706 dòng, SHA-256 lần lượt bắt đầu bằng `56cb47b282dd`, `16bb68c62659` và `68d99aa1c7b4`. Mỗi bản dài hơn chứa nguyên bản trước ở đầu. Chỉ tính mỗi sự kiện một lần. Các log không ghi phiên bản cho từng đoạn. `error.log` trùng tệp ở [ca 21:44:33](#relic-area60), số dòng khớp v0.5.1.
 

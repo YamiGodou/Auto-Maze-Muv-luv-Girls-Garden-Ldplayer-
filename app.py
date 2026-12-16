@@ -267,6 +267,8 @@ class Session:
                 )
                 with suppress(OSError):
                     save_json(self.shots / "last-error.json", detail)
+                if "auto_check" in detail:
+                    self.log("Auto · " + detail["auto_check"])
                 if "relic_check" in detail:
                     self.log(
                         "Relic · "
@@ -319,7 +321,7 @@ class Session:
                     self.log("Màn hình " + self.stats["display"])
                 elif size != s.size:
                     fail("Độ phân giải đã thay đổi. Kiểm tra LDPlayer rồi chạy lại.")
-                a = pilot.decide(s)
+                a = pilot.decide(s, time.monotonic() - progress)
                 now = time.monotonic()
                 stage = s.details.get("area_screen")
                 if stage:
@@ -378,6 +380,13 @@ class Session:
                 point = s.native(a.point)
                 if a.code != "buff":
                     pilot.choice = None
+                if not dry and a.code == "wait" and now - progress > 30:
+                    if pilot.entry:
+                        fail(
+                            "Không xác nhận được màn chuẩn bị. Đã dừng để tránh đổi đội."
+                        )
+                    if pilot.reward_closed:
+                        fail("Chưa thấy Next sáng sau khi đóng Relic.")
                 if not dry and time.monotonic() - progress > 100:
                     fail("Không tiến triển sau 100 giây. Kiểm tra nhật ký.")
                 if a.code in ("wait", "blocked", "battle"):
@@ -505,6 +514,15 @@ class Session:
                     try:
                         device.input(point)
                     except (ConnectionError, subprocess.TimeoutExpired):
+                        if pilot.entry or a.code in (
+                            "prepare",
+                            "start",
+                            "relic_obtained",
+                            "close_auto",
+                        ):
+                            fail(
+                                "Mất kết nối khi chuyển màn. Kiểm tra game trước khi tiếp tục."
+                            )
                         if a.code == "buy":
                             fail(
                                 "Mất kết nối khi mua, hãy kiểm tra số dư trước khi tiếp tục."
@@ -514,7 +532,13 @@ class Session:
                 outcome = metrics.record(
                     pilot, a, progress - start - paused_seconds, now
                 )
-                pilot.commit(a)
+                if a.code == "prepare":
+                    self.log("Đã khóa Prepare · chờ Quest Preparation")
+                if a.code == "relic_obtained":
+                    self.log("Relic · " + a.value)
+                if a.code == "start" and (pilot.home_used or pilot.auto_used):
+                    self.log("Phục hồi thành công · đã gửi Explore")
+                pilot.commit(a, s)
                 preview = None
                 self.log(a.title)
                 if outcome == "quick":

@@ -12,9 +12,9 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 
 <a id="popup-transition"></a>
 
-### Chuyển màn và thông báo Relic · đề xuất chờ chốt
+### Chuyển màn và thông báo Relic · đã triển khai v0.5.3, chờ thử thực tế
 
-Đề xuất thử riêng hai lỗi trong v0.5.3 trước khi đánh giá Hybrid AI cho v0.6. Nếu nhận ra đúng bảng Auto, ưu tiên chạm ngoài một lần theo [K20](GAME_KNOWLEDGE.md) ở vùng đã kiểm tra. Đọc lại Quest Preparation và kiểm tra đội trước khi tiếp tục. Giữ [đường về Home](#home-recovery) làm dự phòng.
+Đối chiếu [phạm vi đã thử](PROJECT_STATE.md#checks053) trước khi đánh giá Hybrid AI cho v0.6. Nếu nhận ra đúng bảng Auto, ưu tiên chạm ngoài một lần theo [K20](GAME_KNOWLEDGE.md) ở vùng đã kiểm tra. Đọc lại Quest Preparation và kiểm tra đội trước khi tiếp tục. Giữ [đường về Home](#home-recovery) làm dự phòng.
 
 1. **Giữ nguyên đội**. Phát lại [ca Prepare](PROJECT_STATE.md#prepare-auto) cả khi sảnh kéo dài, ADB chậm, tạm dừng rồi tiếp tục hoặc mất kết nối lúc gửi. Sau khi gửi Prepare một lần, khóa gửi lại cho đến khi xác định được kết quả. Nếu không rõ trạng thái, chờ có giới hạn rồi dừng. Chỉ Explore khi Quest Preparation ổn định và khớp Area. Thử cả quay lại do sai Area, mở phiên ngay tại Quest Preparation và chạy lượt kế tiếp. Không để khóa cũ chặn lượt mới.
 2. **Đóng đúng thông báo**. Thử [B1 và B2](PROJECT_STATE.md#relic-layouts) ở cả hai độ phân giải. Kiểm tra ngữ cảnh, tiêu đề, ô thưởng và nền mờ qua hai khung. Khi chắc chắn đây là thông báo nhận Relic, thử đóng một lần ở vùng ngoài đã kiểm tra. Đọc lại màn hình, chỉ tiếp tục nếu thông báo đã biến mất và Next sáng. Nếu còn lớp phủ hoặc nhận diện mâu thuẫn, không bấm xuyên hay thử liên tục.
@@ -22,11 +22,11 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 
 <a id="home-recovery"></a>
 
-### Về Home trước Explore · phương án dự phòng chưa chốt
+### Về Home trước Explore · dự phòng v0.5.3
 
 - Giữ điểm Prepare và khóa bấm lặp. Chỉ cân nhắc phục hồi khi chắc chắn chưa bắt đầu lượt, nhận ra màn cụ thể và nút Home trong game đang dùng được. Không bấm theo tọa độ khi gặp màn lạ, cửa sổ che nút, Event, trận hoặc Tune-up.
-- Đề xuất tối đa một lần phục hồi cho mỗi lần chuẩn bị lượt. Kiểm tra từng màn Home → Quest → Maze Dive, giữ số lượt và mục tiêu. Đọc lại Start Area ở sảnh theo [K19](GAME_KNOWLEDGE.md), kiểm tra Area ở Quest Preparation. Không tính lần quay về này là hoàn thành lượt.
-- Khi nghi đã chạm Auto, chỉ tiếp tục nếu kiểm chứng được đội hình và Player Memory vẫn như ban đầu. Thiếu căn cứ, có hộp thoại lạ hoặc phục hồi thất bại thì dừng báo người chơi. Chưa xác minh [H05](GAME_KNOWLEDGE.md).
+- Tối đa một lần phục hồi qua Home cho mỗi lần chuẩn bị lượt. Kiểm tra từng màn Home → Quest → Maze Dive, giữ số lượt và mục tiêu. Đọc lại Start Area ở sảnh theo [K19](GAME_KNOWLEDGE.md), kiểm tra Area ở Quest Preparation. Không tính lần quay về này là hoàn thành lượt.
+- Đối chiếu vùng đội hình và Memory nhìn thấy khi đóng Auto, thêm các ô đã lưu trong RAM ở lượt trước nếu có. Nếu phát hiện khác biệt, có hộp thoại lạ hoặc phục hồi thất bại thì dừng báo người chơi. Chưa xác minh [H05](GAME_KNOWLEDGE.md).
 
 <a id="area-d09"></a>
 

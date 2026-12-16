@@ -158,7 +158,7 @@ def main():
         ],
         check=True,
     )
-    shutil.make_archive(str(OUT) + "-0.5.2-win64", "zip", OUT.parent, OUT.name)
+    shutil.make_archive(str(OUT) + "-0.5.3-win64", "zip", OUT.parent, OUT.name)
 
 
 if __name__ == "__main__":

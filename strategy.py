@@ -149,6 +149,7 @@ def next_delay(mode, action):
 
 
 WAIT = Action("wait", "Chờ nhận diện")
+CLOSE_AUTO = Action("close_auto", "Phục hồi 1/1 · đóng bảng Auto", (290, 658))
 
 
 class Pilot:
@@ -165,6 +166,10 @@ class Pilot:
         if self.cfg["extra"]:
             self.queue += [k for k in ITEMS if k not in self.queue]
         self.choice = None
+        self.entry = None
+        self.exploring = False
+        self.team = self.visible_team = None
+        self.home_used = self.auto_used = self.reward_closed = False
         self.reset_area_search()
 
     def reset_area_search(self):
@@ -186,8 +191,78 @@ class Pilot:
             or (action.code == "back" and self.area_backs >= 2)
         )
 
-    def decide(self, s):
+    def preparation(self, s):
         area = self.cfg["area"]
+        actual = s.prepared_area()
+        s.details.update(area_screen="prep", area_read=actual, area_target=area)
+        if actual is None:
+            return WAIT
+        if actual != area:
+            return Action("back", f"Area {actual} chưa đúng, chọn lại", (49, 30))
+        if (self.home_used or self.auto_used) and any(
+            not s.team_matches(ref)
+            for ref in (self.team, self.visible_team)
+            if ref is not None
+        ):
+            return Action(
+                "wait",
+                "Đội hình hoặc Memory khác sau phục hồi. Kiểm tra trước khi tiếp tục.",
+            )
+        return Action("start", f"Bắt đầu Area {area}", (1164, 681), delay=3)
+
+    def entry_action(self, s, elapsed):
+        # Only a fresh pair of frames of the expected destination can advance.
+        # The Home detour is allowed once, before Explore, never mid-run.
+        s.details.update(
+            entry=self.entry, home_used=self.home_used, auto_used=self.auto_used
+        )
+        if self.entry == "home":
+            if s.has("home", "gifts"):
+                return Action("quest", "Mở Quest", (771, 668), delay=2)
+            return WAIT
+        if self.entry == "quest":
+            if s.has("quest", "maze"):
+                return Action("maze", "Vào Maze Dive", (1118, 249), delay=2)
+            return WAIT
+        lobby = s.has("dive", "selectArea", "prepare")
+        if self.entry == "lobby":
+            if lobby and s.game_home_visible():
+                return Action("returned", "Đã về Maze Dive · kiểm tra lại Area")
+            return WAIT
+        prep = s.has("prep", "explore")
+        if prep:
+            action = self.preparation(s)
+            if action != WAIT:
+                return action
+        if (
+            not prep
+            and not lobby
+            and self.cfg["recover"]
+            and not self.auto_used
+            and s.auto_dialog()
+        ):
+            return CLOSE_AUTO
+        if (
+            elapsed >= 15
+            and self.cfg["recover"]
+            and not self.home_used
+            and (lobby or prep)
+            and s.game_home_visible()
+        ):
+            return Action(
+                "recover_home", "Phục hồi 1/1 · về Home trong game", (1089, 35)
+            )
+        return Action("wait", "Đã khóa Prepare · chờ Quest Preparation")
+
+    def decide(self, s, elapsed=0):
+        area = self.cfg["area"]
+        if self.entry:
+            return self.entry_action(s, elapsed)
+        if self.reward_closed:
+            # Never repeat a dismissal or select an option behind the overlay.
+            if not s.relic_popup() and s.event() == (1153, 667):
+                return Action("event", "Đã đóng Relic · Next", (1153, 667))
+            return Action("wait", "Đang chờ Next sáng sau Relic")
         if s.has("skip", threshold=0.72):
             ready = self.skip_count == 0 or time.monotonic() - self.last_skip >= 1.5
             if self.cfg["skip"] and ready and self.skip_count < 3 and s.can_skip():
@@ -195,7 +270,12 @@ class Pilot:
                 return Action("skip", f"SKIP · {attempt}/3", (1201, 66), attempt, 1.35)
             return Action("battle", "Đang chiến đấu")
         if s.relic_popup():
-            return Action("relic_obtained", "Đóng RELIC OBTAINED", (1237, 43))
+            return Action(
+                "relic_obtained",
+                "Đóng RELIC OBTAINED",
+                (300, 550),
+                s.details.get("relic_layout", "standard"),
+            )
         if s.achievements_unlocked():
             return Action("achievement", "Đóng Achievements Unlocked", (640, 649))
         if self.pending_quit and s.discard_warning():
@@ -270,19 +350,15 @@ class Pilot:
         if s.has("dive", "selectArea", "prepare"):
             if self.finishing:
                 return Action("complete", "Đã trở về Maze Dive")
+            if self.exploring:
+                return WAIT
             current = s.lobby_area()
             s.details.update(area_screen="lobby", area_read=current, area_target=area)
             if current != area and (current is not None or not self.verified):
                 return Action("open", "Mở danh sách Area", (1118, 167), current)
             return Action("prepare", "Dùng đội hình hiện tại", (1139, 593), current)
         if s.has("prep", "explore"):
-            actual = s.prepared_area()
-            s.details.update(area_screen="prep", area_read=actual, area_target=area)
-            if actual is None:
-                return WAIT
-            if actual != area:
-                return Action("back", f"Area {actual} chưa đúng, chọn lại", (49, 30))
-            return Action("start", f"Bắt đầu Area {area}", (1164, 681), delay=3)
+            return WAIT if self.exploring else self.preparation(s)
         if s.has("leave") and s.score("status") > 0.42:
             return Action("leave", "Bỏ qua hỗ trợ / Shop trong Maze", (1150, 670))
         if s.has("helper", "ok"):
@@ -295,6 +371,13 @@ class Pilot:
             return Action(
                 "login", "Vào game bằng phiên đã đăng nhập", (636, 626), delay=5
             )
+        if (
+            self.cfg["recover"]
+            and not self.exploring
+            and not self.auto_used
+            and s.auto_dialog() is True
+        ):
+            return CLOSE_AUTO
         event = s.event()
         if event:
             return Action("event", "Event · lựa chọn đầu / tiếp tục", event)
@@ -347,7 +430,32 @@ class Pilot:
             )
         return Action("done", f"Hết lựa chọn · còn {ore} Ore", (1164, 664), ore, 2)
 
-    def commit(self, a):
+    def commit(self, a, screen=None):
+        if a.code == "close_auto":
+            self.entry = "auto"
+            self.auto_used = True
+            self.visible_team = (
+                screen.team_sample(visible_only=True) if screen else None
+            )
+        elif a.code == "prepare":
+            self.entry = "prepare"
+        elif a.code == "recover_home":
+            self.entry = "home"
+            self.home_used = True
+        elif self.entry == "home" and a.code == "quest":
+            self.entry = "quest"
+        elif self.entry == "quest" and a.code == "maze":
+            self.entry = "lobby"
+        elif a.code in ("back", "returned", "start", "complete", "login"):
+            self.entry = None
+            self.verified = False
+        if a.code in ("start", "complete", "login"):
+            self.exploring = a.code == "start"
+            self.home_used = self.auto_used = False
+            self.visible_team = None
+        if a.code == "start" and screen is not None:
+            self.team = screen.team_sample()
+        self.reward_closed = a.code == "relic_obtained"
         if a.code in ("route", "battle_end", "start", "complete", "results"):
             self.skip_count = 0
             self.last_skip = 0.0
