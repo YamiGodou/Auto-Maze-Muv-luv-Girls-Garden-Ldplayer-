@@ -6,15 +6,15 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 
 - Chạy quan sát trước trên LDPlayer 9, 1080p DPI 280. Đề xuất đợt 5–10 lượt Area 50 với cùng đội, cấu hình và chế độ để tìm lỗi kỹ thuật. Ghi riêng can thiệp tay, thời gian ADB, nhận diện, từ lúc SKIP sáng đến thao tác, lỗi chuyển màn, số dư và thời gian cuối lượt. Dùng ảnh phát lại để kiểm tra lại ở 720p.
 - Kiểm tra riêng Boss, Achievements, Barter, chọn Area, Defeat, OCR số dư và mua MAX. Làm rõ phương án khi tắt tự mua hoặc còn dư. Không tiêu Ore để thử nhánh chưa được phép.
-- Khi được duyệt, bổ sung thống kê từng lượt tại máy và phân loại kết quả trước khi tối ưu chiến thuật. Đối chiếu số dư đầu Tune-up với Search Results, khoản đã chi và dư. Không cần bật lưu ảnh để dùng thống kê.
+- v0.6 đã có [lịch sử từng lượt tại máy](PROJECT_STATE.md#checks06). Tiếp theo kiểm tra độ phủ thực tế, thời gian tới lần mua đầu theo số mục LvMAX, rồi xác minh nhãn kết quả trước khi tối ưu chiến thuật. Đối chiếu số dư đầu Tune-up với Search Results, khoản đã chi và dư. Không cần bật lưu ảnh để dùng thống kê.
 
 **Điều kiện chuyển bước**. Truy được từng lượt từ bắt đầu đến kết cục hoặc lý do thiếu dữ liệu. Không có giao dịch lặp hay hành động ngoài phạm vi trong bộ kiểm tra. Báo tỷ lệ thiếu và các ca chưa giải quyết. Đợt thí điểm không đủ để tự đổi Area.
 
 <a id="popup-transition"></a>
 
-### Chuyển màn và thông báo kết quả · đã triển khai v0.5.3–v0.5.4, chờ thử thực tế
+### Chuyển màn và thông báo kết quả · đã triển khai v0.5.3–v0.5.4, đã có log thử một phần
 
-Đối chiếu [phạm vi đã thử](PROJECT_STATE.md#checks053) trước khi đánh giá Hybrid AI cho v0.6. Nếu nhận ra đúng bảng Auto, ưu tiên chạm ngoài một lần theo [K20](GAME_KNOWLEDGE.md) ở vùng đã kiểm tra. Đọc lại Quest Preparation và kiểm tra đội trước khi tiếp tục. Giữ [đường về Home](#home-recovery) làm dự phòng.
+Đối chiếu [phạm vi đã thử](PROJECT_STATE.md#checks053) trước khi đánh giá mô hình bổ sung. Nếu nhận ra đúng bảng Auto, ưu tiên chạm ngoài một lần theo [K20](GAME_KNOWLEDGE.md) ở vùng đã kiểm tra. Đọc lại Quest Preparation và kiểm tra đội trước khi tiếp tục. Giữ [đường về Home](#home-recovery) làm dự phòng.
 
 1. **Giữ nguyên đội**. Phát lại [ca Prepare](PROJECT_STATE.md#prepare-auto) cả khi sảnh kéo dài, ADB chậm, tạm dừng rồi tiếp tục hoặc mất kết nối lúc gửi. Sau khi gửi Prepare một lần, khóa gửi lại cho đến khi xác định được kết quả. Nếu không rõ trạng thái, chờ có giới hạn rồi dừng. Chỉ Explore khi Quest Preparation ổn định và khớp Area. Thử cả quay lại do sai Area, mở phiên ngay tại Quest Preparation và chạy lượt kế tiếp. Không để khóa cũ chặn lượt mới.
 2. **Phục hồi sau thông báo**. Đối chiếu [kết quả v0.5.4](PROJECT_STATE.md#checks054) với lượt mới qua Event và Unknown. Đếm số lần chạm ngoài thành công, phải dùng ×, bị dừng và bấm nhầm. Thử cả trở về bản đồ và mở phiên giữa popup. Kiểm tra cấu hình tắt khôi phục và Chỉ quan sát.
@@ -38,7 +38,7 @@ Xem [phạm vi đã thử](PROJECT_STATE.md#checks052). Theo [D09](DECISIONS.md)
 - Phát lại danh sách đi qua mốc 200, kiểm tra số trên hàng được chọn, ở sảnh và tại Quest Preparation. Chỉ bấm Explore khi đọc đúng số đã yêu cầu. Ghi riêng phần chưa kiểm chứng trên game thật.
 - Nếu tầng chưa mở, không tồn tại hoặc chưa đọc chắc chắn, giới hạn số lần tìm và báo rõ cho người chơi. Không tự hạ xuống 200, đổi sang tầng gần nhất hoặc cuộn vô hạn.
 
-## 2 · Nhận diện có kiểm chứng · ứng viên v0.6
+## 2 · Nhận diện có kiểm chứng · đánh giá sau v0.6
 
 - **Hybrid AI cho popup**. Giữ kiểm tra hình ảnh nhẹ ở luồng chính. So sánh OCR nhiều vị trí với một bộ phân loại ảnh nhỏ chạy CPU cục bộ khi dấu hiệu lớp phủ có mặt nhưng bố cục quen thuộc không khớp. Cho phép trả về “chưa biết”. Bộ phân loại chỉ đề xuất loại màn, luồng thao tác vẫn phải xác nhận trước và sau khi bấm. Chỉ cân nhắc thêm mô hình nếu có lợi trên lượt mới. Lỗi gửi lại Prepare cần kiểm soát riêng dù nhận diện đúng.
 - Đo riêng số popup bị bỏ sót, đóng nhầm, đã gửi đóng nhưng lớp phủ còn hiện và thời gian tới Next hợp lệ. Chia theo bố cục và phiên, kiểm tra thêm khi đổi phiên bản game. Không dùng lại ba ảnh đã chọn vùng OCR để ước lượng kết quả trên lượt mới.

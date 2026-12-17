@@ -400,6 +400,8 @@ def theme(dark, night=False):
     QCheckBox {{spacing:9px; min-height:24px;}}
     QCheckBox#toggle::indicator {{ width:0px; height:0px; }}
     QCheckBox#toggle {{spacing:0px;font-weight:600;}}
+    QTableWidget {{background:{field}; alternate-background-color:{card}; border:1px solid {border}; selection-background-color:{soft}; selection-color:{accent}; }}
+    QHeaderView::section {{background:{soft};color:{text};padding:6px;border:0;}}
     QListWidget,QPlainTextEdit {{background:{field};border:1px solid {border};border-radius:8px;outline:none;padding:4px;}}
     QListWidget::item {{padding:9px 10px;border-radius:6px;}}
     QListWidget::item:hover {{background:{hover};}}

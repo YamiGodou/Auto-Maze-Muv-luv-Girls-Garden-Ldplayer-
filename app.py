@@ -1,5 +1,6 @@
 """Portable automation sessions. Each session owns a worker, reader and ADB target."""
 
+import csv
 import json
 import re
 import subprocess
@@ -17,7 +18,7 @@ import cv2
 from dataset import Dataset, category
 from device import Device
 from language import translate
-from metrics import Metrics
+from metrics import Metrics, append_run
 from strategy import DEFAULT, INTERVALS, Pilot, next_delay, validate
 from vision import ROOT, Reader, Screen
 
@@ -214,11 +215,28 @@ class Session:
             if self.stats["state"] not in ("Hoàn tất", "Cần kiểm tra"):
                 self.stats["state"] = "Đã dừng"
 
+    def save_run(self, row):
+        try:
+            with self.lock:
+                append_run(self.logs_dir / "runs.csv", row)
+        except (OSError, ValueError, csv.Error):
+            self.log("Không lưu được lịch sử lượt. Kiểm tra runs.csv.")
+
     def loop(self, cfg, device):
+        metrics = Metrics(self.save_run)
+        status = "error"
+        try:
+            self._play(cfg, device, metrics)
+            status = "stopped"
+        finally:
+            if metrics.active is not None:
+                metrics.finish(time.monotonic(), status)
+                self.stats.update(**metrics.snapshot())
+
+    def _play(self, cfg, device, metrics):
         pilot = Pilot(cfg)
         cfg = pilot.cfg
         self.dataset = Dataset(self.root, self.key)
-        metrics = Metrics()
         active_delay, wait_delay, battle_delay = INTERVALS[pilot.cfg["performance"]]
         reader = Reader()
         for attempt in range(4):
@@ -300,6 +318,7 @@ class Session:
         while not self.stop.wait(delay):
             delay = active_delay
             if self.pause.is_set():
+                metrics.observe(time.monotonic(), "paused")
                 self.stats["state"] = "Tạm dừng"
                 if pause_start is None:
                     pause_start = time.monotonic()
@@ -308,6 +327,7 @@ class Session:
                 progress = time.monotonic()
                 continue
             if pause_start is not None:
+                metrics.observe(time.monotonic(), None)
                 paused_seconds += time.monotonic() - pause_start
                 pause_start = waiting_since = None
             self.stats.update(
@@ -332,6 +352,8 @@ class Session:
                     fail("Độ phân giải đã thay đổi. Kiểm tra LDPlayer rồi chạy lại.")
                 a = pilot.decide(s, time.monotonic() - progress)
                 now = time.monotonic()
+                metrics.observe(now, "wait" if a.code in ("wait", "blocked") else None)
+                self.stats["wait_seconds"] = metrics.wait_seconds
                 stage = s.details.get("area_screen")
                 if stage:
                     area_read = s.details["area_read"]
@@ -383,6 +405,7 @@ class Session:
                     and balance == previous_balance
                     and balance != last_tune
                 ):
+                    metrics.confirm_balance(now, balance)
                     self.log(f"Tune-up · {balance} Ore · {s.details['balance_reader']}")
                     last_tune = balance
                 previous_balance = balance
@@ -459,6 +482,7 @@ class Session:
                         ):
                             device.launch(game)
                             relaunch += 1
+                            metrics.recovered()
                             self.log("Mở lại game từ màn hình Android.")
                             progress = time.monotonic()
                             self.stop.wait(6)
@@ -541,7 +565,7 @@ class Session:
                         raise
                 progress = time.monotonic()
                 outcome = metrics.record(
-                    pilot, a, progress - start - paused_seconds, now
+                    pilot, a, progress, balance, s.details.get("relic_method")
                 )
                 if a.code == "prepare":
                     self.log("Đã khóa Prepare · chờ Quest Preparation")
@@ -573,7 +597,7 @@ class Session:
                 self.stats.update(
                     **metrics.snapshot(),
                     runs=pilot.runs,
-                    earned=pilot.earned,
+                    earned=metrics.ore,
                     purchases=pilot.purchases,
                 )
                 if a.code == "complete" and cfg["runs"] and pilot.runs >= cfg["runs"]:
@@ -594,6 +618,7 @@ class Session:
                 previous_balance = None
                 if not cfg["recover"] or failures > 3:
                     fail(str(e))
+                metrics.recovered()
                 self.log(f"Kết nối lại ADB · lần {failures}/3")
                 self.stop.wait(failures * 2)
 

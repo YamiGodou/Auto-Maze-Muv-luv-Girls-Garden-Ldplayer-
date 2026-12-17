@@ -10,6 +10,7 @@ import numpy as np
 
 from app import Session
 from device import Device
+from metrics import recent_runs
 from strategy import DEFAULT, ITEMS, Action, Pilot, classify, validate
 from vision import _AREA_ASPECT, _AREA_MASKS, FEATURES, Reader, Screen
 
@@ -952,7 +953,9 @@ class Replay(unittest.TestCase):
         d = Mock()
         d.connect.return_value = "emulator-5554"
         d.package.return_value = "test.game"
-        session = Session()
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        session = Session(root=Path(folder.name))
         session.log = Mock()
         clock = [1.0]
 
@@ -967,7 +970,13 @@ class Replay(unittest.TestCase):
         self.assertGreater(session.stats["last_run"], 0)
         self.assertEqual(session.stats["saved"], 0)
         self.assertEqual(session.stats["runs"], 1)
-        self.assertEqual(session.stats["earned"], 1118)
+        history = recent_runs(session.logs_dir / "runs.csv")
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["status"], "complete")
+        self.assertEqual(history[0]["results_ore"], "1118")
+        self.assertEqual(history[0]["purchases"], "3")
+        self.assertEqual(session.stats["earned"], int(history[0]["settled_ore"]))
+        self.assertEqual(session.stats["measured"], 1)
         self.assertEqual(session.stats["purchases"], 3)
         self.assertEqual(d.input.call_count, len(seq) - 2)
         self.assertEqual(
@@ -980,13 +989,16 @@ class Replay(unittest.TestCase):
         )
 
     def test_dry(self):
-        s = Session()
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        s = Session(root=Path(folder.name))
         s.log = Mock()
         s.stop.wait = Mock(side_effect=[False, False, True])
         d = Mock()
         d.connect.return_value = "emulator-5554"
         d.snap.return_value = self.frame(392)
         s.loop(DEFAULT, d)
+        self.assertFalse((s.logs_dir / "runs.csv").exists())
         d.input.assert_not_called()
         d.launch.assert_not_called()
 

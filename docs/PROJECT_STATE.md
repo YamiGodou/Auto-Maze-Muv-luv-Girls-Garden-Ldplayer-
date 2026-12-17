@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**Bản hiện tại là v0.5.4 Windows x64**. Đối chiếu thẻ `v0.5.4`, bản trước v0.5.3 (`c61b215`). Xem [changelog](../CHANGELOG.md), [D11](DECISIONS.md) và [kiểm tra ngoại tuyến](#checks054). Giữ nguyên chiến thuật, quyền mua và chính sách lưu ảnh.
+**Bản hiện tại là v0.6 Windows x64**. Đối chiếu thẻ `v0.6`, bản trước v0.5.4 (`3fb9ba1`). Xem [changelog](../CHANGELOG.md), [D12](DECISIONS.md) và [kiểm tra ngoại tuyến](#checks06). Giữ nguyên chiến thuật, nhận diện, quyền mua và chính sách lưu ảnh.
 
 Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
@@ -24,7 +24,7 @@ Repo [YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-](https://github.com/Yam
 | `app.py` · `Session.loop`, `Slots` và `device.py` · `Device` | Phiên riêng từng thiết bị, ảnh và thao tác ADB cục bộ. Khi chạy tự động, hai ảnh phải cho cùng hành động và số dư liên quan. Kiểm tra ứng dụng Android ở trước khi gửi lệnh. Ghi thống kê rồi cập nhật trạng thái qua `Pilot.commit`. Có dừng, tạm dừng, phục hồi có giới hạn và chế độ quan sát. |
 | `vision.py` · `Screen`, `Reader` | Chuẩn hóa khung hình về 1280 × 720, đổi lại tọa độ thiết bị khi bấm. OpenCV, mẫu `features.json`, mẫu số sảnh `area_digits.json`, bộ phân loại số danh sách và Ore `digits.json`, OCR Tesseract tiếng Anh trong `tessdata/`. Chạy CPU cục bộ. |
 | `strategy.py` · `DEFAULT`, `validate`, `classify`, `Pilot` | Kiểm tra thiết lập, chọn hành động, xác nhận chuyển trạng thái. `decide` vẫn đọc trực tiếp `Screen` và trả `Action` có điểm bấm. Chưa có bộ quy tắc chỉ nhận dữ liệu độc lập với UI. |
-| `metrics.py`, `dataset.py` | Thống kê theo phiên. Lưu ảnh có đồng ý riêng, lọc trùng, giới hạn dung lượng, xuất ZIP thủ công. Xem [quyền riêng tư](../README.md#quyen-rieng-tu). |
+| `metrics.py`, `dataset.py` | Thống kê theo phiên, lịch sử CSV theo hồ sơ. Lưu ảnh có đồng ý riêng, lọc trùng, giới hạn dung lượng, xuất ZIP thủ công. Xem [quyền riêng tư](../README.md#quyen-rieng-tu). |
 | `test_pilot.py`, `test_privacy.py`, `test_desktop.py` | Mô phỏng và phát lại, quyền riêng tư, thời gian, hồ sơ và giao diện. Xem [cách chạy](../README.md#build). |
 
 Cấu hình portable nằm trong `config/desktop.json`, `config/settings.json` và `config/player-*.json` cho hồ sơ bổ sung. `validate` chỉ lấy khóa trong `DEFAULT`, kiểm tra kiểu và yêu cầu thứ tự Route, buff là hoán vị hợp lệ. Thêm một khóa chiến thuật lạ vào JSON sẽ không kích hoạt tính năng. Khi mở lại, chế độ quan sát được bật. Chấp thuận ghi ảnh không được lưu vào cấu hình.
@@ -37,7 +37,7 @@ Tra `logs/session.log`, `previous.log` sau luân chuyển, `error.log` nếu có
 
 Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành công mọi nhánh trên game. Giá trị mặc định có thể khác hồ sơ đang dùng.
 
-| Luồng | Mã v0.5.4 | Khoảng cách với đặc tả |
+| Luồng | Mã v0.6 | Khoảng cách với đặc tả |
 |---|---|---|
 | Area và đội | Mặc định 50, 1 lượt. Nhập Area nguyên dương đã mở khóa, 0 lượt để lặp. Đội sẵn có. Đọc từng chữ số ở sảnh, dò hàng theo thứ tự, kiểm tra ở Quest Preparation trên hai khung trước Explore. | Đã triển khai [D09](DECISIONS.md). Chưa có ảnh thật trên 200, chưa biết danh sách đã clear hay độ khỏe đội. Eco, Balanced và Performance chỉ đổi nhịp xử lý. Chưa có Auto Area. |
 | Route | `Screen.route` chỉ xét cột SELECT. `Pilot.decide` ưu tiên **Boss → Unknown → Event → Risky Battle → Battle → Shop → Rest → Help**. Người dùng đổi thứ tự năm mục giữa. Cùng loại thì ưu tiên hàng gần vị trí đang chọn. Unknown dựa OCR chứa `unk` hoặc `???` khi khớp mẫu yếu. | Boss được ưu tiên cả khi còn lựa chọn khác. Chưa phân biệt Boss bắt buộc, chưa chấm điểm theo HP, tiến độ, Ore hay Relic. Chưa có nhánh riêng cho Random hoặc Craft. |
@@ -46,7 +46,7 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 | Shop và hỗ trợ | Rời Shop giữa lượt, bỏ qua hỗ trợ khi nhận ra nút rời, giữ đội hiện có. | Chưa tính giá trị mua so với giữ Ore, chưa có công thức Craft hay chọn Help theo trạng thái đội. |
 | Trận và SKIP | Mặc định bật. Cần TURN và SKIP sáng qua hai khung hợp lệ, kể cả Boss. Tối đa ba lần mỗi trận, cách ít nhất 1,5 giây. Kết quả trong 8 giây sau lần bấm cuối là ước tính. | Không có xác nhận riêng từ game. Chưa đo được xác suất thắng hoặc lượng HP mất theo loại trận. |
 | Tune-up | `Pilot.tune` mặc định `spend=true`, `extra=false`, MAX. Danh sách ban đầu gồm `202` Mining / Technical Report rồi `100` Type Gear / Physical / Sensor. Có 42 vị trí Daily I/II, Type Gear, Mining, Artifacts. Bỏ qua LvMAX và nút không mua được. Chờ khi chưa rõ tab, nút hay số dư. Sau mua phải thấy Ore giảm. | Chưa định giá chi tiết theo cap, giá, tồn kho và tiền tệ. Disk và Unit chưa hỗ trợ. **Tắt tự mua vẫn có thể bấm Done và xác nhận bỏ Ore dư**. Hết lựa chọn cũng có thể Done. Đặc tả muốn dừng khi tắt tự mua. Chưa đổi hành vi này. |
-| Kết thúc và số liệu | Đọc `Screen.total()` ở Search Results. `complete` khi trở lại Maze Dive sau Tune-up. Thắng và thua đều có thể được tính lượt. `Metrics.record` tính từ Explore đến khi về sảnh, trừ thời gian tạm dừng. Ore/giờ lấy Final Total, thiếu được cộng 0. | Chưa tách kết quả Clear, Defeat, thoát sớm, bị ép kết thúc và mất dữ liệu. Chưa có [Ore/phút theo quyết toán](MAZE_FARM_STRATEGY.md#measure), lịch sử theo chiến thuật hoặc tự quyết định bỏ lượt. |
+| Kết thúc và số liệu | `complete` khi trở lại Maze Dive sau Tune-up. [Đo Ore/phút](MAZE_FARM_STRATEGY.md#measure) và lịch sử theo hồ sơ từ Explore. | Chưa tách Clear, Defeat, thoát sớm, bị ép kết thúc và can thiệp tay. Chưa phân nhóm theo đội hoặc chính sách. |
 
 ## Mức kiểm chứng
 
@@ -59,11 +59,23 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
 
+<a id="checks06"></a>
+
+### v0.6 · lịch sử và tốc độ theo số dư đầu Tune-up
+
+- **Trong mã**. `Session.loop` hoàn tất dòng lịch sử khi về sảnh, dừng hoặc lỗi có xử lý. Mất điện hoặc kết thúc tiến trình đột ngột có thể mất dòng đang chạy. Không nhập lại log cũ. Xem [hướng dẫn](../README.md#tieng-viet). `fallback_reads` đếm các lần xử lý popup bằng khoảng cách chữ hoặc nền. `recoveries` gồm xử lý Auto, Home, thử ×, kết nối lại và mở lại game. Đếm nỗ lực, không suy ra thành công.
+- **Ngoại tuyến**. Linux, Qt offscreen, ảnh phát lại và ADB mô phỏng đạt 84/84. Bộ Windows qua Wine đạt 83/84, bỏ qua `test_redirected_category` vì hệ điều hành không tạo liên kết thư mục. `MazePilot.exe --check` đạt. Đã kiểm tra số dư 0, số thiếu, nguồn Search Results riêng, tổng có trọng số thời gian, tạm dừng, lượt gián đoạn, tệp không hợp lệ, tách hồ sơ và xuất CSV.
+- **Hồi quy**. Kiểm tra ngoài bộ unit test ở 720p và 1080p với 7 Area, các bố cục Relic và màn Run. Trên 169 ảnh đối chứng ở mỗi kích thước, không nhận nhầm popup, phân loại 3 Next, 7 tùy chọn và 159 trường hợp không bấm.
+- **Chưa thử trên LDPlayer thật**. Đối chiếu `runs.csv` với giờ Explore, xác nhận số dư đầu, lệnh mua đầu và giờ về sảnh. Kiểm tra lượt thua có Ore, mất kết nối và tạm dừng. Năm lượt bên dưới thuộc bản trước. Chưa có bằng chứng cần thêm mô hình popup.
+
 <a id="checks054"></a>
 
 ### v0.5.4 · nhận diện kết quả và phục hồi
 
-**Phản hồi sau phát hành**. Người dùng đã thử 5 lượt và chưa thấy lỗi. Chưa có log riêng của đợt này để xác định Area, số lần gặp từng bố cục, can thiệp tay, kết quả hay Ore/phút. Không quy đổi phản hồi này thành 5 Clear hoặc xác nhận mọi nhánh đã chạy.
+**Đối chiếu sau phát hành**. Người chơi báo 5 lượt liên tiếp chưa thấy lỗi. Dùng riêng dòng 8212–9089 của log có SHA-256 bắt đầu `94bbc8762977`, từ 16:41:30 đến 17:06:22. Cả 5 lượt Area 60 về sảnh, số dư đầu Tune-up theo log lần lượt 1434, 391, 1085, 1550, 1721 và cuối mỗi lượt đều 0. Tổng 6181 Ore trên 1469 giây Explore → sảnh, đạt 252,46 Ore/phút. Tính cả khoảng giữa lượt và chuẩn bị đầu phiên là 1492 giây. Chưa đối chiếu ảnh số dư, can thiệp tay hoặc nhãn kết cục. Không quy thành 5 Clear.
+
+- 64 trận có SKIP, gồm 15 Boss, 67 lần bấm. Cả 64 có kết quả trong 8 giây sau lần bấm cuối, chưa chứng minh SKIP thành công tuyệt đối. Cả 4 lần đóng Relic đều có Next tiếp theo, 3 lần OCR và 1 lần dựa vào khoảng cách chữ. Không thấy cảnh báo chờ nhận diện 8 giây.
+- Từ số dư đầu đến lúc về sảnh khoảng 235 giây, trong đó 168 giây đến lệnh mua đầu tiên. Log có 57 lần bỏ qua LvMAX trong toàn bộ Tune-up. Chưa tách được thời gian chuyển tab, đọc số và tải game. Chưa có căn cứ bỏ kiểm tra hoặc đổi thứ tự mua.
 
 - **Trong mã**. Xét dấu ×, nền tối, dải màu, khung thẻ và tiêu đề. Khi OCR không khớp, kiểm tra bố cục chữ hoặc khung thẻ rõ với Next mờ bên dưới. Không cần mẫu từng icon. Chạm ngoài một lần. Khi bật khôi phục và sau ít nhất 3 giây, chỉ cho phép một lần × nếu nhận lại cùng popup trên hai khung. Không bấm phương án Event lúc chờ. Sau khi đóng, yêu cầu Next sáng đúng khung hoặc xác nhận bản đồ. Dừng khi chờ quá 30 giây. Nếu trang vừa bấm Next chưa thay đổi, tiếp tục chờ với giới hạn không tiến triển thông thường.
 - **Chẩn đoán**. Tách lựa chọn đầu và Next. Nhật ký ghi bố cục, cách đối chiếu hoặc điểm Next và vị trí khung. Khi dừng, kiểm tra `event_check` và `relic_check` trong `last-error.json`. Mẫu so sánh trang ở RAM, không lưu chuỗi OCR tự do.
@@ -94,7 +106,7 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 ## Tồn đọng và bước kế
 
 1. **Rủi ro mất Ore** ở Done và Event. Giữ nguyên mã cho đến khi có quyết định. Thử các nhánh bằng phát lại và quan sát trước khi cho phép thay đổi. Xem [các điểm chờ chốt](DECISIONS.md).
-2. **Cần thử trên v0.5.4 thật** với LDPlayer 9, 1920 × 1080 DPI 280. Theo dõi SKIP Boss, Achievements Unlocked → Close → sảnh, Auto → đóng → Explore, Barter, Odd Pit, Big Fish, Run → Next, số dư trước/sau mua, chọn lại Area, màn thua và các tình huống hiếm. Giữ kiểm tra hồi quy 1280 × 720 DPI 240.
+2. **Cần thử trên v0.6 thật** với LDPlayer 9, 1920 × 1080 DPI 280. Theo dõi SKIP Boss, Achievements Unlocked → Close → sảnh, Auto → đóng → Explore, Barter, Odd Pit, Big Fish, Run → Next, số dư trước/sau mua, chọn lại Area, màn thua và các tình huống hiếm. Giữ kiểm tra hồi quy 1280 × 720 DPI 240.
 3. **Thiếu nhãn và cách đo** cho Event, Route hiếm, Relic, tỷ lệ quyết toán và cơ chế Core. Đã có số dư, tiến độ và năm tỷ lệ HP trên bản đồ để đối chiếu thủ công. Ưu tiên ảnh kết quả [Acid](GAME_KNOWLEDGE.md#acid), các nhánh chưa gặp và dữ liệu từ lượt độc lập. Chưa triển khai đọc HP hoặc chấm điểm động.
 4. **Bước kế đề xuất** là kiểm tra độ ổn định và độ phủ số liệu theo [lộ trình](ROADMAP.md). Chưa bật thu thập thêm hay đổi thuật toán.
 5. **Area mở rộng**. Khi game phát hành tầng mới, thử [ca nghiệm thu D09](ROADMAP.md#area-d09) bằng ảnh gốc và xác nhận các vùng đọc còn phù hợp.

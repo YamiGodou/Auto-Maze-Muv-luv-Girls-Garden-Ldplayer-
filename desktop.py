@@ -1,5 +1,6 @@
-"""MazePilot 0.5.4 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.6 desktop application. All widget updates happen on the Qt thread."""
 
+import csv
 import ctypes
 import json
 import os
@@ -13,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
 
-from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QIODevice, QSaveFile, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QFont, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QDialog,
     QFileDialog,
     QFrame,
     QGridLayout,
@@ -39,6 +41,8 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QStackedWidget,
     QSystemTrayIcon,
+    QTableWidget,
+    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -46,6 +50,7 @@ from PySide6.QtWidgets import (
 from app import Session, Slots, portable, save_json
 from device import Device
 from language import EN, translate
+from metrics import recent_runs
 from strategy import INTERVALS, ITEMS, LABEL
 from style import AreaNumber, Banner, Choice, Number, Switch, glyph, theme
 from vision import ROOT
@@ -223,7 +228,7 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.5.4  ·  Maze Dive")
+        self.setWindowTitle("MazePilot 0.6  ·  Maze Dive")
         self.setWindowIcon(glyph("logo"))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
@@ -336,7 +341,7 @@ class Window(QMainWindow):
         layout.addWidget(row(self.theme_btn, self.language_btn, gap=2))
         self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
         layout.addWidget(self.tray_btn)
-        layout.addWidget(label("  v0.5.4     •     F10 dừng tất cả", "meta"))
+        layout.addWidget(label("  v0.6     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):
@@ -713,10 +718,135 @@ class Window(QMainWindow):
                 self.t("Đã tạo ZIP trên máy. Chưa gửi tệp cho ai.") + f" ({count} PNG)",
             )
 
+    def show_runs(self):
+        try:
+            with self.current.lock:
+                data = recent_runs(self.current.logs_dir / "runs.csv")
+        except (OSError, ValueError, csv.Error) as exc:
+            self.warn(exc)
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle(self.t("Lịch sử lượt") + " · " + self.current.name)
+        stop = QShortcut(QKeySequence("F10"), dialog)
+        stop.activated.connect(self.stop_all)
+        dialog.resize(960, 480)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setSpacing(12)
+        export = button(self.t("Xuất CSV"), self.export_runs, "go", "save", "#ffffff")
+        export.setEnabled(bool(data))
+        layout.addWidget(row(label(self.t("Lịch sử lượt"), "head"), None, export))
+        layout.addWidget(
+            label(
+                self.t(
+                    "200 lượt gần nhất của hồ sơ này. CSV chứa toàn bộ lịch sử cục bộ. Dấu — là thiếu dữ liệu."
+                ),
+                "muted",
+                True,
+            )
+        )
+        columns = [
+            ("started", "Bắt đầu"),
+            ("area", "Area"),
+            ("status", "Trạng thái"),
+            ("wall_s", "Tổng (s)"),
+            ("settled_ore", "Ore"),
+            ("ore_min", "Ore/phút"),
+            ("wait_s", "Chờ (s)"),
+            ("recoveries", "Phục hồi"),
+            ("popups", "Popup"),
+            ("tune_to_end_s", "Tune-up (s)"),
+            ("first_buy_s", "Mua đầu (s)"),
+            ("paused_s", "Tạm dừng (s)"),
+            ("maxed", "LvMAX"),
+            ("mode", "Hiệu năng"),
+        ]
+        table = QTableWidget(len(data), len(columns))
+        table.setHorizontalHeaderLabels([self.t(name) for _, name in columns])
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.verticalHeader().hide()
+        table.setShowGrid(False)
+        table.setAlternatingRowColors(True)
+        states = {"complete": "Hoàn tất", "stopped": "Đã dừng", "error": "Cần kiểm tra"}
+        for i, record in enumerate(data):
+            for j, (key, _) in enumerate(columns):
+                value = record.get(key) or "—"
+                if key == "status":
+                    value = self.t(states.get(value, value))
+                if key == "started":
+                    value = value.replace("T", " ")
+                item = QTableWidgetItem(value)
+                item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                table.setItem(i, j, item)
+        table.resizeColumnsToContents()
+        for j in range(len(columns)):
+            table.setColumnWidth(j, table.columnWidth(j) + 14)
+        layout.addWidget(table, 1)
+        if not data:
+            layout.addWidget(
+                label(
+                    self.t("Lịch sử xuất hiện sau lượt tự động bắt đầu từ Explore."),
+                    "muted",
+                    True,
+                )
+            )
+        layout.addWidget(
+            label(
+                self.t(
+                    "Hoàn tất nghĩa là đã về sảnh. Tune-up tính tới khi kết thúc lượt. Thời gian chờ có thể gồm chuyển màn."
+                ),
+                "muted",
+                True,
+            )
+        )
+        dialog.exec()
+        dialog.deleteLater()
+
+    def export_runs(self):
+        source = self.current.logs_dir / "runs.csv"
+        default = self.root / datetime.now().strftime(
+            "MazePilot-runs-%Y%m%d-%H%M%S.csv"
+        )
+        name, _ = QFileDialog.getSaveFileName(
+            self, self.t("Xuất CSV"), str(default), "CSV (*.csv)"
+        )
+        if not name:
+            return
+        try:
+            target = Path(name)
+            if target.suffix.lower() != ".csv":
+                target = Path(name + ".csv")
+                if target.exists():
+                    raise FileExistsError(str(target))
+            if (
+                target.name.lower() == "runs.csv"
+                and (self.root / "logs").resolve() in target.resolve().parents
+            ):
+                self.warn("Hãy chọn tệp khác với lịch sử gốc.")
+                return
+            with self.current.lock:
+                data = source.read_bytes()
+            save = QSaveFile(str(target))
+            if (
+                not save.open(QIODevice.OpenModeFlag.WriteOnly)
+                or save.write(data) != len(data)
+                or not save.commit()
+            ):
+                raise OSError(save.errorString())
+        except OSError as exc:
+            self.warn(exc)
+
     def history(self):
         w, layout = self.page()
         summary, sc = box(role="card", padding=14, gap=9)
-        sc.addWidget(label("Thống kê phiên", "title"))
+        sc.addWidget(
+            row(
+                label("Thống kê phiên", "title"),
+                None,
+                button("Lịch sử lượt", self.show_runs),
+            )
+        )
         self.stats_labels = []
         grid = QGridLayout()
         grid.setHorizontalSpacing(10)
@@ -730,6 +860,10 @@ class Window(QMainWindow):
                 "Lần bấm SKIP",
                 "SKIP ước tính",
                 "Chờ lâu",
+                "Ore/phút",
+                "Đủ dữ liệu",
+                "Chờ (s)",
+                "Phục hồi",
             )
         ):
             grid.addWidget(label(name, "muted"), 2 * (i // 4), i % 4)
@@ -740,7 +874,7 @@ class Window(QMainWindow):
         sc.addLayout(grid)
         sc.addWidget(
             label(
-                "SKIP ước tính là tỷ lệ trận có kết quả trong 8 giây sau lần bấm cuối. Chờ lâu tính các lần chưa nhận diện được màn hình từ 8 giây.",
+                "Ore từ đầu Tune-up. Chỉ tính tốc độ trên lượt đủ dữ liệu. Chờ gồm chuyển màn. SKIP ước tính khi có kết quả trong 8 giây.",
                 "muted",
                 True,
             )
@@ -758,6 +892,9 @@ class Window(QMainWindow):
         self.logbox = QPlainTextEdit()
         self.logbox.setReadOnly(True)
         self.logbox.setMinimumHeight(90)
+        self.logbox.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored
+        )
         self.logbox.setPlaceholderText("Nhật ký sẽ xuất hiện khi bắt đầu một phiên.")
         c.addWidget(self.logbox, 1)
         c.addWidget(
@@ -1146,11 +1283,15 @@ class Window(QMainWindow):
             duration(snap["last_run"]),
             duration(snap["average"]),
             f"{snap['runs_hour']:.1f}" if snap["average"] else "—",
-            f"{snap['ore_hour']:.0f}" if snap["average"] else "—",
+            f"{snap['ore_hour']:.0f}" if snap["measured"] else "—",
             str(battles),
             str(snap["skip_attempts"]),
             f"{100 * snap['quick'] / battles:.0f}%" if battles else "—",
             str(snap["misses"]),
+            f"{snap['ore_min']:.2f}" if snap["measured"] else "—",
+            f"{snap['measured']}/{snap['timed']}",
+            f"{snap['wait_seconds']:.1f}",
+            str(snap["recoveries"]),
         ]
         for node, value in zip(self.stats_labels, values):
             node.setText(value)
@@ -1185,7 +1326,9 @@ class Window(QMainWindow):
             self.metrics,
             [
                 snap["runs"],
-                f"{snap['earned']:,}".replace(",", "." if self.lang == "vi" else ","),
+                f"{snap['earned']:,}".replace(",", "." if self.lang == "vi" else ",")
+                if snap["measured"]
+                else "—",
                 snap["purchases"],
                 f"{sec // 3600:02}:{sec // 60 % 60:02}:{sec % 60:02}",
             ],

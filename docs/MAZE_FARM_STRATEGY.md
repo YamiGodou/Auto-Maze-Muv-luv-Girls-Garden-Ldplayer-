@@ -44,6 +44,10 @@ Giữ giá trị thiếu là `null`. Không điền 0 hoặc HP 100%. Tránh nh�
 
 Ưu tiên Area ghim thủ công. Khi người dùng bật Auto Area, xét mốc 10n đã clear cao nhất, 1–2 mốc thấp hơn và Area ghim nếu phù hợp. Cho phép mốc khác khi dữ liệu tốt hơn hoặc cần cap khác. Khi hết chỗ chi vì cap hoặc Daily, cảnh báo và chỉ cân nhắc chuyển trong phạm vi cho phép. Hỗ trợ khóa Area, tách hoặc đặt lại lịch sử khi đổi đội, Gear, Artifact hay bản game.
 
+### Phạm vi đo của v0.6
+
+Đã áp dụng công thức Ore/phút dưới đây trên lượt tự động có Explore, số dư đầu Tune-up ổn định và xác nhận về sảnh. Dùng `wall_s` làm thời lượng, gồm cả tạm dừng và đoạn trở về sảnh. Không tính khoảng chuẩn bị giữa hai lượt. `results_ore` chỉ dùng đối chiếu. `last_balance` là số cuối xác nhận được, chưa chứng minh đã bỏ dư. `status` ghi trạng thái vận hành. Chưa xác định kết cục game, can thiệp tay hoặc chiến thuật từ các trường này.
+
 ### Quy ước đo đề xuất
 
 | Đại lượng | Điểm ghi nhận |

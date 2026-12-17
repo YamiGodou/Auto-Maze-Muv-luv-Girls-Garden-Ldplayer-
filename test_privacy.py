@@ -12,7 +12,7 @@ import numpy as np
 
 from app import Session
 from dataset import Dataset, category
-from metrics import Metrics
+from metrics import Metrics, recent_runs
 from strategy import DEFAULT, Action, Pilot, next_delay, validate
 
 
@@ -222,15 +222,16 @@ class Timing(unittest.TestCase):
     def test_stats(self):
         p = Pilot(DEFAULT)
         m = Metrics()
-        m.record(p, Action("start", ""), 5, 6)
+        m.record(p, Action("start", ""), 6)
         for tap in (10, 12, 23):
-            m.record(p, Action("skip", ""), tap, tap)
+            m.record(p, Action("skip", ""), tap)
             p.last_skip = tap
             if tap == 12:
-                self.assertEqual(m.record(p, Action("battle_end", ""), 16, 16), "quick")
-        self.assertEqual(m.record(p, Action("battle_end", ""), 35, 35), "unconfirmed")
-        p.reward = 80
-        m.record(p, Action("complete", ""), 65, 70)
+                self.assertEqual(m.record(p, Action("battle_end", ""), 16), "quick")
+        self.assertEqual(m.record(p, Action("battle_end", ""), 35), "unconfirmed")
+        m.record(p, Action("results", "", value=125), 40)
+        m.record(p, Action("done", ""), 60, balance=80)
+        m.record(p, Action("complete", ""), 66)
         snap = m.snapshot()
         self.assertEqual(
             (snap["quick"], snap["skip_battles"], snap["skip_attempts"]), (1, 2, 3)
@@ -238,7 +239,96 @@ class Timing(unittest.TestCase):
         self.assertEqual(snap["average"], 60)
         self.assertEqual(snap["runs_hour"], 60)
         self.assertEqual(snap["ore_hour"], 4800)
-        m.record(p, Action("start", ""), 70, 75)
-        m.record(p, Action("complete", ""), 110, 120)
+        m.record(p, Action("start", ""), 75)
+        m.record(p, Action("complete", ""), 115)
         self.assertEqual(m.snapshot()["average"], 50)
         self.assertEqual(m.snapshot()["last_run"], 40)
+        self.assertEqual(m.snapshot()["ore_min"], 80)
+        self.assertEqual(m.snapshot()["measured"], 1)
+
+
+class RunHistory(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.s = Session(root=self.root)
+
+    def test_history_balances_and_coverage(self):
+        p = Pilot(DEFAULT)
+        m = Metrics(self.s.save_run)
+        m.record(p, Action("close_auto", ""), 1)
+        m.record(p, Action("start", ""), 2)
+        m.observe(5, "wait")
+        m.observe(9, "paused")
+        m.observe(11, None)
+        m.record(p, Action("relic_obtained", ""), 16, method="spacing")
+        m.record(p, Action("results", "", value=200), 25)
+        m.confirm_balance(30, 150)
+        m.record(p, Action("section", ""), 32, balance=150)
+        m.record(p, Action("buy", ""), 40, balance=150)
+        p.last_purchase = 150
+        m.record(p, Action("done", ""), 50, balance=5)
+        p.last_purchase = None
+        m.record(p, Action("complete", ""), 62)
+        m.record(p, Action("start", ""), 67)
+        m.record(p, Action("done", ""), 90, balance=0)
+        m.record(p, Action("complete", ""), 97)
+        m.record(p, Action("start", ""), 100)
+        m.record(p, Action("results", "", value=333), 110)
+        m.record(p, Action("complete", ""), 120)
+        m.record(p, Action("start", ""), 121)
+        m.record(p, Action("max", ""), 134, balance=777)
+        m.finish(140, "stopped")
+        m.finish(150, "error")
+        path = self.s.logs_dir / "runs.csv"
+        stop, missing, zero, first = recent_runs(path)
+        self.assertEqual(
+            [
+                stop["status"],
+                stop["ore_min"],
+                missing["settled_ore"],
+                zero["settled_ore"],
+            ],
+            ["stopped", "", "", "0"],
+        )
+        self.assertEqual(
+            [
+                first[k]
+                for k in (
+                    "settled_ore",
+                    "results_ore",
+                    "last_balance",
+                    "first_buy_s",
+                    "wait_s",
+                    "paused_s",
+                    "recoveries",
+                    "fallback_reads",
+                    "purchases",
+                )
+            ],
+            ["150", "200", "5", "10", "4", "2", "1", "1", "1"],
+        )
+        self.assertEqual(m.snapshot()["ore_min"], 100)
+        self.assertEqual((m.measured, m.timed, m.completed), (2, 4, 3))
+        self.assertEqual(len(recent_runs(path, limit=2)), 2)
+        other = Session("player-abcdef01", root=self.root)
+        self.assertEqual(recent_runs(other.logs_dir / "runs.csv"), [])
+        self.assertNotIn("LDPlayer", path.read_text("utf-8-sig"))
+        self.assertNotIn("\ufeff", path.read_text("utf-8-sig"))
+
+    def test_history_missing_and_invalid_file(self):
+        p = Pilot(DEFAULT)
+        m = Metrics(self.s.save_run)
+        m.record(p, Action("complete", ""), 2)
+        self.assertEqual(m.timed, 0)
+        m.record(p, Action("start", ""), 5)
+        m.finish(15, "error")
+        self.assertIsNone(m.snapshot()["ore_min"])
+        path = self.s.logs_dir / "runs.csv"
+        self.assertEqual(recent_runs(path)[0]["status"], "error")
+        path.write_text("other,data", "utf-8")
+        with patch.object(self.s, "log") as log:
+            self.s.save_run({"version": "0.6"})
+            log.assert_called_once()
+        self.assertEqual(path.read_text("utf-8"), "other,data")

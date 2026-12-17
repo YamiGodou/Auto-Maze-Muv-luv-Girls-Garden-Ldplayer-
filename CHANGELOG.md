@@ -1,5 +1,21 @@
 # MazePilot · Changelog
 
+## v0.6 · Windows x64
+
+### English
+
+- Ore/min and Ore/hour now use confirmed opening Tune-up balances and wall time for the same completed runs. Missing balances and verified zero are distinct. Search Results stays separate.
+- **Logs → Run history → Export CSV** shows recent runs and exports the selected profile’s full local history. Review waits, pauses, recovery attempts, SKIP, popup detection, LvMAX and time to first purchase.
+- Existing recognition, strategy, purchase safeguards and screenshot consent are unchanged. No additional AI model, account or paid API is required.
+- [Upgrade from v0.5.4](README.md#english) · [Test scope](docs/PROJECT_STATE.md#checks06)
+
+### Tiếng Việt
+
+- Ore/phút và Ore/giờ dùng số dư đã xác nhận đầu Tune-up và thời gian thực của cùng nhóm lượt hoàn tất. Phân biệt thiếu dữ liệu với 0 Ore. Lưu số từ Search Results riêng.
+- **Nhật ký → Lịch sử lượt → Xuất CSV** cho phép xem các lượt gần nhất và xuất toàn bộ lịch sử cục bộ theo hồ sơ. Theo dõi thời gian chờ, tạm dừng, phục hồi, SKIP, popup, LvMAX và thời gian tới lần mua đầu.
+- Giữ nguyên nhận diện, chiến thuật, kiểm tra mua và quyền lưu ảnh. Không thêm mô hình AI, tài khoản hoặc API trả phí.
+- [Nâng cấp từ v0.5.4](README.md#tieng-viet) · [Phạm vi kiểm thử](docs/PROJECT_STATE.md#checks06)
+
 ## v0.5.4 · Windows x64
 
 ### English

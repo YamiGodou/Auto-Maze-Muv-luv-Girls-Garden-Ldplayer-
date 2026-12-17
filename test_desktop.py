@@ -103,6 +103,34 @@ class Desktop(unittest.TestCase):
         self.qt.processEvents()
         self.tmp.cleanup()
 
+    def test_run_history_and_export(self):
+        w = self.win
+        w.current.save_run(
+            {
+                "started": "2026-01-01T12:00:00",
+                "area": 60,
+                "status": "complete",
+                "settled_ore": 0,
+                "ore_min": None,
+            }
+        )
+        with patch("desktop.QDialog.exec") as show:
+            w.show_runs()
+            show.assert_called_once()
+        dest = self.root / "sample.csv"
+        with patch("desktop.QFileDialog.getSaveFileName", return_value=(str(dest), "")):
+            w.export_runs()
+        source = w.current.logs_dir / "runs.csv"
+        self.assertEqual(dest.read_bytes(), source.read_bytes())
+        with (
+            patch(
+                "desktop.QFileDialog.getSaveFileName", return_value=(str(source), "")
+            ),
+            patch.object(w, "warn") as warn,
+        ):
+            w.export_runs()
+            warn.assert_called_once()
+
     def test_pages(self):
         w = self.win
         for i in range(6):
