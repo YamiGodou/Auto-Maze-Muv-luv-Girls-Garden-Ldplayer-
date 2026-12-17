@@ -4,6 +4,8 @@
 
 Đã xử lý [Prepare chạm Auto](#prepare-auto) và [hai bố cục Relic](#relic-layouts) theo [D10](DECISIONS.md). Đã kiểm tra bằng phát lại, chờ xác nhận trên game thật.
 
+**Lỗi còn mở** · v0.5.3 dừng khi [Odd Pit chỉ hiện RELIC LOST](#relic-lost).
+
 | Cần biết | Nơi đọc |
 |---|---|
 | Quy tắc cho Codex | `AGENTS.md` tại gốc repo mã nguồn |
@@ -167,6 +169,18 @@ Phát lại ngoại tuyến trên Linux với khung V1 gốc 720p và bản phó
 **Thử đọc riêng, chưa tích hợp**. Trên Linux, thử OCR tiếng Anh trên vùng chữ trắng ở độ cao khác nhau, không dùng lệnh chạm. Ở 720p, đọc được RELIC OBTAINED quanh y = 305 trên hai ảnh đầu, quanh y = 203 trên ảnh thứ ba và RELIC LOST quanh y = 408. Dùng dải cao 54 px, x từ 450 đến trước 830, cắt vừa vùng chữ, thêm viền trắng 10 px sau đảo màu và phóng 3 lần. Trong 169 ảnh đối chứng D1/D2, không có vùng nào trả về chính xác một trong hai tiêu đề. Ba ảnh B2 dùng để chọn vùng, chưa có tập popup độc lập để đánh giá độ chính xác. Chưa thử mô hình phân loại popup hoặc thao tác đóng trên game.
 
 **Cách xử lý tạm**. Tạm dừng hoặc dừng app. Chỉ khi đã thấy rõ thông báo nhận Relic, chạm ngoài theo xác nhận của người chơi hoặc bấm ×. Chờ thông báo biến mất và Next sáng rồi mới tiếp tục. Nếu bắt đầu phiên mới, kiểm tra lại số lượt. Xem [tiêu chí thử bản sau](ROADMAP.md#popup-transition).
+
+<a id="relic-lost"></a>
+
+### v0.5.3 · Odd Pit chỉ hiện RELIC LOST
+
+**Đối chiếu [B3, E06](GAME_KNOWLEDGE.md)**. Chỉ xét phiên tự động cuối từ 11:13:59 trong nhật ký tích lũy. Đã đọc Area 60, bắt đầu lúc 11:14:01. App dừng lưu ảnh vì đạt giới hạn lúc 11:14:10, vẫn tiếp tục chơi. Vào Unknown lúc 11:16:56, thao tác Event lúc 11:16:57, chờ từ 11:16:58, cảnh báo lúc 11:17:07 và dừng lúc 11:18:38 sau 100 giây. Không có lệnh đóng Relic trong đoạn này. PNG chụp sau khi dừng 2 phút 11 giây. Log không ghi số phiên bản và không có ảnh đúng lúc hết giờ.
+
+**Tái hiện ở mã v0.5.3** (`c61b215`). Trên Linux, phát lại ảnh gốc với ADB và thời gian mô phỏng cho đúng năm dòng cuối trừ mốc giờ, không gửi thao tác nào. Dấu × đạt 0,908 nhưng `relic_blue` bằng 0. `Screen.relic_popup` chỉ xét mất Relic khi phía trên đã có tiêu đề nhận Relic. Dải đỏ đơn bị loại trước OCR. `Pilot.decide` trả về `wait`. Ảnh thu nhỏ 720p bằng INTER_AREA cũng dừng, điểm × 0,883. Đây là lỗi trước thao tác đóng, chưa tới bước chờ Next.
+
+**Thử OCR riêng**. Trên ảnh chuẩn hóa 1280 × 720, lấy vùng x=[425,855), y=[259,319), tách chữ trắng, đảo màu, thêm viền trắng 10 px và phóng 2 lần. OCR tiếng Anh đọc được RELIC LOST trên PNG gốc và bản thu nhỏ. Không ảnh nào trong 169 mẫu D1/D2 và 5 ảnh B1, B2 (Odd Pit và tượng vàng), S7 trả về tiêu đề này trong vùng trên. Hai ảnh đối chứng vẫn có ít nhất 40% màu đỏ. Không dùng riêng màu hoặc dấu × để quyết định. Mới có một ảnh dương tính, chưa đo được độ chính xác trên ảnh độc lập.
+
+**Xử lý tạm**. Khi app đã dừng, đóng thông báo bằng dấu ×, chờ Next sáng rồi tiếp tục. Nếu mở phiên mới, kiểm tra số lượt còn lại. Chưa có ảnh sau khi đóng ở B3. Giữ nguyên chính sách chọn Event.
 
 ## Kiểm tra khi mở phiên Codex mới
 

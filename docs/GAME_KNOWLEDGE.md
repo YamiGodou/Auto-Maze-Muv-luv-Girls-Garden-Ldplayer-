@@ -29,6 +29,7 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | S7 | Hai PNG gốc 1080p trong `Auto open and close window.zip` (SHA-256 bắt đầu `28dc947e087a`). Cùng màn Quest Preparation khi mở và sau khi đóng Auto. |
 | B1 | `last-error.zip`, sự kiện Barter. Đối chiếu mô tả thao tác đóng của người chơi. |
 | B2 | Ba PNG 1920 × 1080 trong `Screenshot_20261216-220752.zip`, `logs.zip` và `logs3.zip`. SHA-256 của ZIP lần lượt bắt đầu bằng `94d9a59e0a6f`, `a0d546def639`, `c12d60ede650`. Xem [đối chiếu với nhật ký](PROJECT_STATE.md#relic-layouts). |
+| B3 | `logs.zip` ngày 17/12/2026, SHA-256 bắt đầu `ab5b89113e63`. Tệp trùng tên với một phần B2 nhưng khác nội dung. Gồm `session.log` (`64cc43b2dfc3`) và `Screenshot_20261217-112049.png` 1920 × 1080 (`df4dc577b0ba`). Xem [phát lại](PROJECT_STATE.md#relic-lost). |
 | D1 | Bộ ảnh 1080p của ba lượt Area 50, đối chiếu phần cuối `session.log`. Các hàng dưới dùng giờ trong `unknown`, `events`, `relics1/2`, `boss1/2` và `tune_up`. Tên nhóm do app đặt không phải nhãn đúng mặc định. |
 | D2 | Cùng ba lượt D1. Đã ghép `routes1.zip`, `routes2.zip` (SHA-256 bắt đầu `bed5b2d75b55`) và các ảnh bản đồ trong `boss1/2`. Đối chiếu theo giờ lưu ảnh, lượt, Progress và thứ tự hành động. Giờ lưu có thể lệch sang giây kế so với log. HP ghi theo vị trí trái sang phải, không suy ra vai trò của nhân vật. |
 
@@ -69,7 +70,7 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | E03 Big Fish | VERIFIED | D1 01:06:29 có Drink và Leave. 01:06:32 có Next. Log xen giữa ghi đóng RELIC OBTAINED. D2 ở 5/15 và 6/15 hiện cùng 316 Ore và cùng năm giá trị HP. Ở lần khác, B2 lúc 22:44:40 hiện RELIC OBTAINED với một biểu tượng. Chưa xác nhận tên và tác dụng Relic nhận được. |
 | E04 Barter | VERIFIED | B1 có lớp RELIC OBTAINED với hai biểu tượng, dấu × góc phải và Next bị che phía dưới. Người chơi đóng × rồi bấm Next. Chưa xác minh giá thực trừ hay phần thưởng cố định. |
 | E05 Liên hệ tên | HYPOTHESIS | Wings có thể liên quan GIANT_POISON_WING, Acid có thể liên quan ACID_SWAMP. Phải khớp nội dung lựa chọn, điều kiện và kết quả trước khi gán ID. |
-| E06 Odd Pit | VERIFIED | B2 lúc 22:07:52 hiện “Get 1 Relic.” và RELIC OBTAINED với một biểu tượng. Không đủ dữ liệu để đồng nhất Odd Pit với UNKNOWN_PIT hoặc suy ra kết quả của các lựa chọn khác. |
+| E06 Odd Pit | VERIFIED | B2 lúc 22:07:52 hiện “Get 1 Relic.” và RELIC OBTAINED với một biểu tượng. B3 lúc 11:20:49 hiện “Lose 1 Relic.”, chỉ có dải đỏ RELIC LOST, một ô giữa, dấu × góc phải và Next mờ. Chưa xác minh tên Relic, thay đổi kho, xác suất, quan hệ với lựa chọn hoặc ID UNKNOWN_PIT. |
 | E07 Tượng vàng | VERIFIED | B2 lúc 22:47:18 hiện RELIC OBTAINED với ba biểu tượng phía trên và RELIC LOST với một biểu tượng phía dưới. Chữ kết quả ghi mất một và nhận ba Relic. Chưa biết tên chính xác của Event, điều kiện đổi hoặc tác dụng của từng Relic. Giữ ID GOLDEN_STATUE ở mức REFERENCE. |
 | E08 Đóng thông báo | VERIFIED | B2 có dấu × trên nền tối và Next mờ ở cả ba ảnh. Người chơi xác nhận đã có thể chạm ngoài để đóng RELIC OBTAINED. Chưa có chuỗi ảnh trước và sau để xác định một điểm chạm an toàn cho mọi bố cục. Không suy rộng sang cửa sổ chọn thẻ, mua hàng, mất Ore hoặc thông báo lạ. |
 
