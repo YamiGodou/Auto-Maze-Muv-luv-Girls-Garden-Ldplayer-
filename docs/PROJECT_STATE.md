@@ -4,7 +4,7 @@
 
 Đã xử lý [Prepare chạm Auto](#prepare-auto) và [hai bố cục Relic](#relic-layouts) theo [D10](DECISIONS.md). Đã kiểm tra bằng phát lại, chờ xác nhận trên game thật.
 
-**Lỗi còn mở** · v0.5.3 dừng khi [Odd Pit chỉ hiện RELIC LOST](#relic-lost).
+**Lỗi còn mở** · v0.5.3 dừng khi [Odd Pit chỉ hiện RELIC LOST](#relic-lost) hoặc [OCR đọc sai RELIC OBTAINED ở Big Fish](#big-fish-ocr).
 
 | Cần biết | Nơi đọc |
 |---|---|
@@ -181,6 +181,14 @@ Phát lại ngoại tuyến trên Linux với khung V1 gốc 720p và bản phó
 **Thử OCR riêng**. Trên ảnh chuẩn hóa 1280 × 720, lấy vùng x=[425,855), y=[259,319), tách chữ trắng, đảo màu, thêm viền trắng 10 px và phóng 2 lần. OCR tiếng Anh đọc được RELIC LOST trên PNG gốc và bản thu nhỏ. Không ảnh nào trong 169 mẫu D1/D2 và 5 ảnh B1, B2 (Odd Pit và tượng vàng), S7 trả về tiêu đề này trong vùng trên. Hai ảnh đối chứng vẫn có ít nhất 40% màu đỏ. Không dùng riêng màu hoặc dấu × để quyết định. Mới có một ảnh dương tính, chưa đo được độ chính xác trên ảnh độc lập.
 
 **Xử lý tạm**. Khi app đã dừng, đóng thông báo bằng dấu ×, chờ Next sáng rồi tiếp tục. Nếu mở phiên mới, kiểm tra số lượt còn lại. Chưa có ảnh sau khi đóng ở B3. Giữ nguyên chính sách chọn Event.
+
+<a id="big-fish-ocr"></a>
+
+### v0.5.3 · Big Fish, lỗi đọc tiêu đề nhỏ
+
+Nhật ký [B4](GAME_KNOWLEDGE.md) nối thêm 320 dòng vào B3. Area 60 lúc 11:32:07, thao tác Event 11:33:42, dừng 11:35:22 sau 100 giây ở `compact_title`. PNG chụp 57 giây sau. Phát lại trên Linux với ADB mô phỏng cho cùng bước lỗi và 0 lệnh chạm. Điểm × 0,908, xanh 0,499, sáng 0,1832 (log 0,183). OCR đọc `RELICOBTARINEO` ở 1080p và `RELICOBTRINEO` trên bản thu nhỏ 720p. Cả hai trượt điều kiện khớp tuyệt đối. Log thật không ghi chuỗi OCR.
+
+**Thử riêng, chưa tích hợp**. So khớp mặt nạ chữ trắng của Big Fish B2 (x=[507,773), y=[292,318) ở 720p) trong vùng tiêu đề nhỏ bằng TM_CCOEFF_NORMED cho điểm 0,884 trên B4, tối đa 0,283 trên 169 ảnh D1/D2. Đây là điểm tương đồng, chưa đủ để chọn ngưỡng chung. Đề xuất dùng cùng kiểm tra bố cục, dấu × và thẻ khi OCR sai, giữ điều kiện Next sáng sau đóng.
 
 ## Kiểm tra khi mở phiên Codex mới
 

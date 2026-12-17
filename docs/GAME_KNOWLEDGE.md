@@ -30,6 +30,7 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | B1 | `last-error.zip`, sự kiện Barter. Đối chiếu mô tả thao tác đóng của người chơi. |
 | B2 | Ba PNG 1920 × 1080 trong `Screenshot_20261216-220752.zip`, `logs.zip` và `logs3.zip`. SHA-256 của ZIP lần lượt bắt đầu bằng `94d9a59e0a6f`, `a0d546def639`, `c12d60ede650`. Xem [đối chiếu với nhật ký](PROJECT_STATE.md#relic-layouts). |
 | B3 | `logs.zip` ngày 17/12/2026, SHA-256 bắt đầu `ab5b89113e63`. Tệp trùng tên với một phần B2 nhưng khác nội dung. Gồm `session.log` (`64cc43b2dfc3`) và `Screenshot_20261217-112049.png` 1920 × 1080 (`df4dc577b0ba`). Xem [phát lại](PROJECT_STATE.md#relic-lost). |
+| B4 | `logs.zip` ngày 17/12/2026, SHA-256 bắt đầu `2c8037c99adf`. Ảnh `Screenshot_20261217-113619.png` 1920 × 1080. E03 Big Fish · VERIFIED trên ảnh có dải xanh RELIC OBTAINED, một ô giữa, dấu × và Next mờ. Xem [phát lại](PROJECT_STATE.md#big-fish-ocr). |
 | D1 | Bộ ảnh 1080p của ba lượt Area 50, đối chiếu phần cuối `session.log`. Các hàng dưới dùng giờ trong `unknown`, `events`, `relics1/2`, `boss1/2` và `tune_up`. Tên nhóm do app đặt không phải nhãn đúng mặc định. |
 | D2 | Cùng ba lượt D1. Đã ghép `routes1.zip`, `routes2.zip` (SHA-256 bắt đầu `bed5b2d75b55`) và các ảnh bản đồ trong `boss1/2`. Đối chiếu theo giờ lưu ảnh, lượt, Progress và thứ tự hành động. Giờ lưu có thể lệch sang giây kế so với log. HP ghi theo vị trí trái sang phải, không suy ra vai trò của nhân vật. |
 
