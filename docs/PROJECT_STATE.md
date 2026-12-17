@@ -4,7 +4,7 @@
 
 Đã xử lý [Prepare chạm Auto](#prepare-auto) và [hai bố cục Relic](#relic-layouts) theo [D10](DECISIONS.md). Đã kiểm tra bằng phát lại, chờ xác nhận trên game thật.
 
-**Lỗi còn mở** · v0.5.3 dừng khi [Odd Pit chỉ hiện RELIC LOST](#relic-lost) hoặc [OCR đọc sai RELIC OBTAINED ở Big Fish](#big-fish-ocr).
+**Lỗi còn mở** · [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [OCR đọc sai RELIC OBTAINED ở Big Fish](#big-fish-ocr) và [bỏ qua Next ở Run](#run-next).
 
 | Cần biết | Nơi đọc |
 |---|---|
@@ -189,6 +189,16 @@ Phát lại ngoại tuyến trên Linux với khung V1 gốc 720p và bản phó
 Nhật ký [B4](GAME_KNOWLEDGE.md) nối thêm 320 dòng vào B3. Area 60 lúc 11:32:07, thao tác Event 11:33:42, dừng 11:35:22 sau 100 giây ở `compact_title`. PNG chụp 57 giây sau. Phát lại trên Linux với ADB mô phỏng cho cùng bước lỗi và 0 lệnh chạm. Điểm × 0,908, xanh 0,499, sáng 0,1832 (log 0,183). OCR đọc `RELICOBTARINEO` ở 1080p và `RELICOBTRINEO` trên bản thu nhỏ 720p. Cả hai trượt điều kiện khớp tuyệt đối. Log thật không ghi chuỗi OCR.
 
 **Thử riêng, chưa tích hợp**. So khớp mặt nạ chữ trắng của Big Fish B2 (x=[507,773), y=[292,318) ở 720p) trong vùng tiêu đề nhỏ bằng TM_CCOEFF_NORMED cho điểm 0,884 trên B4, tối đa 0,283 trên 169 ảnh D1/D2. Đây là điểm tương đồng, chưa đủ để chọn ngưỡng chung. Đề xuất dùng cùng kiểm tra bố cục, dấu × và thẻ khi OCR sai, giữ điều kiện Next sáng sau đóng.
+
+<a id="run-next"></a>
+
+### v0.5.3 · Unknown → Run → Escaped
+
+**[E10](GAME_KNOWLEDGE.md)**. Log nối thêm 239 dòng vào B4. Area 60 bắt đầu 11:46:57, vào Unknown 11:51:14, ghi ba thao tác Event từ 11:51:16 đến 11:51:19. Nhãn chung không phân biệt chọn phương án và Next. Dừng 11:52:59, ảnh chụp 7 giây sau. Phát lại ảnh gốc trên Linux với ADB và thời gian mô phỏng cho 0 lệnh, trùng năm dòng cuối khi bỏ giờ. Dòng kiểm tra góc Relic chỉ là chẩn đoán chung.
+
+**Nguyên nhân trên ảnh**. Ở 1280 × 720, tiêu đề nằm tại y=240–279. `Screen.event` chỉ thấy 5 hàng trong vùng [80,245), cần 22 nên trả về sớm. Đo riêng trên PNG gốc cho điểm Next 0,927 và 89,6% màu hồng. Ảnh thu nhỏ cũng cho `wait`.
+
+**Thử ngoại tuyến, chưa tích hợp**. Tìm dải xanh liên tục trong [80,400), kiểm tra nền tối tương đối bên dưới cùng mẫu và màu Next. Nhận được E10 ở hai kích thước. Trong 169 ảnh D1/D2 chỉ khớp đúng 3 ảnh Next của Event như bộ cũ. 18 ảnh nhóm skip_success cũng khớp mẫu và màu nút nhưng bị loại nhờ bố cục. Cần thêm chuỗi chuyển màn thật để đánh giá việc bấm.
 
 ## Kiểm tra khi mở phiên Codex mới
 

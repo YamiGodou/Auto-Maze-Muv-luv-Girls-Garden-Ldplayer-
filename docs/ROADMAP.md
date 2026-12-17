@@ -22,6 +22,8 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 
 **Đề xuất mở rộng sau v0.5.3, chờ chốt**. Theo E09, thử cả Event, Unknown và mở phiên ngay tại popup. Nhận diện kết quả nhận, mất hoặc cả hai qua tiêu đề và bố cục ổn định. Dùng viền ô làm tín hiệu phụ, thử thay hình bên trong bằng icon chưa gặp. Không bắt buộc có lịch sử Event hay mẫu từng Relic. Sau khi đóng, nhận diện lại màn hiện tại. Chỉ bấm Next khi xác nhận đúng nút đang sáng. Nếu đã chuyển thẳng sang màn quen thuộc, xử lý theo màn đó sau khi xác nhận. Với màn lạ, chờ có giới hạn và dừng an toàn.
 
+**Tiếp tục sau kết quả, chờ chốt**. Dùng [E10](PROJECT_STATE.md#run-next) để thử tìm vị trí thật của khung và kiểm tra vùng bên dưới theo khung. Tách nhận diện Next khỏi chọn phương án. Ưu tiên kiểm tra lớp phủ, yêu cầu hai khung nhất quán, xác minh chuyển màn sau mỗi lần bấm. Ghi riêng loại thao tác, điểm khớp và lý do chờ. Thử cả Next mờ, màn sau trận, nhiều trang kết quả và màn chưa biết. Không đổi chiến thuật chọn Route hoặc Event.
+
 <a id="home-recovery"></a>
 
 ### Về Home trước Explore · dự phòng v0.5.3
