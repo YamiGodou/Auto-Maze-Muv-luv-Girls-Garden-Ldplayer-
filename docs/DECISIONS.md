@@ -16,10 +16,12 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 | D10 | Chốt v0.5.3 trước v0.6. Giữ vị trí Prepare, khóa bấm lặp, ưu tiên đóng Auto và thông báo nhận Relic bằng chạm ngoài, kiểm tra kết quả. Giới hạn phục hồi qua Home ở bước chuẩn bị. | Tôn trọng D04, bảo vệ đội hình và số lượt. Ban đầu chỉ duyệt chẩn đoán sau v0.5.2, sau đó người dùng chốt triển khai và phát hành v0.5.3. Xem [kết quả](PROJECT_STATE.md#checks053). |
 | D11 | Chốt v0.5.4 cho nhận diện kết quả dùng chung, Next theo bố cục, phục hồi giới hạn và nhật ký. Khi đề xuất sửa, xét cả nhóm lỗi và kiểm thử hồi quy theo [AGENTS](../AGENTS.md). | Cùng kiểu thông báo sau nhiều Route, icon và chữ có thể thay đổi. Một lần chạm ngoài, thêm tối đa một lần × khi bật khôi phục và xác nhận lại cùng thông báo. Giữ thứ tự Route, chính sách mua và ưu tiên Relic. Chưa duyệt dùng AI hoặc đổi chiến thuật. |
 | D12 | Gộp cải tiến đo hiệu quả và lịch sử cục bộ vào thẳng v0.6 sau v0.5.4. | Đo theo D01 trước khi thay chiến thuật. Dùng [mục 4](MAZE_FARM_STRATEGY.md#measure) và đối chiếu [đợt 5 lượt](PROJECT_STATE.md#checks054). D03 vẫn áp dụng khi đánh giá mô hình bổ sung. |
+| D13 | Tách chiến thuật thông minh thành mục riêng có nút **!**. Giữ Classic và ưu tiên đã lưu. Thử [quy tắc Smart](MAZE_FARM_STRATEGY.md#smart-preview) và phục hồi khi treo máy trong bản riêng. | Người dùng muốn thử chiến thuật theo tình huống và giảm gián đoạn qua đêm. Chưa đo được lợi ích. Ngưỡng, cách dự phòng và thời gian theo dõi là tham số thử nghiệm. |
+| D14 | Chốt v0.7 chính thức gồm Smart Strategy, Smart Recovery, Watchdog và Overnight Mode. Đăng mã và gói Windows trên GitHub. | Giảm gián đoạn, tránh lặp thao tác khi không có người trông máy. Dùng [quy tắc qua đêm](MAZE_FARM_STRATEGY.md#overnight) theo hồ sơ, giữ Classic mặc định và các giới hạn D04–D06. Đánh giá lợi ích qua cả thời gian treo máy, kể cả lúc kẹt. |
 
 ## Chưa có quyết định thay thế
 
 - Mô hình bổ sung cho popup vẫn ở mức đề xuất theo D03 và D08.
 - Khi tắt tự mua, có dừng hẳn ở Tune-up như đề xuất hay giữ luồng Done hiện tại. Cách xử lý số dư khi đã hết danh sách cũng cần quyết định riêng.
-- Chưa duyệt tự đổi Area, tự bỏ lượt, chọn theo HP, thay lựa chọn Event đầu tiên, đổi cách chọn ngẫu nhiên, mua giữa lượt hoặc dùng Craft. Cũng chưa duyệt bật mặc định bất kỳ chế độ thử nào.
+- Chưa duyệt tự đổi Area, tự bỏ lượt, thay cách chọn của Classic, mua trong Shop giữa lượt hoặc dùng Craft. Cũng chưa duyệt bật mặc định bất kỳ chế độ thử nào.
 - Chưa chọn mô hình mới, ngưỡng hiệu năng bắt buộc hay lịch phát hành. Các mốc [lộ trình](ROADMAP.md) là đề xuất.

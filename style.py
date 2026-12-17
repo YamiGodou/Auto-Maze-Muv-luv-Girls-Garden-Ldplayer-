@@ -375,6 +375,9 @@ def theme(dark, night=False):
     }}
     QPushButton:hover,QToolButton:hover {{ background:{hover};border-color:{accent}; }}
     QPushButton:focus, QToolButton:focus, QAbstractSpinBox:focus, QComboBox:focus, QLineEdit:focus, QListWidget:focus {{ border:1px solid {accent}; }}
+    QPushButton#policy:checked {{background:{soft};color:{accent};border-color:{accent};}}
+    QPushButton#info {{background:{soft};color:{accent};border:1px solid {accent};padding:0;border-radius:16px;font-size:18px;font-weight:700;}}
+    QPushButton#info:hover {{background:{hover};}}
     QPushButton#go {{ color:#fff; background:#047e70; border:1px solid #047e70; }}
     QPushButton#go:hover {{ background:#066657; }}
     QPushButton#danger {{color:{red};}}

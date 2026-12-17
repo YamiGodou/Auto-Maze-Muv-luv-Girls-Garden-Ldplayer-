@@ -19,8 +19,10 @@ from dataset import Dataset, category
 from device import Device
 from language import translate
 from metrics import Metrics, append_run
-from strategy import DEFAULT, INTERVALS, Pilot, next_delay, validate
+from smart import RULESET
+from strategy import DEFAULT, INTERVALS, Action, Pilot, next_delay, validate
 from vision import ROOT, Reader, Screen
+from watchdog import LAUNCHERS, Watchdog, backoff
 
 # Avoid multiplying OpenCV's thread count by the number of running instances.
 cv2.setNumThreads(1)
@@ -98,7 +100,14 @@ class Session:
         if self.pref.exists():
             try:
                 data = json.loads(self.pref.read_text("utf-8"))
-                self.cfg = validate(data)
+                try:
+                    self.cfg = validate(data)
+                except ValueError:
+                    # A damaged Smart field must not reset a valid profile.
+                    self.cfg = validate(
+                        {k: v for k, v in data.items() if not k.startswith("smart")}
+                    )
+                    self.log("Lỗi thiết lập Smart · dùng chiến thuật cũ.")
                 self.name = str(data.get("profile", self.name))[:32]
             except (ValueError, TypeError, OSError, AttributeError):
                 self.log("Lỗi cấu hình. Đang dùng mặc định.")
@@ -225,6 +234,7 @@ class Session:
     def loop(self, cfg, device):
         metrics = Metrics(self.save_run)
         status = "error"
+        wall_start = time.monotonic() if cfg.get("smart") else None
         try:
             self._play(cfg, device, metrics)
             status = "stopped"
@@ -233,13 +243,22 @@ class Session:
                 metrics.finish(time.monotonic(), status)
                 self.stats.update(**metrics.snapshot())
 
+            if cfg.get("smart") and not cfg.get("dry", True):
+                wall = max(0.001, time.monotonic() - wall_start)
+                self.log(
+                    f"Smart · {metrics.ore} Ore / {wall:.0f} s · {3600 * metrics.ore / wall:.1f} Ore/h · {metrics.recoveries} ↻"
+                )
+
     def _play(self, cfg, device, metrics):
         pilot = Pilot(cfg)
         cfg = pilot.cfg
         self.dataset = Dataset(self.root, self.key)
         active_delay, wait_delay, battle_delay = INTERVALS[pilot.cfg["performance"]]
         reader = Reader()
-        for attempt in range(4):
+        guard = Watchdog() if pilot.smart and not cfg["dry"] else None
+        overnight = bool(guard and cfg["recover"] and cfg["smart_overnight"])
+        attempt = 0
+        while not self.stop.is_set():
             try:
                 serial = device.connect()
                 self.reserve(serial)
@@ -247,15 +266,26 @@ class Session:
                 self.log("Đã kết nối " + serial)
                 break
             except (ConnectionError, subprocess.TimeoutExpired):
-                if not cfg["recover"] or attempt == 3:
+                attempt += 1
+                if not cfg["recover"] or (
+                    attempt >= 4 and not (overnight and cfg["serial"])
+                ):
                     raise
                 self.log("Đang chờ LDPlayer…")
-                if self.stop.wait(2):
+                if self.stop.wait(backoff(attempt) if overnight else 2):
                     return
+        else:
+            return
         dry = cfg["dry"]
         self.log(
             "Chỉ quan sát · không gửi thao tác" if dry else "Tự động · F10 để dừng"
         )
+        if pilot.smart:
+            self.log(
+                f"Smart {RULESET} · {pilot.smart.mode} · HP {pilot.smart.hp_floor}% · Ore {pilot.smart.reserve}"
+            )
+        if overnight:
+            self.log("Smart · Overnight")
         self.stats["state"] = "Quan sát" if dry else "Đang chạy"
         start = progress = time.monotonic()
         game = ""
@@ -274,6 +304,10 @@ class Session:
         last_recovery = 0.0
         last_tune = previous_balance = None
         last_area = None
+        watching = False
+        last_launcher = None
+        restarting = False
+        notice_sample = None
 
         def fail(msg):
             if im is not None and s is not None:
@@ -331,12 +365,21 @@ class Session:
                 paused_seconds += time.monotonic() - pause_start
                 pause_start = waiting_since = None
             self.stats.update(
-                state="Quan sát" if dry else "Đang chạy",
+                state="Quan sát"
+                if dry
+                else ("Đang theo dõi" if watching else "Đang chạy"),
                 seconds=int(time.monotonic() - start - paused_seconds),
             )
             try:
                 if failures:
-                    device.connect()
+                    if device.connect() != serial and guard:
+                        fail("Thiết bị ADB đã thay đổi.")
+                    if guard and game:
+                        focus = device.package()
+                        if focus and focus != game and focus not in LAUNCHERS:
+                            fail(
+                                "Ứng dụng Android đã thay đổi. Dừng để tránh bấm nhầm."
+                            )
                 # Drop the previous full-size buffers before starting another capture.
                 im = s = None
                 im = device.snap()
@@ -352,6 +395,98 @@ class Session:
                     fail("Độ phân giải đã thay đổi. Kiểm tra LDPlayer rồi chạy lại.")
                 a = pilot.decide(s, time.monotonic() - progress)
                 now = time.monotonic()
+                age = now - progress
+                if (
+                    guard
+                    and pilot.last_purchase is not None
+                    and a.code
+                    not in (
+                        "wait",
+                        "blocked",
+                        "section",
+                        "tab",
+                        "max",
+                        "buy",
+                        "skip_item",
+                        "done",
+                    )
+                ):
+                    fail("Mất kết nối khi mua, hãy kiểm tra số dư trước khi tiếp tục.")
+                if (
+                    guard
+                    and restarting
+                    and a.code in ("prepare", "open")
+                    and metrics.active is not None
+                ):
+                    a = Action("reentered", "Đã về Maze Dive · kiểm tra lại Area")
+                if guard and restarting and a.code == "wait":
+                    if s.has("title", "world", threshold=0.74):
+                        a = Action(
+                            "login",
+                            "Vào game bằng phiên đã đăng nhập",
+                            (636, 626),
+                            delay=5,
+                        )
+                    elif s.has("home", "gifts"):
+                        a = Action("quest", "Mở Quest", (771, 668), delay=2)
+                    elif s.has("quest", "maze"):
+                        a = Action("maze", "Vào Maze Dive", (1118, 249), delay=2)
+                    elif s.has("dive", "selectArea", "prepare") and not pilot.finishing:
+                        a = Action("reentered", "Đã về Maze Dive · kiểm tra lại Area")
+                if (
+                    guard
+                    and cfg["recover"]
+                    and a.code == "wait"
+                    and age >= 5
+                    and pilot.last_purchase is None
+                ):
+                    # Entry and post-result locks bypass normal network recognition.
+                    if (pilot.entry or pilot.reward_closed) and (
+                        retry := s.retry_network()
+                    ):
+                        a = Action("retry", "Thử kết nối lại", retry, delay=4)
+                    elif (
+                        game
+                        and not pilot.pending_quit
+                        and not s.details.get("area_screen")
+                    ):
+                        prompt = s.recovery_prompt()
+                        if prompt:
+                            kind, point = prompt
+                            if kind == "account":
+                                fail("Cần đăng nhập hoặc xác minh tài khoản.")
+                            if kind == "outside":
+                                if guard.popup is None:
+                                    a = Action(
+                                        "dismiss_notice",
+                                        "Smart · chạm ngoài thông báo",
+                                        point,
+                                        kind,
+                                    )
+                                elif now - guard.popup_time >= 5 and s.same_panel(
+                                    guard.popup, popup=True
+                                ):
+                                    a = Action(
+                                        "close_notice",
+                                        "Smart · đóng thông báo",
+                                        s.close_point,
+                                        "×",
+                                    )
+                            else:
+                                a = Action(
+                                    "close_notice",
+                                    "Smart · đóng thông báo",
+                                    point,
+                                    kind,
+                                )
+                if (
+                    guard
+                    and a.code == "wait"
+                    and pilot.entry
+                    and s.details.get("area_screen") == "prep"
+                    and a.title.startswith("Đội hình")
+                ):
+                    fail(a.title)
                 metrics.observe(now, "wait" if a.code in ("wait", "blocked") else None)
                 self.stats["wait_seconds"] = metrics.wait_seconds
                 stage = s.details.get("area_screen")
@@ -412,15 +547,30 @@ class Session:
                 point = s.native(a.point)
                 if a.code != "buff":
                     pilot.choice = None
-                if not dry and a.code == "wait" and now - progress > 30:
-                    if pilot.entry:
-                        fail(
-                            "Không xác nhận được màn chuẩn bị. Đã dừng để tránh đổi đội."
-                        )
-                    if pilot.reward_closed:
-                        fail("Chưa xác nhận được Next hoặc bản đồ sau thông báo.")
-                if not dry and time.monotonic() - progress > 100:
-                    fail("Không tiến triển sau 100 giây. Kiểm tra nhật ký.")
+                # Smart can keep polling unrecognized screens without unlocking
+                # Prepare, repeating an Event choice or retrying a purchase.
+                if (
+                    pilot.smart
+                    and cfg["recover"]
+                    and not dry
+                    and pilot.last_purchase is None
+                    and a.code in ("wait", "battle")
+                    and now - progress >= 15
+                ):
+                    if not watching:
+                        self.log("Smart · theo dõi màn hình để tự tiếp tục")
+                        watching = True
+                    self.stats["state"] = "Đang theo dõi"
+                if not watching:
+                    if not dry and a.code == "wait" and now - progress > 30:
+                        if pilot.entry:
+                            fail(
+                                "Không xác nhận được màn chuẩn bị. Đã dừng để tránh đổi đội."
+                            )
+                        if pilot.reward_closed:
+                            fail("Chưa xác nhận được Next hoặc bản đồ sau thông báo.")
+                    if not dry and time.monotonic() - progress > 100:
+                        fail("Không tiến triển sau 100 giây. Kiểm tra nhật ký.")
                 if a.code in ("wait", "blocked", "battle"):
                     candidate = None
                     stuck = False
@@ -462,24 +612,33 @@ class Session:
                         not dry
                         and cfg["recover"]
                         and game
-                        and relaunch < 2
+                        and pilot.last_purchase is None
+                        and (relaunch < 2 or overnight)
                         and time.monotonic() - progress > 24
                         and a.code == "wait"
-                        and time.monotonic() - last_recovery > 8
+                        and time.monotonic() - last_recovery
+                        > (
+                            300
+                            if overnight and relaunch >= 2 and last_launcher is None
+                            else 8
+                        )
                     ):
                         last_recovery = time.monotonic()
                         pkg = device.package()
-                        if (
-                            pkg
-                            in (
-                                "com.android.launcher3",
-                                "com.android.launcher",
-                                "com.ldmnq.launcher3",
-                                "com.ldplayer.launcher",
+                        if guard and pkg and pkg != game and pkg not in LAUNCHERS:
+                            fail(
+                                "Ứng dụng Android đã thay đổi. Dừng để tránh bấm nhầm."
                             )
+                        confirmed = not guard or pkg == last_launcher
+                        last_launcher = pkg if pkg in LAUNCHERS else None
+                        if (
+                            pkg in LAUNCHERS
+                            and confirmed
                             and not self.stop.is_set()
                             and not self.pause.is_set()
                         ):
+                            last_launcher = None
+                            restarting = bool(guard)
                             device.launch(game)
                             relaunch += 1
                             metrics.recovered()
@@ -500,6 +659,8 @@ class Session:
                         delay = active_delay
                     elif a.code == "wait" and now - progress > 8:
                         delay = max(wait_delay, 1.0)
+                    if watching:
+                        delay = 2.0 if now - progress < 60 else 5.0
                     continue
                 if dry:
                     if self.consent.is_set():
@@ -512,10 +673,44 @@ class Session:
                 # Require two independent consistent frames. Scroll jitter is never accepted.
                 # Even non-purchase actions (MAX, tab changes, skipping a
                 # capped item) must agree on the balance after a purchase.
-                if (a, balance) != candidate:
-                    candidate = (a, balance)
+                event_key = (
+                    s.smart_event_key
+                    if pilot.smart and a.code == "event" and a.value == "option"
+                    else None
+                )
+                notice = a.code in ("dismiss_notice", "close_notice")
+                if (a, balance, event_key) != candidate or (
+                    notice and not s.same_panel(notice_sample, popup=True)
+                ):
+                    candidate = (a, balance, event_key)
+                    notice_sample = s.panel_sample(popup=True) if notice else None
                     continue
                 candidate = None
+                if guard:
+                    guard.advance(
+                        a,
+                        s.details,
+                        pilot.last_purchase is not None
+                        and balance is not None
+                        and balance < pilot.last_purchase,
+                    )
+                    if not guard.allows(a, now):
+                        if game and now - last_recovery >= 8:
+                            last_recovery = now
+                            focus = device.package()
+                            if focus and focus != game and focus not in LAUNCHERS:
+                                fail(
+                                    "Ứng dụng Android đã thay đổi. Dừng để tránh bấm nhầm."
+                                )
+                        key = guard.key(a)
+                        if guard.blocked != key:
+                            self.log("Smart · khóa thao tác lặp")
+                            guard.blocked = key
+                        metrics.observe(now, "wait")
+                        watching = cfg["recover"]
+                        self.stats["state"] = "Đang theo dõi"
+                        delay = 2 if age < 60 else 5
+                        continue
                 if pilot.area_exhausted(a):
                     fail(
                         f"Không xác nhận được Area {cfg['area']}. Đã dừng tìm. Kiểm tra Area đã mở khóa."
@@ -538,7 +733,7 @@ class Session:
                         game = pkg
                     if game != pkg:
                         fail("Ứng dụng Android đã thay đổi. Dừng để tránh bấm nhầm.")
-                    repeat = repeat + 1 if previous == a else 1
+                    repeat = repeat + 1 if previous == a and not guard else 1
                     if repeat > (6 if a.code == "max" else 3):
                         fail("Quá số lần thử · " + a.title)
                     previous = a
@@ -547,13 +742,22 @@ class Session:
                     try:
                         device.input(point)
                     except (ConnectionError, subprocess.TimeoutExpired):
-                        if pilot.entry or a.code in (
-                            "prepare",
-                            "start",
-                            "relic_obtained",
-                            "close_result",
-                            "event",
-                            "close_auto",
+                        if (
+                            pilot.entry
+                            or (
+                                guard
+                                and a.code
+                                in ("done", "discard", "dismiss_notice", "close_notice")
+                            )
+                            or a.code
+                            in (
+                                "prepare",
+                                "start",
+                                "relic_obtained",
+                                "close_result",
+                                "event",
+                                "close_auto",
+                            )
                         ):
                             fail(
                                 "Mất kết nối khi chuyển màn. Kiểm tra game trước khi tiếp tục."
@@ -563,6 +767,27 @@ class Session:
                                 "Mất kết nối khi mua, hãy kiểm tra số dư trước khi tiếp tục."
                             )
                         raise
+                if guard:
+                    guard.sent(a, now, s)
+                    if a.code == "reentered":
+                        if metrics.active is not None:
+                            metrics.finish(now, "interrupted")
+                        pilot.exploring = False
+                        pilot.entry = None
+                        pilot.verified = False
+                        pilot.reward_closed = False
+                    if a.code not in (
+                        "quest",
+                        "maze",
+                        "login",
+                        "retry",
+                        "dismiss_notice",
+                        "close_notice",
+                    ):
+                        restarting = False
+                if watching:
+                    self.log("Smart · đã nhận diện lại, tiếp tục")
+                    watching = False
                 progress = time.monotonic()
                 outcome = metrics.record(
                     pilot, a, progress, balance, s.details.get("relic_method")
@@ -616,11 +841,17 @@ class Session:
                 failures += 1
                 candidate = None
                 previous_balance = None
-                if not cfg["recover"] or failures > 3:
+                if guard and pilot.last_purchase is not None:
+                    fail("Mất kết nối khi mua, hãy kiểm tra số dư trước khi tiếp tục.")
+                if not cfg["recover"] or (failures > 3 and not overnight):
                     fail(str(e))
                 metrics.recovered()
                 self.log(f"Kết nối lại ADB · lần {failures}/3")
-                self.stop.wait(failures * 2)
+                if overnight:
+                    watching = True
+                    metrics.observe(time.monotonic(), "wait")
+                self.stats["state"] = "Đang kết nối"
+                self.stop.wait(backoff(failures) if overnight else failures * 2)
 
 
 def main():

@@ -11,6 +11,8 @@ import cv2 as cv
 import numpy as np
 import tesserocr
 
+from smart import State
+
 ROOT = Path(__file__).resolve().parent
 FEATURES = {}
 LOCAL = {
@@ -466,6 +468,85 @@ class Screen:
             options.append((kind, x, row))
         return options, y
 
+    def map_state(self):
+        """D2, only on confirmed SELECT ROUTE. Never use the preview reward."""
+        bars = []
+        for x in (299, 402, 506, 609, 712):
+            b, g, r = np.median(self.im[679:683, x : x + 64], axis=0).T
+            filled = (g > 177) & (r < 140)
+            empty = (g < 95) & (r < 75) & (b > 40) & (b < 115)
+            n = int(filled.sum())
+            if (
+                (~filled & ~empty).sum() > 2
+                or not filled[1:n].all()
+                or not empty[n + 2 :].all()
+            ):
+                break
+            bars.append(round(100 * n / 64))
+        hp = min(bars) if len(bars) == 5 else None
+        patch = self.gray[40:73, 1042:1158]
+        ore, count = digits(patch, 125, 16)
+        if ore is not None and (
+            len(str(ore)) != count
+            or count > 6
+            or digits(patch, 135, 16) != (ore, count)
+        ):
+            ore = None
+        progress = None
+        crop = self.gray[22:59, 130:249]
+        components = cv.connectedComponentsWithStats((crop > 224).astype("uint8"))[2][
+            1:
+        ]
+        symbols = sum(17 <= height <= 33 for _, _, _, height, _ in components)
+        for image in (255 - crop, (crop < 224).astype("uint8") * 255):
+            m = re.fullmatch(
+                r"([0-9]{1,3})/([1-9][0-9]{0,2})",
+                self.ocr.read(image, chars="0123456789/"),
+            )
+            if m and len(m[0]) == symbols and int(m[1]) < int(m[2]):
+                progress = int(m[1]), int(m[2])
+                break
+        return State(hp, progress, ore)
+
+    def event_options(self):
+        """Only read actual bright buttons, downstream of the overlay and Next guards."""
+        if self.details.get("event_check") not in ("option", "button"):
+            return "", {}
+        end = self.details["event_header"]
+        title = self.ocr.read(
+            255 - self.gray[end - 38 : end - 1, 604:744],
+            chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",
+        )
+        buttons = self.gray[280:648, 659:1190]
+        lines = np.where((buttons > 135).sum(axis=1) > 427)[0]
+        groups = [
+            g
+            for g in np.split(lines, np.where(np.diff(lines) > 3)[0] + 1)
+            if len(g) > 8
+        ]
+        if not 2 <= len(groups) <= 3 or any(not 26 <= len(g) <= 80 for g in groups):
+            return "", {}
+        positions = {}
+        for g in groups:
+            y = int((g[0] + g[-1]) // 2 + 280)
+            patch = self.gray[y - 16 : y + 17, 608:1235]
+            # Read the full row so that a longer phrase cannot pass as Leave.
+            mask = np.where(patch < 110, 0, 255).astype("uint8")
+            caption = " ".join(self.ocr.read(mask, scale=2).lower().split())
+            # A missing label may still leave one independently verified exit.
+            # Preserve the missing row so no partial pair can match a rule.
+            if caption in positions:
+                return "", {}
+            if caption == "leave":
+                # Require another independent crop and no trailing text for recovery.
+                second = (
+                    self.ocr.read(self.gray[y - 19 : y + 19, 610:910]).lower().strip()
+                )
+                if second != "leave" or (mask[:, 130:] == 0).sum() > 12:
+                    return "", {}
+            positions[caption] = (910, y)
+        return " ".join(title.lower().split()), positions
+
     def relics(self):
         out = []
         for x in (130, 490, 850):
@@ -557,6 +638,7 @@ class Screen:
                 "CANCEL",
             )
         ):
+            self.details["relic_check"] = "controls"
             return False
         if text == expected:
             self.details["relic_method"] = "ocr"
@@ -844,6 +926,98 @@ class Screen:
             and "remaining" in line
             and "not be carried" in note
             and "next dive" in note
+        )
+
+    def recovery_prompt(self):
+        """Only inspect a stalled, game-anchored screen. Do not log OCR text."""
+        gray = self.gray
+        if (
+            np.mean(gray[::6, :250:6] < 120) < 0.85
+            or np.mean(gray[::6, 1030::6] < 120) < 0.85
+        ):
+            return None
+        # Reuse the game's full-screen result geometry. Require the cross,
+        # inactive backdrop, a bright card and no choice controls.
+        if "relic_check" in self.details:
+            if (
+                self.details["relic_check"] != "title"
+                or self.details.get("relic_edges", 0) < 0.80
+                or self.details.get("relic_cross", 0) < 0.8
+            ):
+                return None
+            if np.max(gray[525:575, 275:325]) > 120:
+                return None
+            bands = self._result_bands()
+            if len(bands) != 1:
+                return None
+            y, h, _ = bands[0]
+            text = self.ocr.read(
+                255 - gray[y - h // 2 : y + h // 2, 415:865], scale=2
+            ).lower()
+            if len(re.sub("[^a-z]", "", text)) < 4 or self._unsafe_prompt(text):
+                return None
+            if np.mean(gray[y + 60 : y + 140, 500:780] > 180) < 0.15:
+                return None
+            return "outside", (300, 550)
+
+        # Look for a single centered, light information panel on a dim layer.
+        contours, _ = cv.findContours(
+            cv.inRange(gray, 175, 255), cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE
+        )
+        panels = [cv.boundingRect(c) for c in contours if cv.contourArea(c) > 90000]
+        if len(panels) != 1:
+            return None
+        x, y, w, h = panels[0]
+        if not (
+            480 <= w <= 860
+            and h >= 200
+            and abs(x + w / 2 - 640) < 25
+            and 30 < y
+            and y + h < 714
+        ):
+            return None
+        if np.mean(gray[y : y + h, x : x + w] > 170) < 0.72:
+            return None
+        region = self.im[max(0, y - 70) : y + h, x : x + w]
+        text = " ".join(self.ocr.read(region, mode=6, scale=1).lower().split())
+        if re.search(
+            r"\b(sign in|log in|login required|verification code|verify your identity|password|captcha)\b",
+            text,
+        ):
+            return "account", ()
+        if self._unsafe_prompt(text) or not re.search(
+            r"\b(obtained|received|unlocked|rewards?|completed)\b", text
+        ):
+            return None
+        # A transaction can also have OK. Reject colored actions and require
+        # one neutral label, no adjacent labels and no text below it.
+        if np.count_nonzero(cv.inRange(region, (55, 0, 190), (220, 155, 255))) > 800:
+            return None
+        row = gray[y + h - 84 : y + h - 6, x + 12 : x + w - 12]
+        if np.mean(row > 170) < 0.86:
+            return None
+        ink = cv.inRange(row, 0, 110)
+        l, t, bw, bh = cv.boundingRect(ink)
+        if not (
+            25 <= bw <= 180
+            and 15 <= bh <= 38
+            and abs(l + bw / 2 - row.shape[1] / 2) < 15
+        ):
+            return None
+        caption = self.ocr.read(row, scale=2).lower().strip()
+        if caption not in ("close", "ok", "continue", "next") or not text.endswith(
+            " " + caption
+        ):
+            return None
+        return caption, (x + 12 + l + bw // 2, y + h - 84 + t + bh // 2)
+
+    @staticmethod
+    def _unsafe_prompt(text):
+        return bool(
+            re.search(
+                "select|choose|confirm|buy|pay|exchange|sell|spend|purchase|cost|diamond|gem|discard|cancel|retire|give up|abandon|quit|leave|reset|trade|login|sign in|password|verify|delete|consume|use ore|[?]",
+                text.lower(),
+            )
         )
 
     def retry_network(self):

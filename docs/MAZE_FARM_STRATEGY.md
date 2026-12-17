@@ -6,6 +6,28 @@ Tệp gốc do người dùng cung cấp có SHA-256 `f3d05759c457d3e699149be996
 
 > Mục tiêu đã thống nhất. Các mode, điểm, ngưỡng, công thức dự báo và ca nghiệm thu dưới đây là **HYPOTHESIS** cho đến khi được kiểm chứng và phê duyệt. Không nhập trực tiếp vào settings hiện tại. Xem [hành vi hiện tại và chênh lệch](PROJECT_STATE.md#behavior) trước khi dùng.
 
+<a id="smart-preview"></a>
+
+## Smart S1 · v0.7
+
+Chỉ bật khi chọn **Dùng chiến thuật thông minh** trong hồ sơ. Hiệu quả của các quy tắc là **HYPOTHESIS**. Bảng trọng số nằm trong `smart.py` (S1), thông số người dùng ở `strategy.DEFAULT`. Classic dùng [quy tắc v0.6](PROJECT_STATE.md#behavior).
+
+- **Route**. Chỉ xét ô đọc được trong cột SELECT, hòa điểm chọn hàng gần nhất. An toàn ưu tiên Battle, Cân bằng ưu tiên Risky Battle, Ưu tiên Ore thiên về Unknown trong 35% đầu rồi Event. Khi thanh HP thấp nhất trong 5 vị trí ≤ ngưỡng (mặc định 30%) cộng 3 điểm, ưu tiên Rest rồi Battle. Khi đạt ngưỡng Ore (mặc định 3000) hoặc tiến độ từ 70%, ưu tiên Battle. Thiếu số liệu chuyển sang thận trọng. Không đoán lượt Boss hoặc số dư còn thiếu.
+- **Event**. Khớp tiêu đề và cặp nút tiếng Anh E01–E03 theo [bằng chứng](GAME_KNOWLEDGE.md), chọn theo nhãn. An toàn hoặc thận trọng dùng Escape cho Acid và Leave cho Wings, Big Fish. Nếu đủ điều kiện, chọn Take Ore, Drink và chỉ Risk it ở chế độ Ưu tiên Ore. Dữ liệu đội từ lần vào Route đã xác nhận, sau một lựa chọn không gửi lại trong lúc chờ kết quả. Chưa xác minh giá trị kỳ vọng.
+- **Relic**. Đọc ba thẻ. Ưu tiên mô tả tăng Ore, chuyển sang Speed rồi ATK khi An toàn hoặc thận trọng. Sau trận chỉ có trạng thái bản đồ trước trận. Lọc các mẫu mô tả mất Ore đọc được. Khi cùng hạng, xếp Core sau thẻ khác rồi ưu tiên từ trái qua phải. Lỗi OCR hoặc hiệu ứng mới vẫn có thể làm sai thứ tự.
+- **Treo máy**. Khi bật khôi phục, tìm đúng nút Leave trên bảng Event có 2–3 hàng, đọc lại bằng hai vùng. Dự phòng Classic mặc định tắt, chỉ cho phép hàng đầu trong bố cục quen thuộc có đúng hai nhãn, lọc một số từ chỉ phí và thoát lượt. Không bảo đảm miễn phí. Hai khung phải khớp hành động và nội dung lựa chọn. Không áp dụng cho hộp thoại bất kỳ. Sau popup có thể tiếp tục khi hiện rõ Next, bản đồ hoặc sau 5 giây có đủ dấu hiệu kết quả trận hay lượt.
+- **Giới hạn**. Khi tự chạy và bật khôi phục, nếu chờ hoặc đang trong trận từ 15 giây, không có giao dịch đang chờ xác minh, kiểm tra sau 2 giây mỗi lần, từ giây 60 là 5 giây. Gặp ứng viên thì xác minh lại ở tốc độ hoạt động. Chỉ tiếp tục sau khi vượt kiểm tra của phiên. Màn lạ không đổi có thể giữ app ở chế độ theo dõi cả đêm. Giữ khóa Prepare, chống mua lặp, giới hạn thử lệnh, kiểm tra thiết bị và ứng dụng. Không dùng Home để hủy lượt. Không tự tăng quyền mua, đổi Area hay sửa cấu hình sau khi quan sát kết quả.
+
+<a id="overnight"></a>
+
+## Phục hồi và treo máy · v0.7
+
+- **Smart Recovery** cần bật khôi phục. Khi chưa có hành động trong 5 giây và đã biết ứng dụng game, thử nhận diện thông báo dạng kết quả có nền tối, dấu × và thẻ sáng hoặc bảng thông tin sáng có một nhãn trung tính ở dưới. Đọc lại hai khung. Với lớp kết quả chưa biết tên, chạm ngoài tối đa một lần, sau ít nhất 5 giây mới thử × nếu vẫn là cùng bảng. Bảng thông tin cần cả nội dung kết quả và nhãn Close, OK, Next hoặc Continue. Loại trừ dấu hiệu lựa chọn, đăng nhập và thanh toán. Các kiểu mới chỉ là giả thuyết nhận diện, không gán cơ chế game mới.
+- **Watchdog** dùng cho Smart tự chạy. `watchdog.py` so sánh loại thao tác, không dựa vào pixel động hoặc thời gian chờ. Chặn lặp ngay trên nhiều loại nút và chặn chuỗi dài 2–8 thao tác lặp hai vòng trước khi gửi vòng thứ ba. Đổi bước Route theo chiều tăng, xác nhận số dư giảm sau mua hoặc hoàn thành lượt mới xóa lịch sử. SKIP, cuộn Area, mua và Retry có kiểm soát riêng. Khi bị khóa, đợi tín hiệu hợp lệ khác. Không thử bấm bừa để thoát.
+- **Qua đêm** tắt mặc định. Khi bật Smart và qua đêm, dùng mục tiêu An toàn, giữ mục tiêu thường trong hồ sơ. Khi bật khôi phục, ADB thử lại sau 2, 4, 8, 16, 32 rồi 60 giây. Khi chưa kết nối lần đầu chỉ chờ dài nếu đã chỉ định thiết bị. Khi đang chạy kiểm tra đúng thiết bị và ứng dụng. Nút Retry của thông báo mạng có khoảng nghỉ 10, 60 rồi 300 giây. Chỉ mở lại game đã biết sau hai lần thấy cùng launcher Android, giãn nhịp sau hai lần thử. Nếu quay về sảnh giữa lượt sau khi mở lại, ghi lượt bị gián đoạn thay vì cộng lượt hoàn tất.
+- **Dừng an toàn** khi chưa xác định kết quả giao dịch, mất kết nối lúc gửi lệnh nhạy cảm, sai ứng dụng, sai thiết bị, phát hiện yêu cầu đăng nhập hoặc đội hình không khớp sau phục hồi. Giữ bảo vệ giới hạn bước, tìm Area, độ phân giải và lỗi nghiêm trọng. Không có bảo đảm phát hiện mọi hộp thoại hoặc tự vượt màn xác minh. Chỉ quan sát không gửi thao tác phục hồi.
+- **Đo hiệu quả**. Nhật ký cuối phiên Smart tự chạy ghi số Ore từ lượt hoàn tất có số dư xác nhận chia cho toàn bộ thời gian phiên kể cả chờ, tạm dừng và gián đoạn. Ký hiệu ↻ đếm lần thử phục hồi. Phân biệt chỉ số này với chỉ số lượt ở [mục 4](#measure). Luôn kiểm tra độ phủ số liệu.
+
 ## 1. Mục tiêu và phạm vi
 
 Tối đa hóa lượng Tatsumiya Ore thực nhận và có thể sử dụng mỗi phút khi farm Area đã clear. Duy trì khả năng chạy liên tiếp, đo cả thời gian và phần Ore bỏ phí. Giữ chức năng đã có, tôn trọng Area và danh sách mua của người chơi. Chỉ dùng cách tương tác được game cho phép, không sửa dữ liệu game, vượt cơ chế chống tự động hóa hoặc tự mua bằng tiền tệ cao cấp.

@@ -1,0 +1,201 @@
+"""Simulated stalls, retries and UI changes. Never touches a real device."""
+
+import unittest
+from unittest.mock import Mock, patch
+
+import cv2 as cv
+import numpy as np
+
+import test_smart as sim
+from strategy import Action, Pilot
+from test_pilot import reward_overlay
+from vision import Screen
+from watchdog import Watchdog
+
+NIGHT = sim.SMART | {"smart_overnight": True, "serial": "emulator-5554"}
+
+
+def report():
+    s = sim.screen()
+    s.has.side_effect = lambda *names, **kw: names[0] == "report"
+    return s
+
+
+class GuardTests(unittest.TestCase):
+    def test_cycle_ignores_text_and_animation(self):
+        w = Watchdog()
+        for i, kind in enumerate(("quest", "maze", "quest", "maze", "quest")):
+            a = Action(kind, str(i), (300 + i, 400))
+            self.assertEqual(w.allows(a, i), i < 4)
+            if i < 4:
+                w.sent(a, i, None)
+        w.advance(Action("route", ""), {"smart_state": (30, (2, 15), 50)}, False)
+        self.assertTrue(w.allows(a, 9))
+        w.sent(a, 9, None)
+        for step in (2, 1):
+            w.advance(
+                Action("route", ""), {"smart_state": (90, (step, 15), 250)}, False
+            )
+            self.assertFalse(w.allows(a, 100))
+        w.advance(Action("route", ""), {"smart_state": (90, (3, 15), 250)}, False)
+        self.assertTrue(w.allows(a, 101))
+
+    def test_safe_override_keeps_profile(self):
+        cfg = NIGHT | {"smart_mode": "ore"}
+        self.assertEqual(Pilot(cfg).smart.mode, "safe")
+        self.assertEqual(Pilot(cfg | {"smart_overnight": False}).smart.mode, "ore")
+
+    def test_unknown_result_and_danger_words(self):
+        reader = Mock()
+        for title, expected in (
+            ("OTHER RESULT", ("outside", (300, 550))),
+            ("BUY ITEM", None),
+            ("PAY 300 ORE", None),
+            ("CHOOSE", None),
+        ):
+            s = Screen(reward_overlay(), reader)
+            reader.read.return_value = title
+            self.assertFalse(s.relic_popup())
+            self.assertEqual(s.recovery_prompt(), expected)
+        frame = reward_overlay()
+        frame[560:614, 460:785] = (145, 45, 245)
+        s = Screen(frame, reader)
+        reader.read.return_value = "OTHER RESULT"
+        self.assertFalse(s.relic_popup())
+        self.assertIsNone(s.recovery_prompt())
+
+    def test_one_information_button(self):
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        frame[180:580, 300:980] = 230
+        cv.putText(frame, "Close", (600, 545), cv.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 0), 2)
+        for text, kind in (
+            ("Rewards obtained Close", "close"),
+            ("Buy rewards Close", None),
+            ("Login required Close", "account"),
+            ("Rewards Close Cancel", None),
+        ):
+            reader = Mock()
+            reader.read.side_effect = [text, "Close"]
+            prompt = Screen(frame, reader).recovery_prompt()
+            self.assertEqual(prompt and prompt[0], kind)
+        frame[512:557, 321:420] = 20
+        reader = Mock()
+        reader.read.side_effect = ["Rewards obtained Close", "Close"]
+        self.assertIsNone(Screen(frame, reader).recovery_prompt())
+
+
+class Recovery(unittest.TestCase):
+    setUp = sim.Overnight.setUp
+    play = sim.Overnight.play
+
+    def test_same_action_frozen(self):
+        s = report()
+        self.play(NIGHT, lambda *_: s)
+        self.device.input.assert_called_once()
+        self.assertEqual(self.session.stats["state"], "Đang theo dõi")
+
+    def test_loop_then_real_progress(self):
+        def decide(p, s, age):
+            if self.elapsed > 120:
+                return Action("battle_end", "", (11, 16))
+            name = ("quest", "maze")[self.device.input.call_count % 2]
+            return Action(name, "", (10, 12))
+
+        with patch("app.Pilot.decide", decide):
+            self.play(NIGHT, lambda *_: self.blank)
+        self.assertEqual(
+            [c.args[0] for c in self.device.input.call_args_list],
+            [(10, 12)] * 4 + [(11, 16)],
+        )
+
+    def test_recovery_needs_game_and_same_overlay(self):
+        notice = sim.screen()
+        notice.recovery_prompt.return_value = "outside", (300, 550)
+        notice.close_point = (1237, 42)
+        notice.same_panel.return_value = True
+
+        def frames(*_):
+            if not self.device.input.called:
+                return report()
+            return notice
+
+        self.play(NIGHT, frames)
+        self.assertEqual(
+            [c.args[0] for c in self.device.input.call_args_list],
+            [(1150, 673), (300, 550), (1237, 42)],
+        )
+        self.assertEqual(self.session.stats["recoveries"], 2)
+
+    def test_changed_overlay_no_cross(self):
+        notice = sim.screen()
+        notice.recovery_prompt.return_value = "outside", (300, 550)
+        notice.same_panel.side_effect = lambda *args, **kw: (
+            self.device.input.call_count < 2
+        )
+        self.play(NIGHT, lambda *_: notice if self.device.input.called else report())
+        self.assertEqual(self.device.input.call_count, 2)
+
+    def test_no_unanchored_notice_or_dry_input(self):
+        self.blank.recovery_prompt.return_value = "outside", (300, 550)
+        self.play(NIGHT, lambda *_: self.blank)
+        self.elapsed = 0
+        self.play(NIGHT | {"dry": True}, lambda *_: report(), limit=10)
+        self.device.input.assert_not_called()
+        self.device.launch.assert_not_called()
+
+    def test_network_retry_has_cooldown(self):
+        taps = []
+        self.device.input.side_effect = lambda p: taps.append(self.elapsed)
+        s = sim.screen()
+        s.retry_network.return_value = (640, 546)
+        self.play(NIGHT, lambda *_: s, limit=690)
+        self.assertEqual(len(taps), 5)
+        for a, b, seconds in zip(taps, taps[1:], (10, 60, 300, 300)):
+            self.assertGreaterEqual(b - a, seconds)
+
+    def test_long_disconnect_resumes_same_serial(self):
+        self.device.snap.side_effect = [ConnectionError("offline")] * 7 + [1, 1, 1]
+        self.device.input.side_effect = lambda _: self.session.stop.set()
+        self.play(NIGHT, lambda *_: report(), limit=300)
+        self.assertIn(60, self.delays)
+        self.device.input.assert_called_once()
+        self.assertGreater(self.elapsed, 100)
+
+    def test_cannot_switch_device(self):
+        self.device.connect.side_effect = ["emulator-5554", "emulator-5556"]
+        self.device.snap.side_effect = ConnectionError("offline")
+        with self.assertRaisesRegex(RuntimeError, "ADB"):
+            self.play(NIGHT, lambda *_: report())
+        self.device.input.assert_not_called()
+
+    def test_no_retry_on_uncertain_buy(self):
+        self.device.input.side_effect = ConnectionError("offline")
+        with (
+            patch(
+                "app.Pilot.decide",
+                return_value=Action("buy", "", (300, 400), ("202", 100)),
+            ),
+            self.assertRaisesRegex(RuntimeError, "số dư"),
+        ):
+            self.play(NIGHT, lambda *_: self.blank)
+        self.device.input.assert_called_once()
+
+    def test_crash_relaunch_uses_bound_package_only(self):
+        self.device.package.side_effect = lambda: (
+            "test.game"
+            if not self.device.input.called or self.device.launch.called
+            else "com.ldplayer.launcher"
+        )
+        self.play(
+            NIGHT, lambda *_: self.blank if self.device.input.called else report()
+        )
+        self.device.launch.assert_called_once_with("test.game")
+        self.device.input.assert_called_once()
+
+    def test_account_blocks_recovery(self):
+        self.blank.recovery_prompt.return_value = "account", ()
+        with self.assertRaisesRegex(RuntimeError, "tài khoản"):
+            self.play(
+                NIGHT, lambda *_: self.blank if self.device.input.called else report()
+            )
+        self.device.input.assert_called_once()

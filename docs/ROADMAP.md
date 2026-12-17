@@ -48,7 +48,9 @@ Xem [phạm vi đã thử](PROJECT_STATE.md#checks052). Theo [D09](DECISIONS.md)
 
 **Điều kiện chuyển bước**. Có kết quả trên dữ liệu độc lập và LDPlayer thật, đo cả tình huống âm tính. Chỉ giữ thay đổi khi lợi ích ổn định, không làm yếu kiểm tra trước thao tác, có cách quay về bộ nhận diện cũ. Có thể bỏ qua mô hình mới nếu cải thiện theo quy tắc đã đủ.
 
-## 3 · Chiến thuật có cấu hình · ứng viên v0.7
+## 3 · Chiến thuật có cấu hình · đã triển khai một phần trong v0.7
+
+Đã đưa một phần bước 1–2 vào [Smart và Overnight](PROJECT_STATE.md#stable07). Cần đo hiệu suất trong 8–12 giờ trên LDPlayer thật. Ưu tiên kiểm tra 1 lượt có giám sát rồi nhiều lượt trước khi thử qua đêm. Ghi tổng Ore chia cho toàn bộ thời gian treo máy, kể cả lúc chờ và trước Explore. Tách số giây theo dõi, lần tự tiếp tục, can thiệp tay, lựa chọn Event có chi phí và thời gian Tune-up. So với Classic cùng Area, đội, danh sách mua và chế độ hiệu năng. Dùng nhật ký phiên để phân biệt chiến thuật vì CSV cũ chỉ có chế độ hiệu năng.
 
 1. Tách từng phần của `Pilot` thành quyết định thuần dữ liệu. Tái hiện lựa chọn hiện tại trong kiểm thử, giữ khóa Area, hồ sơ và thứ tự người chơi đã lưu. Ghi lý do cùng phương án thay thế trong chế độ quan sát.
 2. Nhận diện Event và lựa chọn có bằng chứng, tách Relic theo tác dụng, xác minh Core và cách tính thưởng. Chỉ dùng điểm Route và rủi ro theo HP khi đã đọc được dữ liệu cần thiết. So sánh phương án mới với phương án hiện tại trên cùng chuỗi trạng thái.

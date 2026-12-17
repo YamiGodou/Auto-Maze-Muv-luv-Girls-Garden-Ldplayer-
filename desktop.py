@@ -1,4 +1,4 @@
-"""MazePilot 0.6 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.7 desktop application. All widget updates happen on the Qt thread."""
 
 import csv
 import ctypes
@@ -49,7 +49,7 @@ from PySide6.QtWidgets import (
 
 from app import Session, Slots, portable, save_json
 from device import Device
-from language import EN, translate
+from language import EN, SMART_HELP, translate
 from metrics import recent_runs
 from strategy import INTERVALS, ITEMS, LABEL
 from style import AreaNumber, Banner, Choice, Number, Switch, glyph, theme
@@ -228,7 +228,7 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.6  ·  Maze Dive")
+        self.setWindowTitle("MazePilot 0.7  ·  Maze Dive")
         self.setWindowIcon(glyph("logo"))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
@@ -341,7 +341,7 @@ class Window(QMainWindow):
         layout.addWidget(row(self.theme_btn, self.language_btn, gap=2))
         self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
         layout.addWidget(self.tray_btn)
-        layout.addWidget(label("  v0.6     •     F10 dừng tất cả", "meta"))
+        layout.addWidget(label("  v0.7     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):
@@ -475,31 +475,177 @@ class Window(QMainWindow):
 
     def plan(self):
         w, layout = self.page()
+        layout.setSpacing(10)
+        self.classic_tab = button(
+            "Chiến thuật cũ", lambda: self.view_strategy(0), "policy"
+        )
+        self.smart_tab = button(
+            "Chiến thuật thông minh", lambda: self.view_strategy(1), "policy"
+        )
+        for tab in (self.classic_tab, self.smart_tab):
+            tab.setCheckable(True)
+        self.active_strategy = label("", "badge")
         layout.addWidget(
-            label(
-                "Kéo thả để đổi ưu tiên. App giữ đội hình hiện tại.",
-                "muted",
-                True,
+            row(self.classic_tab, self.smart_tab, None, self.active_strategy)
+        )
+        self.strategy_pages = QStackedWidget()
+        layout.addWidget(self.strategy_pages, 1)
+        classic, col = box(gap=10)
+        self.classic_use = button(
+            "Dùng chiến thuật cũ", lambda: self.smart.setChecked(False), "compact"
+        )
+        col.addWidget(
+            row(
+                label(
+                    "Kéo thả để đổi ưu tiên. App giữ đội hình hiện tại.", "muted", True
+                ),
+                None,
+                self.classic_use,
             )
         )
-        self.skip, skip_row = toggle("Tự bấm SKIP khi có thể")
-        layout.addWidget(skip_row)
-        self.locked.append(skip_row)
         self.routes = Order("Đường đi", LABEL)
         self.buffs = Order("Relic", LABEL)
         pair, pl = box(True, gap=14)
         pl.addWidget(self.routes, 1)
         pl.addWidget(self.buffs, 1)
-        layout.addWidget(pair, 1)
-        self.locked.append(pair)
-        layout.addWidget(
+        col.addWidget(pair, 1)
+        col.addWidget(
             label(
                 "Chọn phương án đầu trong Event và bỏ qua Shop trong Maze. Khi không có Relic ưu tiên, app chọn ngẫu nhiên.",
                 "muted",
                 True,
             )
         )
+        self.strategy_pages.addWidget(classic)
+
+        smart, sl = box(gap=12)
+        header, head = box(role="card", padding=16, gap=8)
+        self.smart, enable = toggle("Dùng chiến thuật thông minh")
+        self.smart_help = button("!", self.explain_strategy, "info")
+        self.smart_help.setFixedSize(32, 32)
+        self.smart_help.setAccessibleName("Giải thích chiến thuật thông minh")
+        self.smart_help.setToolTip(self.smart_help.accessibleName())
+        head.addWidget(row(enable, None, self.smart_help))
+        head.addWidget(
+            label(
+                "Tắt để dùng lại thứ tự cũ. Mở tab chỉ để xem, không đổi cách chơi.",
+                "muted",
+                True,
+            )
+        )
+        sl.addWidget(header)
+        settings, rows = box(role="card", padding=16, gap=10)
+        self.smart_mode = Choice()
+        self.presets = [
+            ("An toàn", "safe"),
+            ("Cân bằng", "balanced"),
+            ("Ưu tiên Ore", "ore"),
+        ]
+        for name, key in self.presets:
+            self.smart_mode.addItem(name, key)
+        self.smart_hp = Number()
+        self.smart_hp.setRange(1, 100)
+        self.smart_hp.setSuffix(" %")
+        self.smart_ore = Number()
+        self.smart_ore.setRange(1, 999999)
+        self.smart_ore.setSingleStep(100)
+        controls, fields = box(True, gap=14)
+        for name, widget in (
+            ("Mục tiêu", self.smart_mode),
+            ("Ngưỡng HP thấp", self.smart_hp),
+            ("Ngưỡng bảo vệ Ore", self.smart_ore),
+        ):
+            fields.addWidget(field(name, widget), 1)
+        rows.addWidget(controls)
+        self.mode_tip = label("", "muted", True)
+        rows.addWidget(self.mode_tip)
+        self.smart_fallback, fallback = toggle(
+            "Dùng lựa chọn cũ khi chưa nhận ra Event"
+        )
+        rows.addWidget(fallback)
+        rows.addWidget(
+            label(
+                "Chỉ dùng khi bật khôi phục. Phương án đầu có thể làm mất HP, Ore hoặc Relic.",
+                "muted",
+                True,
+            )
+        )
+        self.smart_overnight, night = toggle("Treo máy qua đêm")
+        rows.addWidget(night)
+        rows.addWidget(
+            label(
+                "Dùng mục tiêu An toàn. Bật khôi phục để tự nối lại ADB khi mất kết nối lâu.",
+                "muted",
+                True,
+            )
+        )
+        sl.addWidget(settings)
+        self.watch_tip = label("", "muted", True)
+        sl.addWidget(self.watch_tip)
+        sl.addStretch()
+        self.strategy_pages.addWidget(smart)
+        self.skip, skip_row = toggle("Tự bấm SKIP khi có thể")
+        layout.addWidget(skip_row)
+        self.locked.extend(
+            [skip_row, pair, self.classic_use, enable, controls, fallback, night]
+        )
+        self.smart_overnight.toggled.connect(self.strategy_summary)
+        self.smart.toggled.connect(self.strategy_summary)
+        self.smart_mode.currentIndexChanged.connect(self.strategy_summary)
+        self.view_strategy(0)
         return w
+
+    def view_strategy(self, index):
+        self.strategy_pages.setCurrentIndex(index)
+        self.classic_tab.setChecked(index == 0)
+        self.smart_tab.setChecked(index == 1)
+
+    def strategy_summary(self):
+        enabled = self.smart.isChecked()
+        self.active_strategy.setText(
+            self.t("Đang dùng · Thông minh" if enabled else "Đang dùng · Cũ")
+        )
+        self.classic_use.setVisible(enabled)
+        descriptions = {
+            "safe": "Ưu tiên Battle thường và Relic chiến đấu. Tránh rủi ro ở các Event đã biết.",
+            "balanced": "Ưu tiên Risky Battle khi đủ sức. Chuyển sang thận trọng khi HP thấp, Ore cao hoặc gần cuối lượt.",
+            "ore": "Ưu tiên Unknown đầu lượt, Event và Relic tăng Ore nếu đủ điều kiện. Lợi nhuận có thể dao động.",
+        }
+        overnight = self.smart_overnight.isChecked()
+        self.smart_mode.setEnabled(not overnight)
+        # Leave the saved goal intact, display the effective one while locked.
+        for i, (name, _) in enumerate(self.presets):
+            self.smart_mode.setItemText(i, self.t("An toàn" if overnight else name))
+        self.mode_tip.setText(
+            self.t(
+                "Qua đêm ưu tiên An toàn. Tắt để dùng lại mục tiêu đã chọn."
+                if overnight
+                else descriptions[self.smart_mode.currentData()]
+            )
+        )
+        self.watch_tip.setText(
+            self.t(
+                "Khôi phục đang bật. Khi chưa rõ màn hình, app tự kiểm tra lại mỗi 2–5 giây sau 15 giây chờ."
+                if self.recover.isChecked()
+                else "Khôi phục đang tắt. Bật trong Kết nối để tự theo dõi màn hình lạ khi treo máy."
+            )
+        )
+
+    def explain_strategy(self):
+        dlg = QDialog(self)
+        dlg.setWindowTitle(self.t("Giải thích chiến thuật thông minh"))
+        dlg.setFixedWidth(min(620, self.width() - 40))
+        layout = QVBoxLayout(dlg)
+        layout.setContentsMargins(22, 20, 22, 20)
+        layout.setSpacing(9)
+        for title, text in SMART_HELP:
+            layout.addWidget(label(self.t(title), "title"))
+            layout.addWidget(label(self.t(text), "muted", True))
+        layout.addWidget(row(None, button(self.t("Đã hiểu"), dlg.accept, "go")))
+        stop = QShortcut(QKeySequence("F10"), dlg)
+        stop.activated.connect(self.stop_all)
+        dlg.exec()
+        dlg.deleteLater()
 
     def store(self):
         w, layout = self.page()
@@ -551,6 +697,7 @@ class Window(QMainWindow):
         )
         p.addWidget(self.scan_status)
         self.recover, t = toggle("Thử kết nối lại và khôi phục game khi có thể")
+        self.recover.toggled.connect(self.strategy_summary)
         p.addWidget(t)
         layout.addWidget(pane)
         self.locked.append(pane)
@@ -768,7 +915,12 @@ class Window(QMainWindow):
         table.verticalHeader().hide()
         table.setShowGrid(False)
         table.setAlternatingRowColors(True)
-        states = {"complete": "Hoàn tất", "stopped": "Đã dừng", "error": "Cần kiểm tra"}
+        states = {
+            "complete": "Hoàn tất",
+            "stopped": "Đã dừng",
+            "error": "Cần kiểm tra",
+            "interrupted": "Gián đoạn",
+        }
         for i, record in enumerate(data):
             for j, (key, _) in enumerate(columns):
                 value = record.get(key) or "—"
@@ -948,6 +1100,9 @@ class Window(QMainWindow):
         self.language_btn.setAccessibleName(target)
         for i, title in enumerate(self.modes):
             self.performance.setItemText(i, self.t(title))
+        for i, (name, _) in enumerate(self.presets):
+            self.smart_mode.setItemText(i, self.t(name))
+        self.strategy_summary()
         self.runs.setSpecialValueText(self.t("Liên tục"))
         self.set_theme()
         self.visit(max(0, self.pages.currentIndex()))
@@ -1086,6 +1241,12 @@ class Window(QMainWindow):
             "recover": self.recover.isChecked(),
             "performance": self.performance.currentData(),
             "skip": self.skip.isChecked(),
+            "smart": self.smart.isChecked(),
+            "smart_overnight": self.smart_overnight.isChecked(),
+            "smart_mode": self.smart_mode.currentData(),
+            "smart_hp": self.smart_hp.value(),
+            "smart_ore": self.smart_ore.value(),
+            "smart_fallback": self.smart_fallback.isChecked(),
             "dry": self.dry.isChecked(),
             "spend": self.spend.isChecked(),
             "extra": self.extra.isChecked(),
@@ -1114,9 +1275,20 @@ class Window(QMainWindow):
         self.performance.setCurrentIndex(self.performance.findData(cfg["performance"]))
         for key, check in self.sample_checks.items():
             check.setChecked(cfg[key])
-        for k in ("area", "runs", "limit_mb"):
+        self.smart_mode.setCurrentIndex(self.smart_mode.findData(cfg["smart_mode"]))
+        self.view_strategy(int(cfg["smart"]))
+        for k in ("area", "runs", "limit_mb", "smart_hp", "smart_ore"):
             getattr(self, k).setValue(cfg[k])
-        for k in ("dry", "spend", "extra", "recover", "skip"):
+        for k in (
+            "dry",
+            "spend",
+            "extra",
+            "recover",
+            "skip",
+            "smart",
+            "smart_fallback",
+            "smart_overnight",
+        ):
             getattr(self, k).setChecked(cfg[k])
         for k in ("items", "routes", "buffs"):
             getattr(self, k).fill(cfg[k])
@@ -1311,6 +1483,15 @@ class Window(QMainWindow):
         self.banner.setText(
             f"Area {self.area.value()}   ·   "
             + (runs_text if n else self.t("Liên tục"))
+            + (
+                (
+                    "   ·   Overnight"
+                    if self.smart_overnight.isChecked()
+                    else "   ·   Smart"
+                )
+                if self.smart.isChecked()
+                else ""
+            )
         )
         device = (
             (snap["device"] if active else "")

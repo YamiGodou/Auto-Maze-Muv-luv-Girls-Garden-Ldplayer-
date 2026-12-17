@@ -103,6 +103,36 @@ class Desktop(unittest.TestCase):
         self.qt.processEvents()
         self.tmp.cleanup()
 
+    def test_smart_tab_is_independent(self):
+        w = self.win
+        w.visit(1)
+        before = w.read()
+        w.smart_tab.click()
+        self.assertEqual(before, w.read())
+        with patch("desktop.QDialog.exec") as show:
+            w.smart_help.click()
+            show.assert_called_once()
+        w.smart.click()
+        w.smart_mode.setCurrentIndex(w.smart_mode.findData("ore"))
+        w.smart_hp.setValue(47)
+        w.smart_ore.setValue(2000)
+        w.smart_fallback.click()
+        w.smart_overnight.click()
+        self.assertFalse(w.smart_mode.isEnabled())
+        self.assertEqual(w.smart_mode.currentText(), "An toàn")
+        self.assertEqual(w.read()["smart_mode"], "ore")
+        self.assertTrue(w.read()["smart_overnight"])
+        w.classic_tab.click()
+        cfg = w.read()
+        self.assertTrue(cfg["smart"])
+        self.assertEqual(cfg["routes"], before["routes"])
+        w.save()
+        w.close()
+        self.win = Window(self.root)
+        self.assertEqual(self.win.read(), cfg)
+        self.win.classic_use.click()
+        self.assertFalse(self.win.read()["smart"])
+
     def test_run_history_and_export(self):
         w = self.win
         w.current.save_run(

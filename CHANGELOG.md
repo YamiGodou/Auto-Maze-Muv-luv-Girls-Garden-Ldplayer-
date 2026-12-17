@@ -1,5 +1,19 @@
 # MazePilot · Changelog
 
+## v0.7 · Windows x64
+
+### English
+
+- Classic remains the default. Smart Strategy adds per-profile goals, HP and Ore thresholds, a **!** guide and local rules for routes, Relics and three Events.
+- Smart Recovery can dismiss verified notices. Watchdog blocks repeated inputs and short loops. Overnight Mode favors Safe and can keep reconnecting the selected device. Optional Classic Event fallback can cost resources.
+- [Setup](README.md#english) · [Tests and limitations](docs/PROJECT_STATE.md#stable07)
+
+### Tiếng Việt
+
+- Mặc định giữ chiến thuật cũ. Chiến thuật thông minh có mục tiêu theo hồ sơ, ngưỡng HP và Ore, hướng dẫn **!** cùng quy tắc cục bộ cho Route, Relic và ba Event.
+- Smart Recovery thử đóng thông báo đã xác nhận. Watchdog khóa thao tác lặp và vòng lặp ngắn. Treo máy qua đêm dùng mục tiêu An toàn và có thể tiếp tục nối lại thiết bị đã chọn. Dự phòng Event kiểu cũ có thể mất tài nguyên.
+- [Cách bật](README.md#tieng-viet) · [Kiểm thử và giới hạn](docs/PROJECT_STATE.md#stable07)
+
 ## v0.6 · Windows x64
 
 ### English

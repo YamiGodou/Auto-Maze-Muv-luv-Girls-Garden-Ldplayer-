@@ -5,6 +5,8 @@ import re
 import time
 from dataclasses import dataclass
 
+from smart import EVENTS, WEIGHTS, SmartPolicy, State
+
 GROUPS = ["Daily", "Type Gear", "Mining", "Artifacts"]
 TABS = ["Physical", "EN", "Agile"]
 SIDE = [(80, y) for y in (230, 317, 402, 488)]
@@ -48,6 +50,12 @@ DEFAULT = {
     "skip": True,
     "area": 50,
     "runs": 1,
+    "smart": False,
+    "smart_overnight": False,
+    "smart_fallback": False,
+    "smart_mode": "balanced",
+    "smart_hp": 30,
+    "smart_ore": 3000,
     "routes": ["unknown", "event", "risky", "battle", "shop"],
     "buffs": ["ore", "speed", "atk"],
     "items": ["202", "100"],
@@ -78,6 +86,12 @@ def validate(raw):
     for k, value in DEFAULT.items():
         if type(out[k]) is not type(value):
             raise ValueError("Sai định dạng " + k)
+    if (
+        out["smart_mode"] not in WEIGHTS
+        or not 1 <= out["smart_hp"] <= 100
+        or not 1 <= out["smart_ore"] <= 999999
+    ):
+        raise ValueError("Thiết lập chiến thuật thông minh không hợp lệ.")
     if not 1 <= out["limit_mb"] <= 5000:
         raise ValueError("Giới hạn ảnh từ 1 đến 5000 MiB.")
     if out["performance"] not in INTERVALS:
@@ -155,6 +169,7 @@ CLOSE_AUTO = Action("close_auto", "Phục hồi 1/1 · đóng bảng Auto", (290
 class Pilot:
     def __init__(self, cfg):
         self.cfg = validate(cfg)
+        self.smart = SmartPolicy(self.cfg) if self.cfg["smart"] else None
         self.runs = self.earned = self.purchases = 0
         self.verified = self.finishing = self.pending_quit = False
         self.reward = self.last_purchase = None
@@ -283,6 +298,21 @@ class Pilot:
                     return Action("event", "Đã đóng Relic · Next", point, "next")
                 if s.has("route", "routeBtn"):
                     return self.route_action(s)
+                if self.smart and self.cfg["recover"] and elapsed >= 5:
+                    # Some transitions bypass Next. Only resume on a complete
+                    # known result screen, never on a lone button underneath.
+                    if s.has("results", "oreLabel", "resultsNext"):
+                        return Action(
+                            "results",
+                            "Đọc kết quả và tiếp tục",
+                            (1147, 675),
+                            s.total(),
+                            1.7,
+                        )
+                    if s.has("report", "next", threshold=0.73):
+                        return Action(
+                            "battle_end", "Kết thúc trận", (1150, 673), delay=1.6
+                        )
             return Action("wait", "Đang chờ Next hoặc bản đồ sau thông báo")
         if overlay:
             layout = s.details["relic_layout"]
@@ -322,6 +352,20 @@ class Pilot:
                 s.gray[389:507, x : x + 225].mean() < 110 for x in (145, 505, 865)
             ):
                 return WAIT
+            if self.smart:
+                cards = s.relics()
+                if len(cards) != 3 or not all(
+                    title.strip() or desc.strip() for title, desc in cards
+                ):
+                    return Action("wait", "Chờ đọc đủ ba thẻ Relic")
+                chosen = self.smart.relic(cards, [classify(*c) for c in cards])
+                if chosen is None:
+                    return Action("wait", "Relic có rủi ro · đang kiểm tra lại")
+                i, tag = chosen
+                title = LABEL.get(tag, "?")
+                return Action(
+                    "buff", f"Smart · Relic {i + 1} · {title}", (280 + 360 * i, 405)
+                )
             if self.choice is None:
                 cards = s.relics()
                 tags = [classify(*c) for c in cards]
@@ -397,12 +441,16 @@ class Pilot:
         ):
             return CLOSE_AUTO
         event = s.event()
+        if self.smart and not event and s.details.get("event_check") == "button":
+            return self.smart_event(s)
         if event:
             if s.details.get("event_check") == "next":
                 if s.same_panel(self.next_panel):
                     s.details["event_check"] = "unchanged"
                     return Action("wait", "Đã bấm Next · chờ chuyển màn")
                 return Action("event", "Event · Next", event, "next")
+            if self.smart:
+                return self.smart_event(s)
             return Action("event", "Event · lựa chọn đầu", event, "option")
         if self.cfg["recover"]:
             retry = s.retry_network()
@@ -410,10 +458,54 @@ class Pilot:
                 return Action("retry", "Thử kết nối lại", retry, delay=4)
         return WAIT
 
+    def smart_event(self, s):
+        if self.smart.option_sent:
+            return Action("wait", "Đã chọn Event · chờ kết quả")
+        name, buttons = s.event_options()
+        # Compare both frames in memory, without copying OCR text to diagnostics.
+        s.smart_event_key = (name, tuple(sorted(buttons.items())))
+        if name in EVENTS and set(buttons) == set(EVENTS[name]):
+            caption = self.smart.event(name)
+            return Action(
+                "event",
+                f"Smart · {name.title()} → {caption.title()}",
+                buttons[caption],
+                "option",
+            )
+        if self.cfg["recover"] and "leave" in buttons:
+            return Action("event", "Smart · Event → Leave", buttons["leave"], "option")
+        if (
+            self.cfg["recover"]
+            and self.cfg["smart_fallback"]
+            and s.details["event_check"] == "option"
+            and len(buttons) == 2
+            and all(buttons)
+        ):
+            # Only the normal two-button layout. Never infer a safe exit from
+            # a partial label, or choose an explicit payment/retreat as fallback.
+            caption, point = min(buttons.items(), key=lambda item: item[1][1])
+            if re.fullmatch("[a-z ]{2,32}", caption) and not re.search(
+                r"ore|pay|spend|trade|buy|offer|retreat|end|quit|give|sacrifice|escape|abandon|sell|exchange|cost|gem|donate|leave|exit|finish|forfeit|surrender|withdraw|lose|loss|discard|consume|use|resign",
+                caption,
+            ):
+                return Action("event", "Smart · Event → Classic", point, "option")
+        return Action("wait", "Smart · đang kiểm tra lại Event")
+
     def route_action(self, s):
         options, selected = s.route()
         if not options:
             return WAIT
+        if self.smart:
+            state = s.map_state()
+            (kind, x, y), reason, scores = self.smart.route(options, selected, state)
+            alternatives = " / ".join(f"{LABEL[k]} {scores[k]}" for k, _, _ in options)
+            info = f"Smart · {reason} · {state.summary()} · {alternatives}"
+            s.details["smart_state"] = (state.hp, state.progress, state.ore)
+            if abs(y - selected) > 36:
+                return Action("pick", f"Chọn {LABEL[kind]} · {info}", (x, y), kind)
+            return Action(
+                "route", f"Vào {LABEL[kind]} · {info}", (1160, 655), kind, 1.8
+            )
         order = ["boss"] + self.cfg["routes"] + ["rest", "help"]
         kind, x, y = min(
             options, key=lambda v: (order.index(v[0]), abs(v[2] - selected))
@@ -466,6 +558,35 @@ class Pilot:
         return Action("done", f"Hết lựa chọn · còn {ore} Ore", (1164, 664), ore, 2)
 
     def commit(self, a, screen=None):
+        if self.smart and a.code in ("dismiss_notice", "close_notice", "retry"):
+            # External overlays cannot consume a pending Event/Prepare lock.
+            return
+        if self.smart:
+            if a.code in (
+                "start",
+                "route",
+                "complete",
+                "results",
+                "login",
+                "event",
+                "battle_end",
+            ):
+                self.smart.option_sent = a.code == "event" and a.value == "option"
+                self.smart.before_battle = (
+                    self.smart.current if a.code == "battle_end" else None
+                )
+            if a.code in (
+                "start",
+                "complete",
+                "results",
+                "login",
+                "event",
+                "battle_end",
+            ):
+                self.smart.current = State()
+            elif a.code == "route":
+                data = screen.details.get("smart_state") if screen is not None else None
+                self.smart.current = State(*data) if data else State()
         if a.code == "close_auto":
             self.entry = "auto"
             self.auto_used = True

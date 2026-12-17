@@ -101,7 +101,7 @@ class Metrics:
             self.tune_start = None
             self.waiting = False
             self.active = {
-                "version": "0.6",
+                "version": "0.7",
                 "started": datetime.now().isoformat(timespec="seconds"),
                 "area": pilot.cfg["area"],
                 "mode": pilot.cfg["performance"],
@@ -126,7 +126,14 @@ class Metrics:
             }
             self.pending_entry = 0
         self.observe(now, None)
-        if code in ("close_auto", "recover_home", "close_result", "retry"):
+        if code in (
+            "close_auto",
+            "recover_home",
+            "close_result",
+            "retry",
+            "dismiss_notice",
+            "close_notice",
+        ):
             self.recovered()
         row = self.active
         if row is not None:

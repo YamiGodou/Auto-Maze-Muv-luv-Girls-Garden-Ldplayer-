@@ -3,7 +3,82 @@
 import re
 
 # Keep complete sentences together, including spacing and keyboard hints.
+SMART_HELP = [
+    [
+        "Bật riêng cho từng hồ sơ",
+        "Chiến thuật cũ giữ nguyên danh sách kéo thả. Bật công tắc và lưu để dùng bộ quy tắc Smart. Chế độ Chỉ quan sát chỉ ghi dự kiến. SKIP và Tiêu Ore dùng chung.",
+    ],
+    [
+        "Đường đi và HP",
+        "Smart chỉ xét cột SELECT. App ước tính thanh HP thấp nhất trong 5 vị trí và cộng biên 3 điểm vào ngưỡng. Khi HP thấp hoặc thiếu dữ liệu, ưu tiên Rest rồi Battle. Đạt ngưỡng Ore hoặc qua 70% lượt, ưu tiên Battle. Không tự đổi Area.",
+    ],
+    [
+        "Relic và Event",
+        "Khi thận trọng, ưu tiên Speed và ATK. Khi farm, ưu tiên mô tả tăng Ore. Với Acid, Wings và Big Fish, app đọc tiêu đề và cả hai nút. Khi thiếu thông tin đội, chọn Escape trong Acid hoặc Leave ở hai Event còn lại.",
+    ],
+    [
+        "Khi treo máy",
+        "Bật khôi phục trong Kết nối để thử nút Leave đã xác nhận. Tùy chọn dự phòng cho phép chọn dòng đầu ở Event hai nút quen thuộc, có thể mất tài nguyên. Nếu chưa rõ, app tiếp tục quan sát. Màn hình không đổi có thể vẫn kẹt. Lỗi giao dịch hoặc sai ứng dụng vẫn buộc dừng.",
+    ],
+    [
+        "Treo máy qua đêm",
+        "Smart khóa thao tác lặp và vòng lặp giữa các màn. Qua đêm ưu tiên An toàn, giữ thiết lập mua. Bật khôi phục để thử đóng thông báo, mở lại game từ Android và nối lại ADB. Chọn đúng thiết bị trước khi chạy.",
+    ],
+]
 EN = {
+    "Treo máy qua đêm": "Overnight Mode",
+    "Dùng mục tiêu An toàn. Bật khôi phục để tự nối lại ADB khi mất kết nối lâu.": "Uses Safe. Enable recovery to reconnect ADB after long outages.",
+    "Qua đêm ưu tiên An toàn. Tắt để dùng lại mục tiêu đã chọn.": "Overnight uses Safe. Turn it off to restore your selected goal.",
+    "Smart khóa thao tác lặp và vòng lặp giữa các màn. Qua đêm ưu tiên An toàn, giữ thiết lập mua. Bật khôi phục để thử đóng thông báo, mở lại game từ Android và nối lại ADB. Chọn đúng thiết bị trước khi chạy.": "Smart blocks repeated taps and screen loops. Overnight uses Safe and keeps your purchase list. Enable recovery to dismiss notices, relaunch from Android and reconnect ADB. Select the correct device first.",
+    "Gián đoạn": "Interrupted",
+    "Thiết bị ADB đã thay đổi.": "ADB device changed.",
+    "Cần đăng nhập hoặc xác minh tài khoản.": "Sign-in or account verification required.",
+    "Smart · khóa thao tác lặp": "Smart · blocked a repeated action",
+    "Smart · đóng thông báo": "Smart · dismiss notice",
+    "Smart · chạm ngoài thông báo": "Smart · tap outside notice",
+    "Chiến thuật cũ": "Classic",
+    "Chiến thuật thông minh": "Smart Strategy",
+    "Dùng chiến thuật cũ": "Use Classic",
+    "Dùng chiến thuật thông minh": "Use Smart Strategy",
+    "Giải thích chiến thuật thông minh": "How Smart Strategy works",
+    "Tắt để dùng lại thứ tự cũ. Mở tab chỉ để xem, không đổi cách chơi.": "Switch off to restore Classic priorities. Viewing this tab does not change the active strategy.",
+    "An toàn": "Safe",
+    "Cân bằng": "Balanced",
+    "Ưu tiên Ore": "Ore Farm",
+    "Mục tiêu": "Goal",
+    "Ngưỡng HP thấp": "Low HP threshold",
+    "Ngưỡng bảo vệ Ore": "Protect Ore above",
+    "Dùng lựa chọn cũ khi chưa nhận ra Event": "Use Classic for unrecognized Events",
+    "Chỉ dùng khi bật khôi phục. Phương án đầu có thể làm mất HP, Ore hoặc Relic.": "Requires recovery. The first option may cost HP, Ore or Relics.",
+    "Đang dùng · Thông minh": "Active · Smart",
+    "Đang dùng · Cũ": "Active · Classic",
+    "Ưu tiên Battle thường và Relic chiến đấu. Tránh rủi ro ở các Event đã biết.": "Favor normal battles and combat Relics. Take the cautious choice in known Events.",
+    "Ưu tiên Risky Battle khi đủ sức. Chuyển sang thận trọng khi HP thấp, Ore cao hoặc gần cuối lượt.": "Favor Risky Battle when healthy. Reduce risk at low HP, with plenty of Ore or near the end.",
+    "Ưu tiên Unknown đầu lượt, Event và Relic tăng Ore nếu đủ điều kiện. Lợi nhuận có thể dao động.": "Favor early Unknown routes, Events and Ore Relics when conditions allow. Rewards may vary.",
+    "Khôi phục đang bật. Khi chưa rõ màn hình, app tự kiểm tra lại mỗi 2–5 giây sau 15 giây chờ.": "Recovery is on. After 15 seconds on an unknown screen, Smart checks again every 2–5 seconds.",
+    "Khôi phục đang tắt. Bật trong Kết nối để tự theo dõi màn hình lạ khi treo máy.": "Recovery is off. Enable it in Connection to monitor unknown screens during unattended runs.",
+    "Đã hiểu": "Got it",
+    "Đang theo dõi": "Monitoring",
+    "Smart · theo dõi màn hình để tự tiếp tục": "Smart · watching for a known screen to resume",
+    "Smart · đã nhận diện lại, tiếp tục": "Smart · screen recognized, resuming",
+    "Chờ đọc đủ ba thẻ Relic": "Waiting for all three Relic cards",
+    "Relic có rủi ro · đang kiểm tra lại": "Relic risk detected · rechecking",
+    "Lỗi thiết lập Smart · dùng chiến thuật cũ.": "Invalid Smart settings · using Classic.",
+    "Đã chọn Event · chờ kết quả": "Event choice sent · waiting for result",
+    "Smart · đang kiểm tra lại Event": "Smart · rechecking Event",
+    "Thiết lập chiến thuật thông minh không hợp lệ.": "Invalid Smart Strategy settings.",
+    "HP thấp": "Low HP",
+    "Thiếu số liệu": "Incomplete readings",
+    "Giữ Ore": "Protect Ore",
+    "Cuối lượt": "Late run",
+    "Bật riêng cho từng hồ sơ": "Enable per profile",
+    "Chiến thuật cũ giữ nguyên danh sách kéo thả. Bật công tắc và lưu để dùng bộ quy tắc Smart. Chế độ Chỉ quan sát chỉ ghi dự kiến. SKIP và Tiêu Ore dùng chung.": "Classic keeps your drag-and-drop lists. Switch Smart on and save to use its rules. Observe only previews actions. SKIP and Spend Ore are shared.",
+    "Đường đi và HP": "Routes and HP",
+    "Smart chỉ xét cột SELECT. App ước tính thanh HP thấp nhất trong 5 vị trí và cộng biên 3 điểm vào ngưỡng. Khi HP thấp hoặc thiếu dữ liệu, ưu tiên Rest rồi Battle. Đạt ngưỡng Ore hoặc qua 70% lượt, ưu tiên Battle. Không tự đổi Area.": "Smart ranks only the SELECT column. It estimates the lowest of five HP bars with a 3-point safety margin. Low HP or missing data favors Rest, then Battle. At the Ore threshold or 70% progress, Battle takes priority. Area stays fixed.",
+    "Relic và Event": "Relics and Events",
+    "Khi thận trọng, ưu tiên Speed và ATK. Khi farm, ưu tiên mô tả tăng Ore. Với Acid, Wings và Big Fish, app đọc tiêu đề và cả hai nút. Khi thiếu thông tin đội, chọn Escape trong Acid hoặc Leave ở hai Event còn lại.": "Cautious play favors Speed and ATK. Farming favors descriptions of Ore gains. Smart checks the title and both options for Acid, Wings and Big Fish. With unknown team status it selects Escape in Acid or Leave in the other two.",
+    "Khi treo máy": "Unattended runs",
+    "Bật khôi phục trong Kết nối để thử nút Leave đã xác nhận. Tùy chọn dự phòng cho phép chọn dòng đầu ở Event hai nút quen thuộc, có thể mất tài nguyên. Nếu chưa rõ, app tiếp tục quan sát. Màn hình không đổi có thể vẫn kẹt. Lỗi giao dịch hoặc sai ứng dụng vẫn buộc dừng.": "Enable recovery in Connection to try a verified Leave button. Optional Classic fallback can pick the first choice in a familiar two-button Event and may cost resources. Otherwise Smart keeps watching. A static unknown screen can still block progress. Uncertain purchases or a changed app can still stop a run.",
     "Ảnh mẫu": "Data Collection",
     "Quyền riêng tư": "Privacy",
     "Chỉ lưu trên máy": "Local only",
@@ -75,7 +150,7 @@ EN = {
     "Giao diện tối": "Dark mode",
     "Giao diện đen": "Night mode",
     "Xuống khay": "Minimize to tray",
-    "v0.6     •     F10 dừng tất cả": "v0.6     •     F10 stops all",
+    "v0.7     •     F10 dừng tất cả": "v0.7     •     F10 stops all",
     "Lưu thiết lập": "Save settings",
     "Chỉ quan sát": "Observe only",
     "Chỉ đọc màn hình và ghi thao tác dự kiến. Không gửi lệnh chạm.": "Read the screen and log proposed actions without tapping.",
@@ -291,6 +366,8 @@ def translate(text, lang):
             return en + (
                 translate(body, lang) + sep + coords if sep else translate(msg, lang)
             )
+    if " · Smart · " in text:
+        text = " · ".join(EN.get(part, part) for part in text.split(" · "))
     for pattern, replace in PATTERNS:
         match = re.fullmatch(pattern, text)
         if match:
