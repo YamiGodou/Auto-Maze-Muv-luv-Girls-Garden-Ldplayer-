@@ -2,7 +2,7 @@
 
 **Bản hiện tại là v0.5.4 Windows x64**. Đối chiếu thẻ `v0.5.4`, bản trước v0.5.3 (`c61b215`). Xem [changelog](../CHANGELOG.md), [D11](DECISIONS.md) và [kiểm tra ngoại tuyến](#checks054). Giữ nguyên chiến thuật, quyền mua và chính sách lưu ảnh.
 
-Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Chờ xác nhận trên LDPlayer thật. Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
+Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
 | Cần biết | Nơi đọc |
 |---|---|
@@ -62,6 +62,8 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 <a id="checks054"></a>
 
 ### v0.5.4 · nhận diện kết quả và phục hồi
+
+**Phản hồi sau phát hành**. Người dùng đã thử 5 lượt và chưa thấy lỗi. Chưa có log riêng của đợt này để xác định Area, số lần gặp từng bố cục, can thiệp tay, kết quả hay Ore/phút. Không quy đổi phản hồi này thành 5 Clear hoặc xác nhận mọi nhánh đã chạy.
 
 - **Trong mã**. Xét dấu ×, nền tối, dải màu, khung thẻ và tiêu đề. Khi OCR không khớp, kiểm tra bố cục chữ hoặc khung thẻ rõ với Next mờ bên dưới. Không cần mẫu từng icon. Chạm ngoài một lần. Khi bật khôi phục và sau ít nhất 3 giây, chỉ cho phép một lần × nếu nhận lại cùng popup trên hai khung. Không bấm phương án Event lúc chờ. Sau khi đóng, yêu cầu Next sáng đúng khung hoặc xác nhận bản đồ. Dừng khi chờ quá 30 giây. Nếu trang vừa bấm Next chưa thay đổi, tiếp tục chờ với giới hạn không tiến triển thông thường.
 - **Chẩn đoán**. Tách lựa chọn đầu và Next. Nhật ký ghi bố cục, cách đối chiếu hoặc điểm Next và vị trí khung. Khi dừng, kiểm tra `event_check` và `relic_check` trong `last-error.json`. Mẫu so sánh trang ở RAM, không lưu chuỗi OCR tự do.
