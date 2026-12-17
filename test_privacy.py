@@ -191,6 +191,8 @@ class Timing(unittest.TestCase):
         p.commit(Action("route", "", value="boss"))
         screen = Mock()
         screen.has.return_value = True
+        screen.relic_popup.return_value = False
+        screen.details = {}
         screen.can_skip.return_value = True
         self.assertTrue(p.boss)
         for attempt in range(1, 4):

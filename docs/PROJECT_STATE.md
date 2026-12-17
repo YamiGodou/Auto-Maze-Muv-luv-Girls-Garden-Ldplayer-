@@ -1,10 +1,8 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**Bản hiện tại là v0.5.3 Windows x64**. Đối chiếu với thẻ Git `v0.5.3`. Mốc trước là v0.5.2 (`ab319fe`). Xem [changelog](../CHANGELOG.md) và [kết quả thử v0.5.3](#checks053). Không thay đổi chính sách chiến thuật, mua hàng hoặc lưu ảnh.
+**Bản hiện tại là v0.5.4 Windows x64**. Đối chiếu thẻ `v0.5.4`, bản trước v0.5.3 (`c61b215`). Xem [changelog](../CHANGELOG.md), [D11](DECISIONS.md) và [kiểm tra ngoại tuyến](#checks054). Giữ nguyên chiến thuật, quyền mua và chính sách lưu ảnh.
 
-Đã xử lý [Prepare chạm Auto](#prepare-auto) và [hai bố cục Relic](#relic-layouts) theo [D10](DECISIONS.md). Đã kiểm tra bằng phát lại, chờ xác nhận trên game thật.
-
-**Lỗi còn mở** · [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [OCR đọc sai RELIC OBTAINED ở Big Fish](#big-fish-ocr) và [bỏ qua Next ở Run](#run-next).
+Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Chờ xác nhận trên LDPlayer thật. Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
 | Cần biết | Nơi đọc |
 |---|---|
@@ -39,11 +37,11 @@ Tra `logs/session.log`, `previous.log` sau luân chuyển, `error.log` nếu có
 
 Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành công mọi nhánh trên game. Giá trị mặc định có thể khác hồ sơ đang dùng.
 
-| Luồng | Mã v0.5.3 | Khoảng cách với đặc tả |
+| Luồng | Mã v0.5.4 | Khoảng cách với đặc tả |
 |---|---|---|
 | Area và đội | Mặc định 50, 1 lượt. Nhập Area nguyên dương đã mở khóa, 0 lượt để lặp. Đội sẵn có. Đọc từng chữ số ở sảnh, dò hàng theo thứ tự, kiểm tra ở Quest Preparation trên hai khung trước Explore. | Đã triển khai [D09](DECISIONS.md). Chưa có ảnh thật trên 200, chưa biết danh sách đã clear hay độ khỏe đội. Eco, Balanced và Performance chỉ đổi nhịp xử lý. Chưa có Auto Area. |
 | Route | `Screen.route` chỉ xét cột SELECT. `Pilot.decide` ưu tiên **Boss → Unknown → Event → Risky Battle → Battle → Shop → Rest → Help**. Người dùng đổi thứ tự năm mục giữa. Cùng loại thì ưu tiên hàng gần vị trí đang chọn. Unknown dựa OCR chứa `unk` hoặc `???` khi khớp mẫu yếu. | Boss được ưu tiên cả khi còn lựa chọn khác. Chưa phân biệt Boss bắt buộc, chưa chấm điểm theo HP, tiến độ, Ore hay Relic. Chưa có nhánh riêng cho Random hoặc Craft. |
-| Event | `Screen.event` lấy phương án đầu theo hình dạng hoặc Next đang sáng. Chạm ngoài RELIC OBTAINED một lần rồi chờ Next sáng. | Chưa đánh giá nội dung hay hậu quả. Event như Barter có thể làm phát sinh trao đổi dù bỏ Shop giữa lượt. |
+| Event | `Screen.event` tìm khung kết quả và Next sáng. Giữ chọn phương án đầu trong bố cục cũ. `Screen.relic_popup` xét kết quả độc lập với Route. Sau đóng, xác minh Next hoặc bản đồ. | Chưa đánh giá nội dung hay hậu quả. Event như Barter có thể làm phát sinh trao đổi dù bỏ Shop giữa lượt. |
 | Relic | `classify` xét OCR của ba thẻ, ưu tiên **Tatsumiya Ore → Speed → ATK** theo cấu hình, lấy thẻ đầu khớp nhóm cao nhất. Không khớp thì ngẫu nhiên và giữ lựa chọn khi chờ. Override bị loại khỏi ưu tiên ATK, vẫn có thể được chọn ngẫu nhiên. | Từ khóa Ore có thể xuất hiện trong điều kiện bất lợi. Chưa định giá theo dấu tăng/giảm, tier, số lượng, cộng dồn, số trận còn lại hoặc khả năng sống sót. |
 | Shop và hỗ trợ | Rời Shop giữa lượt, bỏ qua hỗ trợ khi nhận ra nút rời, giữ đội hiện có. | Chưa tính giá trị mua so với giữ Ore, chưa có công thức Craft hay chọn Help theo trạng thái đội. |
 | Trận và SKIP | Mặc định bật. Cần TURN và SKIP sáng qua hai khung hợp lệ, kể cả Boss. Tối đa ba lần mỗi trận, cách ít nhất 1,5 giây. Kết quả trong 8 giây sau lần bấm cuối là ước tính. | Không có xác nhận riêng từ game. Chưa đo được xác suất thắng hoặc lượng HP mất theo loại trận. |
@@ -60,6 +58,16 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 | Phát lại bản đồ bằng v0.5.1 | 33 ảnh từ hai ZIP Route và 9 bản đồ từ hai ZIP Boss. 78/78 nhãn ô, vị trí SELECT và hành động trên 42/42 ảnh đều khớp. Thử lại trên bản thu nhỏ 720p cho cùng kết quả. Xem [bằng chứng D2](GAME_KNOWLEDGE.md#routes). | Có ảnh cho 39/42 bước chọn đường trong log, ba bước có cả ảnh chọn và ảnh vào. Thiếu ảnh ở lượt 1 bước 1 và 3, lượt 2 bước 1. Chưa có Unknown, Random hoặc Craft trong cột SELECT. Đây là kiểm tra tĩnh trên mẫu do app lưu, chưa chứng minh độ chính xác khi chạy thật hoặc hiệu quả farm. |
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
+
+<a id="checks054"></a>
+
+### v0.5.4 · nhận diện kết quả và phục hồi
+
+- **Trong mã**. Xét dấu ×, nền tối, dải màu, khung thẻ và tiêu đề. Khi OCR không khớp, kiểm tra bố cục chữ hoặc khung thẻ rõ với Next mờ bên dưới. Không cần mẫu từng icon. Chạm ngoài một lần. Khi bật khôi phục và sau ít nhất 3 giây, chỉ cho phép một lần × nếu nhận lại cùng popup trên hai khung. Không bấm phương án Event lúc chờ. Sau khi đóng, yêu cầu Next sáng đúng khung hoặc xác nhận bản đồ. Dừng khi chờ quá 30 giây. Nếu trang vừa bấm Next chưa thay đổi, tiếp tục chờ với giới hạn không tiến triển thông thường.
+- **Chẩn đoán**. Tách lựa chọn đầu và Next. Nhật ký ghi bố cục, cách đối chiếu hoặc điểm Next và vị trí khung. Khi dừng, kiểm tra `event_check` và `relic_check` trong `last-error.json`. Mẫu so sánh trang ở RAM, không lưu chuỗi OCR tự do.
+- **Linux** đạt 81/81 bài. **Windows x64 qua Wine** đạt 80/81, bỏ qua `test_redirected_category` do hệ điều hành không tạo được liên kết thư mục. `MazePilot.exe --check` đạt. Kiểm tra cả hai độ phân giải và dịch vị trí nút. Chỉ quan sát không gửi lệnh.
+- **Ảnh thật, thao tác mô phỏng**. Linux và Windows qua Wine, 1080p và bản thu nhỏ 720p. Sáu PNG B1–B4 cho lệnh đóng, E10 cho Next. Kiểm tra phục hồi với B3/B4 còn hiện, Next mờ, lựa chọn phía sau, Next sáng, về thẳng bản đồ, đổi hình trong ô và trang chưa đổi. Các màn tiếp theo được ghép từ ảnh khác. 169 ảnh D1/D2 ở mỗi kích thước không kích hoạt đóng kết quả, nhận 3 Next và 7 lựa chọn Event, 159 ảnh còn lại không kích hoạt hai hành động đó.
+- **Giới hạn**. Đây là mẫu hiệu chỉnh và hồi quy, chưa xác định tỷ lệ đúng trên các lượt độc lập. Khung khác hẳn, thẻ tối, giao diện có nút giống nhau hoặc trang liên tiếp rất giống nhau vẫn có thể gây nhầm hoặc dừng. Chưa kiểm thử điều khiển trực tiếp trên LDPlayer hay đo mức dùng tài nguyên thực tế.
 
 <a id="checks053"></a>
 
@@ -84,7 +92,7 @@ Bảng phản ánh **mã đã triển khai**, chưa hàm ý đã thử thành c�
 ## Tồn đọng và bước kế
 
 1. **Rủi ro mất Ore** ở Done và Event. Giữ nguyên mã cho đến khi có quyết định. Thử các nhánh bằng phát lại và quan sát trước khi cho phép thay đổi. Xem [các điểm chờ chốt](DECISIONS.md).
-2. **Cần thử trên v0.5.3 thật** với LDPlayer 9, 1920 × 1080 DPI 280. Theo dõi SKIP Boss, Achievements Unlocked → Close → sảnh, Auto → đóng → Explore, Barter → chạm ngoài → Next, số dư trước/sau mua, chọn lại Area, màn thua và các tình huống hiếm. Giữ kiểm tra hồi quy 1280 × 720 DPI 240.
+2. **Cần thử trên v0.5.4 thật** với LDPlayer 9, 1920 × 1080 DPI 280. Theo dõi SKIP Boss, Achievements Unlocked → Close → sảnh, Auto → đóng → Explore, Barter, Odd Pit, Big Fish, Run → Next, số dư trước/sau mua, chọn lại Area, màn thua và các tình huống hiếm. Giữ kiểm tra hồi quy 1280 × 720 DPI 240.
 3. **Thiếu nhãn và cách đo** cho Event, Route hiếm, Relic, tỷ lệ quyết toán và cơ chế Core. Đã có số dư, tiến độ và năm tỷ lệ HP trên bản đồ để đối chiếu thủ công. Ưu tiên ảnh kết quả [Acid](GAME_KNOWLEDGE.md#acid), các nhánh chưa gặp và dữ liệu từ lượt độc lập. Chưa triển khai đọc HP hoặc chấm điểm động.
 4. **Bước kế đề xuất** là kiểm tra độ ổn định và độ phủ số liệu theo [lộ trình](ROADMAP.md). Chưa bật thu thập thêm hay đổi thuật toán.
 5. **Area mở rộng**. Khi game phát hành tầng mới, thử [ca nghiệm thu D09](ROADMAP.md#area-d09) bằng ảnh gốc và xác nhận các vùng đọc còn phù hợp.

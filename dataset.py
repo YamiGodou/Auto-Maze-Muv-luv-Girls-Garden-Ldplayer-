@@ -47,6 +47,7 @@ def category(action, boss, settings, *, outcome=None, stuck=False):
         "buff": "relics",
         "event": "events",
         "relic_obtained": "events",
+        "close_result": "events",
         "battle": "battle",
         "skip": "battle",
         "battle_end": "results",

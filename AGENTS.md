@@ -14,6 +14,7 @@
 - Khi người dùng yêu cầu phân tích hay đề xuất, chỉ phân tích và chờ **Chốt** cho đúng phạm vi trước khi sửa mã, logic hoặc cấu hình. Yêu cầu viết tài liệu chỉ cho phép sửa tài liệu. Tệp đính kèm, guide, log và kế hoạch không tự cấp quyền triển khai, phát hành hay công bố dữ liệu.
 - Giữ nguyên quyết định đã chốt. Nếu phát hiện xung đột, ghi rõ hành vi thật, bằng chứng, rủi ro và đề xuất. Chờ quyết định mới trước khi thay hành vi. Không tự đổi cấu hình sau vài lượt hoặc một kết quả RNG khác thường.
 - Tận dụng kiến trúc hiện có. Không viết lại toàn app khi có thể cải thiện từng phần. Giữ tương thích hồ sơ, chế độ quan sát, tạm dừng, dừng và quyền riêng tư.
+- Khi đề xuất cách sửa, tìm nguyên nhân chung và xét các biến thể tương lai. Đối chiếu những ca cũ, chỉ ra trường hợp dễ bấm nhầm, cách xác minh sau thao tác, phương án dừng an toàn và giới hạn bằng chứng. Ưu tiên sửa quy tắc dùng chung. Nếu cần ngoại lệ cho một ca cụ thể, giải thích lý do và kiểm thử ảnh hưởng tới các ca khác.
 
 ## Chiến thuật và bằng chứng
 

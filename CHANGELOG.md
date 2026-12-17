@@ -1,5 +1,21 @@
 # MazePilot · Changelog
 
+## v0.5.4 · Windows x64
+
+### English
+
+- **Result recognition** handles standalone RELIC LOST, RELIC OBTAINED with imperfect OCR and combined results. It checks the layout without requiring a previous Event or a list of known icons.
+- **Next** follows the result panel, including the lower Run / Escaped screen. MazePilot distinguishes options from Next and waits when a tapped page stays unchanged.
+- **Recovery** checks for the map or a bright Next after dismissal. With recovery enabled, the same overlay can receive one × attempt after three seconds. Logs now include the check that failed and numeric scores where available.
+- [Upgrade from 0.5.3](README.md#english) by copying only `config/` to a fresh installation. [Offline tests and limits](docs/PROJECT_STATE.md#checks054).
+
+### Tiếng Việt
+
+- **Nhận diện kết quả** hỗ trợ RELIC LOST đứng riêng, RELIC OBTAINED khi OCR sai và màn nhận kèm mất. App kiểm tra bố cục, không cần có bước Event trước đó hay danh sách icon.
+- **Next** được tìm theo khung kết quả, gồm cả màn Run / Escaped nằm thấp. App phân biệt Next với lựa chọn và chờ khi trang vừa bấm chưa đổi.
+- **Phục hồi** kiểm tra bản đồ hoặc Next sáng sau khi đóng. Khi bật khôi phục, app có thể thử × một lần sau 3 giây nếu cùng thông báo vẫn còn. Nhật ký bổ sung bước nhận diện bị lỗi và điểm khớp khi có.
+- [Nâng cấp từ 0.5.3](README.md#chuyen) vào thư mục mới, chỉ chép `config/`. [Kiểm thử ngoại tuyến và giới hạn](docs/PROJECT_STATE.md#checks054).
+
 ## v0.5.3 · Windows x64
 
 ### English

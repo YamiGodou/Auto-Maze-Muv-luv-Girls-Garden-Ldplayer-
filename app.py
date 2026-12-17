@@ -269,6 +269,15 @@ class Session:
                     save_json(self.shots / "last-error.json", detail)
                 if "auto_check" in detail:
                     self.log("Auto · " + detail["auto_check"])
+                if "event_check" in detail:
+                    self.log(
+                        "Event · "
+                        + " · ".join(
+                            f"{k[6:]} {v}"
+                            for k, v in detail.items()
+                            if k.startswith("event_")
+                        )
+                    )
                 if "relic_check" in detail:
                     self.log(
                         "Relic · "
@@ -386,7 +395,7 @@ class Session:
                             "Không xác nhận được màn chuẩn bị. Đã dừng để tránh đổi đội."
                         )
                     if pilot.reward_closed:
-                        fail("Chưa thấy Next sáng sau khi đóng Relic.")
+                        fail("Chưa xác nhận được Next hoặc bản đồ sau thông báo.")
                 if not dry and time.monotonic() - progress > 100:
                     fail("Không tiến triển sau 100 giây. Kiểm tra nhật ký.")
                 if a.code in ("wait", "blocked", "battle"):
@@ -518,6 +527,8 @@ class Session:
                             "prepare",
                             "start",
                             "relic_obtained",
+                            "close_result",
+                            "event",
                             "close_auto",
                         ):
                             fail(
@@ -534,8 +545,14 @@ class Session:
                 )
                 if a.code == "prepare":
                     self.log("Đã khóa Prepare · chờ Quest Preparation")
-                if a.code == "relic_obtained":
-                    self.log("Relic · " + a.value)
+                if a.code in ("relic_obtained", "close_result"):
+                    self.log(
+                        f"Relic · {a.value} · {s.details.get('relic_method', 'layout')}"
+                    )
+                if a.code == "event" and a.value == "next":
+                    self.log(
+                        f"Next · y {s.details['event_header']} · score {s.details['event_next']}"
+                    )
                 if a.code == "start" and (pilot.home_used or pilot.auto_used):
                     self.log("Phục hồi thành công · đã gửi Explore")
                 pilot.commit(a, s)

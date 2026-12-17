@@ -214,6 +214,93 @@ class Policy(unittest.TestCase):
             reader.read.side_effect = ["RELIC OBTAINED", "RELIC LOST"]
             self.assertFalse(Screen(im, reader).relic_popup())
 
+    def test_loss_and_unfamiliar_overlay(self):
+        reader = Mock()
+        im = reward_overlay()
+        blue = (im[:, :, 0] == 240) & (im[:, :, 2] == 5)
+        im[blue] = (45, 55, 225)
+        im[340:490, 490:800] = 0
+        im[348:474, 577:703] = 230
+        reader.read.return_value = "RELIC LOST"
+        for icon in (5, 135, 255):
+            im[382:437, 602:678] = icon
+            s = Screen(im, reader)
+            self.assertEqual(Pilot(DEFAULT).decide(s).value, "loss")
+        reader.read.return_value = "OTHER RESULT"
+        self.assertFalse(Screen(im, reader).relic_popup())
+        x, y, w, h, ref = FEATURES["eventNext"]
+        im[y : y + h, x : x + w] = cv2.resize(ref, (w, h))[:, :, None] // 3
+        self.assertTrue(Screen(im, reader).relic_popup())
+        for label in ("RELIC SELECT", "CONFIRM", "BUY", "DISCARD", "CHOOSE"):
+            reader.read.return_value = label
+            self.assertEqual(Pilot(DEFAULT).decide(Screen(im, reader)).code, "wait")
+        reader.read.return_value = "OTHER RESULT"
+        im[565:620, 490:790] = (154, 50, 255)
+        self.assertFalse(Screen(im, reader).relic_popup())
+
+    def test_recovery_is_bounded_and_requires_same_popup(self):
+        reader = Mock()
+        reader.read.return_value = "RELIC OBTAINED"
+        im = reward_overlay()
+        for recover in (True, False):
+            p = Pilot(dict(DEFAULT, recover=recover))
+            s = Screen(im, reader)
+            a = p.decide(s)
+            p.commit(a, s)
+            self.assertEqual(p.decide(Screen(im, reader), 2).code, "wait")
+            other = im.copy()
+            other[360:454, 520:620] = 0
+            self.assertEqual(p.decide(Screen(other, reader), 5).code, "wait")
+            again = Screen(im, reader)
+            retry = p.decide(again, 5)
+            self.assertEqual(retry.code, "close_result" if recover else "wait")
+            if recover:
+                self.assertEqual(retry.point, again.close_point)
+                p.commit(retry, again)
+                self.assertEqual(p.decide(Screen(im, reader), 10).code, "wait")
+            route = Screen(np.zeros_like(im), reader)
+            route.scores.update(route=1, routeBtn=1)
+            route.route = lambda: ([("event", 460, 163)], 163)
+            self.assertEqual(p.decide(route).code, "route")
+
+    def test_next_requires_panel_and_fresh_content(self):
+        im = np.zeros((720, 1280, 3), np.uint8)
+        im[240:280, 600:1250] = (245, 155, 10)
+        im[330:345, 688:813] = 235
+        im[650:683, 1050:1250] = (154, 50, 255)
+
+        def read(frame):
+            s = Screen(frame, Mock())
+            s.scores["eventNext"] = 0.93
+            return s
+
+        p = Pilot(DEFAULT)
+        s = read(im)
+        a = p.decide(s)
+        self.assertEqual((a.value, a.point), ("next", (1153, 667)))
+        p.commit(a, s)
+        self.assertEqual(p.decide(read(im), 2).code, "wait")
+        changed = im.copy()
+        changed[395:424, 668:1000] = 235
+        self.assertEqual(p.decide(read(changed)).value, "next")
+        no_header = im.copy()
+        no_header[:300] = 0
+        self.assertIsNone(read(no_header).event())
+        dim = im.copy()
+        dim[630:] //= 3
+        self.assertIsNone(read(dim).event())
+        self.assertIsNone(read(dim).event(next_only=True))
+
+    def test_dry_overlay_zero_inputs(self):
+        d = Mock()
+        d.connect.return_value = "emulator-5554"
+        d.snap.return_value = reward_overlay()
+        with TemporaryDirectory() as tmp:
+            s = Session(root=Path(tmp))
+            s.stop.wait = Mock(side_effect=[False] * 4 + [True])
+            s.loop(dict(DEFAULT, dry=True), d)
+        d.input.assert_not_called()
+
     def test_auto_dialog_needs_preparation_and_specific_text(self):
         frame = np.zeros((720, 1280, 3), np.uint8)
         for name in ("prep", "explore"):
@@ -445,6 +532,7 @@ class Policy(unittest.TestCase):
         p = Pilot(DEFAULT)
         s = Mock()
         s.relic_popup.return_value = False
+        s.details = {}
         s.achievements_unlocked.return_value = False
         s.tune_up.return_value = False
         s.has.return_value = False
@@ -515,6 +603,7 @@ class Policy(unittest.TestCase):
     def test_priority(self):
         s = Mock()
         s.relic_popup.return_value = False
+        s.details = {}
         s.achievements_unlocked.return_value = False
         s.tune_up.return_value = False
         s.has.side_effect = lambda *names, **kw: names[0] == "route"
@@ -732,6 +821,20 @@ class Replay(unittest.TestCase):
         image[: round(42 * scale)] = 0
         self.assertEqual(Pilot(DEFAULT).decide(Screen(image, reader)).code, "battle")
         self.assertFalse(Screen(self.frame(91) // 2, reader).can_skip())
+
+    def test_shifted_result_page(self):
+        reader = Reader()
+        base = self.frame(303)
+        k = 1.5 if self.full_hd else 1
+        for dx, dy in [(-42, -22), (16, 12)]:
+            shifted = np.roll(base, (round(dy * k), round(dx * k)), axis=(0, 1))
+            s = Screen(shifted, reader)
+            a = Pilot(DEFAULT).decide(s)
+            self.assertEqual(a.value, "next")
+            self.assertLessEqual(abs(a.point[0] - 1153 - dx), 4)
+            self.assertLessEqual(abs(a.point[1] - 667 - dy), 4)
+            shifted[round(580 * k) :] //= 3
+            self.assertIsNone(Screen(shifted, reader).event(next_only=True))
 
     def test_resume_barter(self):
         # A new session can start on the overlay with no previous action.

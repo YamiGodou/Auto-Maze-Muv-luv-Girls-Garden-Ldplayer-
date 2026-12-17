@@ -478,165 +478,248 @@ class Screen:
             out.append((title, desc))
         return out
 
-    def reward_card_edges(self):
-        """Check the sides of a centered card or of either card in a pair."""
-        best = 0.0
-        for x in (640, 570, 710):
-            # Compare narrow strips inside and outside the expected square.
-            tile = self.gray[335:485, x - 75 : x + 75]
-            edges = []
-            for view in (tile, tile.T):
-                for side in (view, view[::-1]):
-                    diff = cv.absdiff(side[:8, 27:123], side[22:30, 27:123])
-                    edges.append(float(np.mean(diff >= 25)))
-            best = max(best, sorted(edges)[1])  # at least three sides
-        return best
-
-    def _compact_title(self, y, expected):
-        # Normalize the white letters independently of icon brightness.
-        region = self.im[y - 27 : y + 27, 450:830]
-        mask = cv.inRange(region, (202, 207, 191), (255, 255, 255))
-        x, top, width, height = cv.boundingRect(mask)
-        if not (
-            240 <= width <= 320 and 17 <= height <= 36 and abs(x + width / 2 - 190) < 12
-        ):
-            return False
-        ink = 255 - mask[top : top + height, x : x + width]
-        padded = cv.copyMakeBorder(ink, 10, 10, 10, 10, cv.BORDER_CONSTANT, value=255)
-        text = self.ocr.read(
-            padded, mode=7, chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ", scale=3
-        )
-        return "".join(text.upper().split()) == expected
-
-    def _compact_card(self, x, y):
-        tile = self.gray[y - 60 : y + 60, x - 60 : x + 60]
+    def _card_edges(self, x, y, radius):
+        """Compare strips across the border. The icon itself is unrestricted."""
+        outer = radius + 12
+        tile = self.gray[y - outer : y + outer, x - outer : x + outer]
+        if tile.shape != (2 * outer, 2 * outer):
+            return 0.0
         edges = []
         for view in (tile, tile.T):
             for side in (view, view[::-1]):
-                diff = cv.absdiff(side[:6, 24:96], side[14:20, 24:96])
-                edges.append(np.mean(diff >= 25))
-        return sorted(edges)[1] >= 0.50
+                diff = cv.absdiff(side[:7, 24:-24], side[19:26, 24:-24])
+                edges.append(float(np.mean(diff >= 25)))
+        return sorted(edges)[1]  # At least three edges.
 
-    def _compact_reward(self, y):
-        # Single row, or a higher reward row over a separate red loss banner.
-        band = self.im[y - 25 : y + 25, 501:779]
-        blue = cv.inRange(band, (164, 87, 0), (255, 230, 135))
-        if cv.countNonZero(blue) < blue.size * 0.52:
+    def _result_bands(self):
+        # Find actual vertical positions. A line of white text can split a
+        # colored band into two strips. Keep separate rows for gain + loss.
+        center = self.im[135:478, 485:795]
+        bands = []
+        for loss, low, high in (
+            (False, (164, 87, 0), (255, 230, 135)),
+            (True, (0, 0, 150), (147, 144, 255)),
+        ):
+            mask = cv.inRange(center, low, high)
+            rows = np.flatnonzero(np.count_nonzero(mask, axis=1) > 55)
+            for run in np.split(rows, np.flatnonzero(np.diff(rows) > 34) + 1):
+                if len(run) < 20:
+                    continue
+                top, bottom = int(run[0]), int(run[-1]) + 1
+                height = bottom - top
+                if 50 <= height <= 88 and np.mean(mask[top:bottom]) >= 95:
+                    bands.append((135 + (top + bottom) // 2, height, loss))
+        return sorted(bands)
+
+    def _result_row(self, y, height, loss):
+        compact = height < 68
+        radius, offset = (48, 95) if compact else (63, 122)
+        self.details.update(relic_y=y, relic_check="card")
+        # A centered row has either a middle card or a pair straddling center.
+        dx = radius + 6
+        edges = self._card_edges(640, y + offset, radius)
+        if edges < 0.50:
+            edges = min(
+                self._card_edges(x, y + offset, radius) for x in (640 - dx, 640 + dx)
+            )
+        self.details["relic_edges"] = round(edges, 3)
+        if edges < 0.50:
             return False
-        self.details.update(relic_check="compact_title", relic_y=y)
-        if not self._compact_title(y, "RELICOBTAINED"):
+
+        self.details["relic_check"] = "title"
+        region = self.im[y - height // 2 + 2 : y + height // 2 - 2, 415:865]
+        mask = cv.inRange(region, (202, 207, 191), (255, 255, 255))
+        x, top, w, h = cv.boundingRect(mask)
+        if not (165 <= w <= 420 and 16 <= h <= 46 and abs(x + w / 2 - 225) <= 15):
             return False
-        self.details["relic_check"] = "compact_card"
-        if not self._compact_card(640, y + 95):
-            return False
-        if y == 203:
-            self.details["relic_check"] = "loss"
-            red = cv.inRange(self.im[383:433, 501:779], (0, 0, 150), (147, 144, 255))
-            if (
-                cv.countNonZero(red) < red.size * 0.40
-                or not self._compact_title(408, "RELICLOST")
-                or not self._compact_card(640, 502)
-            ):
-                return False
-        self.details.update(
-            relic_check="matched", relic_layout="gain_loss" if y == 203 else "compact"
+        ink = mask[top : top + h, x : x + w]
+        light = float(
+            np.mean(self.gray[y + offset - 45 : y + offset + 45, 500:780] > 190)
         )
-        return True
+        self.details["relic_light"] = round(light, 4)
+        expected = "RELICLOST" if loss else "RELICOBTAINED"
+        padded = cv.copyMakeBorder(
+            255 - ink, 10, 10, 10, 10, cv.BORDER_CONSTANT, value=255
+        )
+        text = self.ocr.read(
+            padded, mode=7, chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ", scale=3
+        )
+        text = "".join(text.upper().split())
+        if any(
+            k in text
+            for k in (
+                "SELECT",
+                "CHOOSE",
+                "BUY",
+                "CONFIRM",
+                "PURCHASE",
+                "DISCARD",
+                "CANCEL",
+            )
+        ):
+            return False
+        if text == expected:
+            self.details["relic_method"] = "ocr"
+            return True
+
+        # No fuzzy matching arbitrary words. Check letter spacing and the
+        # inactive layer underneath before accepting a noisy or novel heading.
+        filled = np.count_nonzero(ink, axis=0) > 2
+        blanks = np.flatnonzero(~filled)
+        gaps = np.split(blanks, np.flatnonzero(np.diff(blanks) > 1) + 1)
+        words = [gap for gap in gaps if len(gap) >= 0.023 * w]
+        if not (
+            0.73 < filled.mean() < 0.99
+            and 0.18 < ink.mean() / 255 < 0.82
+            and 1 <= len(words) <= 3
+            and max(map(len, words)) < 0.11 * w
+        ):
+            return False
+        split = float(max(words, key=len).mean()) / w
+        gap_matches = 0.46 < split < 0.60 if loss else 0.33 < split < 0.41
+        if light >= 0.16 and gap_matches and (not text or text.startswith("RELIC")):
+            self.details["relic_method"] = "spacing"
+            return True
+        # For unfamiliar titles require an intact card and the dim Next
+        # silhouette behind this read-only overlay. Never infer a purchase.
+        if edges < 0.80:
+            return False
+        x, t, width, ht, ref = FEATURES["eventNext"]
+        behind = self.gray[t : t + ht, x : x + width]
+        small = cv.resize(behind, ref.shape[::-1], interpolation=cv.INTER_AREA)
+        dim = float(cv.matchTemplate(small, ref, cv.TM_CCOEFF_NORMED)[0, 0])
+        self.details.update(relic_method="backdrop", relic_backdrop=round(dim, 3))
+        return dim > 0.78 and 0.20 < small.mean() / ref.mean() < 0.58
 
     def relic_popup(self):
-        """Recognize the reward overlay even when resuming mid-Event."""
-        # An X alone is shared with many dialogs. Find both white diagonals
-        # inside the dark top-right corner, then require the banner and cards.
+        """Identify a result overlay independently of the incoming route."""
         corner = self.gray[18:68, 1212:1262]
-        self.details["relic_check"] = "corner"
         if cv.countNonZero(cv.inRange(corner, 205, 255)) < 175:
             return False
         y, x = np.indices((32, 32))
         cross = (np.abs(np.abs(x - 15.5) - np.abs(y - 15.5)) <= 4).astype(np.uint8)
         target = (corner > 205).astype(np.uint8)
-        confidence = cv.minMaxLoc(cv.matchTemplate(target, cross, cv.TM_CCOEFF_NORMED))[
-            1
-        ]
-        self.details.update(relic_check="cross", relic_cross=round(confidence, 3))
+        _, confidence, _, (left, top) = cv.minMaxLoc(
+            cv.matchTemplate(target, cross, cv.TM_CCOEFF_NORMED)
+        )
         if confidence < 0.72 or np.mean(corner < 100) < 0.60:
             return False
-        # Never let a partly recognized overlay fall through to an Event option.
-        if self._compact_reward(203):
-            return True
-        if self.details.get("relic_y") == 203:
+        # Block actions through partially recognized overlays.
+        self.details.update(relic_check="backdrop", relic_cross=round(confidence, 3))
+        self.close_point = (1228 + left, 34 + top)
+        if (
+            np.mean(self.gray[::4, ::4] < 110) < 0.75
+            or np.mean(self.gray[500:705, 930:1250] > 150) > 0.025
+        ):
             return False
-        # A cyan strip behind two runs of white text.
-        band = self.im[259:319, 471:810]
-        blue = cv.inRange(band, (164, 87, 0), (255, 230, 135))
-        ratio = cv.countNonZero(blue) / blue.size
-        self.details.update(relic_check="banner", relic_blue=round(ratio, 3))
-        if ratio < 0.33:
-            return self._compact_reward(305)
-        light = float(np.mean(self.gray[355:465, 500:780] > 190))
-        self.details.update(relic_check="title_size", relic_light=round(light, 4))
-        title = cv.inRange(self.im[262:317, 450:830], (202, 207, 191), (255, 255, 255))
-        rows, cols = np.where(title > 0)
-        if not 2200 <= len(cols) <= 8600:
-            return self._compact_reward(305)
-        width = int(cols.max() - cols.min() + 1)
-        height = int(rows.max() - rows.min() + 1)
-        if not (305 <= width <= 362 and 22 <= height <= 39):
-            return self._compact_reward(305)
-        # Prefer an explicit reading. The squared game font may merge
-        # letters, so also check the 5/8-letter spacing of RELIC OBTAINED.
-        text = self.ocr.read(
-            255 - title, mode=7, chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ", scale=2
-        )
-        title_text = "".join(text.upper().split())
-        self.details["relic_check"] = "title"
-        if title_text == "RELICOBTAINED":
-            if light < 0.16:
-                # Dim rewards require both exact text and a visible card.
-                edges = self.reward_card_edges()
-                self.details.update(
-                    relic_check="card_edges", relic_edges=round(edges, 3)
-                )
-                if edges < 0.50:
-                    return False
-            self.details["relic_check"] = "matched"
-            return True
-        if light < 0.16:
+        bands = self._result_bands()
+        self.details["relic_check"] = "banner"
+        if len(bands) == 2:
+            if bands[0][2] or not bands[1][2] or bands[1][0] - bands[0][0] < 170:
+                return False
+            layout = "gain_loss"
+        elif len(bands) == 1:
+            y, height, loss = bands[0]
+            if not 235 <= y <= 360:
+                return False
+            layout = "loss" if loss else ("compact" if height < 68 else "standard")
+        else:
             return False
-        if title_text and "RELIC" not in title_text and "OBTAINED" not in title_text:
+        # A wide control below the cards can indicate a choice or purchase.
+        y, height, _ = bands[-1]
+        below = self.im[y + (155 if height < 68 else 196) : 700, 260:1020]
+        pink = cv.inRange(below, (74, 15, 195), (220, 150, 255))
+        pale = cv.inRange(below, (170, 170, 170), (255, 255, 255))
+        if np.count_nonzero(np.count_nonzero(pink | pale, axis=1) > 100) > 14:
+            self.details["relic_check"] = "controls"
             return False
-        ink = (title[:, cols.min() : cols.max() + 1] > 0).sum(axis=0) > 2
-        blanks = np.flatnonzero(~ink)
-        gaps = np.split(blanks, np.flatnonzero(np.diff(blanks) > 1) + 1)
-        matched = (
-            ink.mean() > 0.73
-            and any(
-                7 <= len(gap) <= 23 and 0.33 < gap.mean() / width < 0.41 for gap in gaps
-            )
-            and not any(len(gap) > 23 for gap in gaps)
-        )
-        if matched:
-            self.details["relic_check"] = "spacing"
-        return matched
+        if not all(self._result_row(*band) for band in bands):
+            return False
+        self.details.update(relic_layout=layout, relic_check="matched")
+        return True
 
-    def event(self):
-        if "relic_light" in self.details or "relic_y" in self.details:
-            # The close control and banner are still visible over the event.
-            return None
-        # A cyan heading over black text and a stack of pale option buttons.
-        b, g, r = cv.split(self.im[80:245, 620:1230])
-        bars = np.where(((b > 195) & (g > 104) & (r < 92)).sum(axis=1) > 460)[0]
-        if len(bars) < 22 or np.mean(self.gray[250:370, 655:1200] < 60) < 0.48:
-            return None
-        if self.has("eventNext"):
-            # The button behind RELIC OBTAINED is dim and not actionable.
-            pink = cv.inRange(
-                self.im[653:682, 1060:1240], (74, 15, 195), (220, 150, 255)
+    def panel_sample(self, popup=False):
+        # Small in-memory comparison only. Never written to diagnostics.
+        crop = self.gray[135:575, 415:865] if popup else self.gray[90:634, 640:1210]
+        return cv.resize(crop, (96, 80), interpolation=cv.INTER_AREA)
+
+    def same_panel(self, sample, popup=False):
+        if sample is None:
+            return False
+        match = cv.matchTemplate(self.panel_sample(popup), sample, cv.TM_CCOEFF_NORMED)
+        return match[0, 0] > 0.985
+
+    def _event_header(self):
+        # Anchor the content to the actual cyan bar, including short results
+        # with a lower header. A post-battle Next has no such panel.
+        b, g, r = cv.split(self.im[80:400, 620:1230])
+        rows = np.flatnonzero(((b > 195) & (g > 104) & (r < 92)).sum(axis=1) > 460)
+        for bar in np.split(rows, np.flatnonzero(np.diff(rows) > 1) + 1):
+            if 22 <= len(bar) <= 60:
+                end = 80 + int(bar[-1])
+                dark = np.mean(self.gray[end + 8 : end + 128, 655:1200] < 60)
+                if dark >= 0.48:
+                    return end
+        return None
+
+    def _next_button(self):
+        score = self.score("eventNext")
+        dx, dy = self.offsets.get("eventNext", (0, 0))
+        if score < 0.78:
+            # Search a bounded region only on confirmed result panels.
+            x, y, w, h, ref = FEATURES["eventNext"]
+            region = self.gray[590:718, 970:1278]
+            scaled = cv.resize(
+                region,
+                None,
+                fx=ref.shape[1] / w,
+                fy=ref.shape[0] / h,
+                interpolation=cv.INTER_AREA,
             )
-            return (1153, 667) if cv.countNonZero(pink) > pink.size * 0.38 else None
+            _, peak, _, (i, j) = cv.minMaxLoc(
+                cv.matchTemplate(scaled, ref, cv.TM_CCOEFF_NORMED)
+            )
+            if peak > score:
+                dx = 970 + round(i * w / ref.shape[1]) - x
+                dy = 590 + round(j * h / ref.shape[0]) - y
+                score = peak
+        self.details["event_next"] = round(score, 3)
+        if score <= 0.78:
+            return None
+        pink = cv.inRange(
+            self.im[653 + dy : 682 + dy, 1060 + dx : 1240 + dx],
+            (74, 15, 195),
+            (220, 150, 255),
+        )
+        ratio = cv.countNonZero(pink) / pink.size
+        self.details["event_pink"] = round(ratio, 3)
+        if ratio <= 0.38:
+            self.details["event_check"] = "dim"
+            return None
+        self.details["event_check"] = "next"
+        return 1153 + dx, 667 + dy
+
+    def event(self, *, next_only=False):
+        if "relic_check" in self.details:
+            return None
+        end = self._event_header()
+        if end is None:
+            self.details.update(
+                event_check="header", event_next=round(self.score("eventNext"), 3)
+            )
+            return None
+        self.details.update(event_header=end, event_check="button")
+        point = self._next_button()
+        if point or next_only or self.details["event_check"] == "dim":
+            return point
+        # Keep the existing choice policy confined to the known option layout.
+        if end > 266 or np.mean(self.gray[250:370, 655:1200] < 60) < 0.48:
+            return None
         a = self.gray[280:648, 659:1190]
         bright = np.where((a > 135).sum(axis=1) > 427)[0]
         for group in np.split(bright, np.where(np.diff(bright) > 3)[0] + 1):
             if 26 <= len(group) <= 80:
+                self.details["event_check"] = "option"
                 return 910, int((group[0] + group[-1]) // 2 + 280)
         return None
 

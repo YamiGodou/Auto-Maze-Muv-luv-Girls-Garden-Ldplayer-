@@ -12,17 +12,13 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 
 <a id="popup-transition"></a>
 
-### Chuyển màn và thông báo Relic · đã triển khai v0.5.3, chờ thử thực tế
+### Chuyển màn và thông báo kết quả · đã triển khai v0.5.3–v0.5.4, chờ thử thực tế
 
 Đối chiếu [phạm vi đã thử](PROJECT_STATE.md#checks053) trước khi đánh giá Hybrid AI cho v0.6. Nếu nhận ra đúng bảng Auto, ưu tiên chạm ngoài một lần theo [K20](GAME_KNOWLEDGE.md) ở vùng đã kiểm tra. Đọc lại Quest Preparation và kiểm tra đội trước khi tiếp tục. Giữ [đường về Home](#home-recovery) làm dự phòng.
 
 1. **Giữ nguyên đội**. Phát lại [ca Prepare](PROJECT_STATE.md#prepare-auto) cả khi sảnh kéo dài, ADB chậm, tạm dừng rồi tiếp tục hoặc mất kết nối lúc gửi. Sau khi gửi Prepare một lần, khóa gửi lại cho đến khi xác định được kết quả. Nếu không rõ trạng thái, chờ có giới hạn rồi dừng. Chỉ Explore khi Quest Preparation ổn định và khớp Area. Thử cả quay lại do sai Area, mở phiên ngay tại Quest Preparation và chạy lượt kế tiếp. Không để khóa cũ chặn lượt mới.
-2. **Đóng đúng thông báo**. Thử [B1 và B2](PROJECT_STATE.md#relic-layouts) ở cả hai độ phân giải. Kiểm tra ngữ cảnh, tiêu đề, ô thưởng và nền mờ qua hai khung. Khi chắc chắn đây là thông báo nhận Relic, thử đóng một lần ở vùng ngoài đã kiểm tra. Đọc lại màn hình, chỉ tiếp tục nếu thông báo đã biến mất và Next sáng. Nếu còn lớp phủ hoặc nhận diện mâu thuẫn, không bấm xuyên hay thử liên tục.
-3. **Kiểm tra nhầm lẫn**. Dùng cả thông báo chưa biết, dấu × đơn lẻ, Next mờ, màn chọn Relic, hộp thoại mua và xác nhận bỏ Ore. Không suy ra quyền đóng từ một dấu × hay một từ khóa. Chế độ quan sát phải gửi 0 thao tác.
-
-**Đề xuất mở rộng sau v0.5.3, chờ chốt**. Theo E09, thử cả Event, Unknown và mở phiên ngay tại popup. Nhận diện kết quả nhận, mất hoặc cả hai qua tiêu đề và bố cục ổn định. Dùng viền ô làm tín hiệu phụ, thử thay hình bên trong bằng icon chưa gặp. Không bắt buộc có lịch sử Event hay mẫu từng Relic. Sau khi đóng, nhận diện lại màn hiện tại. Chỉ bấm Next khi xác nhận đúng nút đang sáng. Nếu đã chuyển thẳng sang màn quen thuộc, xử lý theo màn đó sau khi xác nhận. Với màn lạ, chờ có giới hạn và dừng an toàn.
-
-**Tiếp tục sau kết quả, chờ chốt**. Dùng [E10](PROJECT_STATE.md#run-next) để thử tìm vị trí thật của khung và kiểm tra vùng bên dưới theo khung. Tách nhận diện Next khỏi chọn phương án. Ưu tiên kiểm tra lớp phủ, yêu cầu hai khung nhất quán, xác minh chuyển màn sau mỗi lần bấm. Ghi riêng loại thao tác, điểm khớp và lý do chờ. Thử cả Next mờ, màn sau trận, nhiều trang kết quả và màn chưa biết. Không đổi chiến thuật chọn Route hoặc Event.
+2. **Phục hồi sau thông báo**. Đối chiếu [kết quả v0.5.4](PROJECT_STATE.md#checks054) với lượt mới qua Event và Unknown. Đếm số lần chạm ngoài thành công, phải dùng ×, bị dừng và bấm nhầm. Thử cả trở về bản đồ và mở phiên giữa popup. Kiểm tra cấu hình tắt khôi phục và Chỉ quan sát.
+3. **Khả năng áp dụng cho bố cục mới**. Giữ bộ ca B1–B4, E10, dịch chuyển tiêu đề và nút, thay icon, đổi số ô, Next mờ, trang chưa đổi và hộp thoại có lựa chọn. Bổ sung ảnh độc lập trước khi nới quy tắc cho kiểu thông báo chưa rõ. Đo trên cùng máy và cùng chế độ trước khi đề xuất thêm mô hình.
 
 <a id="home-recovery"></a>
 

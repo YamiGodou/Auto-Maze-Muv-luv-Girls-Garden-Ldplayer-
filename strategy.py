@@ -170,6 +170,8 @@ class Pilot:
         self.exploring = False
         self.team = self.visible_team = None
         self.home_used = self.auto_used = self.reward_closed = False
+        self.dismissed_panel = self.next_panel = None
+        self.close_retried = False
         self.reset_area_search()
 
     def reset_area_search(self):
@@ -258,24 +260,49 @@ class Pilot:
         area = self.cfg["area"]
         if self.entry:
             return self.entry_action(s, elapsed)
+        # Read overlays even when the previous route is unknown or the
+        # session starts mid-result. A partial match blocks underlying actions.
+        overlay = s.relic_popup()
         if self.reward_closed:
-            # Never repeat a dismissal or select an option behind the overlay.
-            if not s.relic_popup() and s.event() == (1153, 667):
-                return Action("event", "Đã đóng Relic · Next", (1153, 667))
-            return Action("wait", "Đang chờ Next sáng sau Relic")
+            if (
+                overlay
+                and self.cfg["recover"]
+                and not self.close_retried
+                and elapsed >= 3
+                and s.same_panel(self.dismissed_panel, popup=True)
+            ):
+                return Action(
+                    "close_result",
+                    "Phục hồi 1/1 · đóng bằng ×",
+                    s.close_point,
+                    s.details["relic_layout"],
+                )
+            if not overlay and "relic_check" not in s.details:
+                point = s.event(next_only=True)
+                if point:
+                    return Action("event", "Đã đóng Relic · Next", point, "next")
+                if s.has("route", "routeBtn"):
+                    return self.route_action(s)
+            return Action("wait", "Đang chờ Next hoặc bản đồ sau thông báo")
+        if overlay:
+            layout = s.details["relic_layout"]
+            title = (
+                "Đóng thông báo kết quả"
+                if s.details.get("relic_method") == "backdrop"
+                else {
+                    "loss": "Đóng RELIC LOST",
+                    "gain_loss": "Đóng RELIC OBTAINED / RELIC LOST",
+                }.get(layout, "Đóng RELIC OBTAINED")
+            )
+            return Action("relic_obtained", title, (300, 550), layout)
+        if "relic_check" in s.details:
+            return WAIT
         if s.has("skip", threshold=0.72):
             ready = self.skip_count == 0 or time.monotonic() - self.last_skip >= 1.5
             if self.cfg["skip"] and ready and self.skip_count < 3 and s.can_skip():
                 attempt = self.skip_count + 1
                 return Action("skip", f"SKIP · {attempt}/3", (1201, 66), attempt, 1.35)
             return Action("battle", "Đang chiến đấu")
-        if s.relic_popup():
-            return Action(
-                "relic_obtained",
-                "Đóng RELIC OBTAINED",
-                (300, 550),
-                s.details.get("relic_layout", "standard"),
-            )
         if s.achievements_unlocked():
             return Action("achievement", "Đóng Achievements Unlocked", (640, 649))
         if self.pending_quit and s.discard_warning():
@@ -289,16 +316,7 @@ class Pilot:
         if s.has("report", "next", threshold=0.73):
             return Action("battle_end", "Kết thúc trận", (1150, 673), delay=1.6)
         if s.has("route", "routeBtn"):
-            options, selected = s.route()
-            if not options:
-                return WAIT
-            order = ["boss"] + self.cfg["routes"] + ["rest", "help"]
-            kind, x, y = min(
-                options, key=lambda v: (order.index(v[0]), abs(v[2] - selected))
-            )
-            if abs(y - selected) > 36:
-                return Action("pick", "Chọn " + LABEL[kind], (x, y), kind)
-            return Action("route", "Vào " + LABEL[kind], (1160, 655), kind, 1.8)
+            return self.route_action(s)
         if s.has("relic"):
             if not all(
                 s.gray[389:507, x : x + 225].mean() < 110 for x in (145, 505, 865)
@@ -380,12 +398,29 @@ class Pilot:
             return CLOSE_AUTO
         event = s.event()
         if event:
-            return Action("event", "Event · lựa chọn đầu / tiếp tục", event)
+            if s.details.get("event_check") == "next":
+                if s.same_panel(self.next_panel):
+                    s.details["event_check"] = "unchanged"
+                    return Action("wait", "Đã bấm Next · chờ chuyển màn")
+                return Action("event", "Event · Next", event, "next")
+            return Action("event", "Event · lựa chọn đầu", event, "option")
         if self.cfg["recover"]:
             retry = s.retry_network()
             if retry:
                 return Action("retry", "Thử kết nối lại", retry, delay=4)
         return WAIT
+
+    def route_action(self, s):
+        options, selected = s.route()
+        if not options:
+            return WAIT
+        order = ["boss"] + self.cfg["routes"] + ["rest", "help"]
+        kind, x, y = min(
+            options, key=lambda v: (order.index(v[0]), abs(v[2] - selected))
+        )
+        if abs(y - selected) > 36:
+            return Action("pick", "Chọn " + LABEL[kind], (x, y), kind)
+        return Action("route", "Vào " + LABEL[kind], (1160, 655), kind, 1.8)
 
     def tune(self, s):
         ore = s.ore()
@@ -455,7 +490,18 @@ class Pilot:
             self.visible_team = None
         if a.code == "start" and screen is not None:
             self.team = screen.team_sample()
-        self.reward_closed = a.code == "relic_obtained"
+        self.reward_closed = a.code in ("relic_obtained", "close_result")
+        self.close_retried = a.code == "close_result"
+        self.dismissed_panel = (
+            screen.panel_sample(popup=True)
+            if screen is not None and a.code == "relic_obtained"
+            else None
+        )
+        self.next_panel = (
+            screen.panel_sample()
+            if screen is not None and a.code == "event" and a.value == "next"
+            else None
+        )
         if a.code in ("route", "battle_end", "start", "complete", "results"):
             self.skip_count = 0
             self.last_skip = 0.0
