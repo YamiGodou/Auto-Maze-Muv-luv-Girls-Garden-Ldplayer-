@@ -20,6 +20,8 @@ Các số phiên bản dưới đây là mốc **đề xuất** để thảo lu�
 2. **Đóng đúng thông báo**. Thử [B1 và B2](PROJECT_STATE.md#relic-layouts) ở cả hai độ phân giải. Kiểm tra ngữ cảnh, tiêu đề, ô thưởng và nền mờ qua hai khung. Khi chắc chắn đây là thông báo nhận Relic, thử đóng một lần ở vùng ngoài đã kiểm tra. Đọc lại màn hình, chỉ tiếp tục nếu thông báo đã biến mất và Next sáng. Nếu còn lớp phủ hoặc nhận diện mâu thuẫn, không bấm xuyên hay thử liên tục.
 3. **Kiểm tra nhầm lẫn**. Dùng cả thông báo chưa biết, dấu × đơn lẻ, Next mờ, màn chọn Relic, hộp thoại mua và xác nhận bỏ Ore. Không suy ra quyền đóng từ một dấu × hay một từ khóa. Chế độ quan sát phải gửi 0 thao tác.
 
+**Đề xuất mở rộng sau v0.5.3, chờ chốt**. Theo E09, thử cả Event, Unknown và mở phiên ngay tại popup. Nhận diện kết quả nhận, mất hoặc cả hai qua tiêu đề và bố cục ổn định. Dùng viền ô làm tín hiệu phụ, thử thay hình bên trong bằng icon chưa gặp. Không bắt buộc có lịch sử Event hay mẫu từng Relic. Sau khi đóng, nhận diện lại màn hiện tại. Chỉ bấm Next khi xác nhận đúng nút đang sáng. Nếu đã chuyển thẳng sang màn quen thuộc, xử lý theo màn đó sau khi xác nhận. Với màn lạ, chờ có giới hạn và dừng an toàn.
+
 <a id="home-recovery"></a>
 
 ### Về Home trước Explore · dự phòng v0.5.3

@@ -74,6 +74,7 @@ Bảng này lưu kết luận tối thiểu để đối chiếu lại nếu có
 | E06 Odd Pit | VERIFIED | B2 lúc 22:07:52 hiện “Get 1 Relic.” và RELIC OBTAINED với một biểu tượng. B3 lúc 11:20:49 hiện “Lose 1 Relic.”, chỉ có dải đỏ RELIC LOST, một ô giữa, dấu × góc phải và Next mờ. Chưa xác minh tên Relic, thay đổi kho, xác suất, quan hệ với lựa chọn hoặc ID UNKNOWN_PIT. |
 | E07 Tượng vàng | VERIFIED | B2 lúc 22:47:18 hiện RELIC OBTAINED với ba biểu tượng phía trên và RELIC LOST với một biểu tượng phía dưới. Chữ kết quả ghi mất một và nhận ba Relic. Chưa biết tên chính xác của Event, điều kiện đổi hoặc tác dụng của từng Relic. Giữ ID GOLDEN_STATUE ở mức REFERENCE. |
 | E08 Đóng thông báo | VERIFIED | B2 có dấu × trên nền tối và Next mờ ở cả ba ảnh. Người chơi xác nhận đã có thể chạm ngoài để đóng RELIC OBTAINED. Chưa có chuỗi ảnh trước và sau để xác định một điểm chạm an toàn cho mọi bố cục. Không suy rộng sang cửa sổ chọn thẻ, mua hàng, mất Ore hoặc thông báo lạ. |
+| E09 Đường vào popup | VERIFIED | Người chơi báo có thể gặp thông báo Relic qua Unknown. B2 và B3 đều có log vào Unknown trước thao tác được app gọi là Event và ảnh Odd Pit tương ứng với hai kết quả ở E06. B3 ghi vào Unknown lúc 11:16:56. Chưa xác minh mọi đường vào, việc bỏ qua màn trung gian hay màn sau khi đóng trong từng trường hợp. |
 
 <a id="acid"></a>
 
