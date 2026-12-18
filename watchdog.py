@@ -18,7 +18,7 @@ def backoff(failures):
 
 class Watchdog:
     def __init__(self):
-        self.history = deque(maxlen=16)
+        self.history = deque(maxlen=64)
         self.step = -1
         self.retries = 0
         self.next_retry = 0
@@ -31,7 +31,7 @@ class Watchdog:
     def key(action):
         # Ignore localized logs, tentative HP readings and coordinate jitter.
         if action.code in ("section", "tab"):
-            return action.code, action.point
+            return action.code, (action.point, action.value)
         if action.code in ("event", "skip_item", "scroll", "select", "pick", "leave"):
             return action.code, action.value
         return action.code, None
@@ -80,10 +80,10 @@ class Watchdog:
             return False
         if action.code in ("dismiss_notice", "close_notice") and key in history:
             return False
-        for n in range(2, min(8, len(history) // 2) + 1):
+        for n in range(2, len(history) // 2 + 1):
             if key == history[-n] and history[-2 * n : -n] == history[-n:]:
                 return False
-        return history.count(key) < 3
+        return history[-16:].count(key) < 3
 
     def sent(self, action, now, screen):
         if action.code == "retry":

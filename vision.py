@@ -591,7 +591,7 @@ class Screen:
                 break
         return State(hp, progress, ore)
 
-    def event_options(self):
+    def event_options(self, *, rescue=False):
         """Only read actual bright buttons, downstream of the overlay and Next guards."""
         if self.details.get("event_check") not in ("option", "button"):
             return "", {}
@@ -600,24 +600,48 @@ class Screen:
             255 - self.gray[end - 38 : end - 1, 604:744],
             chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",
         )
-        buttons = self.gray[280:648, 659:1190]
-        lines = np.where((buttons > 135).sum(axis=1) > 427)[0]
+        top = max(220, end + 30) if rescue else 280
+        buttons = self.gray[top : 700 if rescue else 648, 659:1190]
+        lines = np.where((buttons > 135).sum(axis=1) > (320 if rescue else 427))[0]
         groups = [
             g
             for g in np.split(lines, np.where(np.diff(lines) > 3)[0] + 1)
             if len(g) > 8
         ]
-        if not 2 <= len(groups) <= 3 or any(not 26 <= len(g) <= 80 for g in groups):
+        self.details["event_rows"] = len(groups)
+        if not (1 <= len(groups) <= 4 if rescue else 2 <= len(groups) <= 3):
             return "", {}
         positions = {}
         for g in groups:
-            y = int((g[0] + g[-1]) // 2 + 280)
+            y = int((g[0] + g[-1]) // 2 + top)
+            if rescue:
+                # Check both cyan borders on the left half of each bright row.
+                # A single generic dialog, dim button or cropped row is insufficient.
+                if not 31 <= len(g) <= 86:
+                    return "", {}
+                for edge in (top + g[0], top + g[-1]):
+                    strip = self.im[edge - 12 : edge + 13, 635:1010]
+                    blue = cv.inRange(strip, (190, 80, 0), (255, 235, 105))
+                    if (blue > 0).sum(axis=1).max() < 210:
+                        return "", {}
+            elif not 26 <= len(g) <= 80:
+                return "", {}
             patch = self.gray[y - 16 : y + 17, 611:1235]
             # Read the full row so that a longer phrase cannot pass as Leave.
             mask = np.where(patch < 110, 0, 255).astype("uint8")
-            caption = " ".join(self.ocr.read(mask, scale=2).lower().split()).lstrip(
-                "| "
-            )
+            if not rescue:
+                caption = " ".join(self.ocr.read(mask, scale=2).lower().split()).lstrip(
+                    "| "
+                )
+            else:
+                # Isolate the dark text from the coloured outline and right badge.
+                ink = np.where(patch < 134, 0, 255).astype("uint8")
+                ink = cv.copyMakeBorder(
+                    ink, 8, 8, 10, 10, cv.BORDER_CONSTANT, value=255
+                )
+                caption = " ".join(self.ocr.read(ink, scale=3).lower().split()).lstrip(
+                    "| "
+                )
             # Retry blank rows and check short refusal labels against another crop.
             # A longer choice such as "Leave Maze" must not become "Leave".
             if not caption:
@@ -961,6 +985,11 @@ class Screen:
 
     def multiplier_ready(self):
         return self.score("maxText") > 0.77
+
+    def daily_locked(self, point):
+        # Disabled tab is dark across its entire face, including both margins.
+        x, y = point
+        return np.mean(self.gray[y - 11 : y + 11, x - 58 : x + 58] < 125) > 0.90
 
     def tab(self, coords):
         scores = []

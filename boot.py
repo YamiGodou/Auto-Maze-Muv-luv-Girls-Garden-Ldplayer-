@@ -25,7 +25,7 @@ try:
         qt = QApplication(sys.argv)
         qt.setStyle("Fusion")
         reader = Reader()
-        assert len(ITEMS) == 42
+        assert len(ITEMS) == 44
         with TemporaryDirectory(dir=".") as folder:
             win = Window(Path(folder))
             for i in range(win.pages.count()):
@@ -34,7 +34,7 @@ try:
                 assert not win.grab().isNull()
             win.close()
         Path("check.txt").write_text(
-            "OK: MazePilot 0.7.2, Qt Widgets, OpenCV, OCR, 42 items", "utf-8"
+            "OK: MazePilot 0.7.3, Qt Widgets, OpenCV, OCR, 44 items", "utf-8"
         )
     else:
         run()

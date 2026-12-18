@@ -206,6 +206,26 @@ class Desktop(unittest.TestCase):
         self.assertFalse(w.dark)
         self.assertFalse(w.night)
 
+    def test_tune_catalog(self):
+        order = self.win.items
+        order.fill([])
+        seen = []
+        for i in range(4):
+            order.group.setCurrentIndex(i)
+            for j in range(order.subgroup.count()):
+                order.subgroup.setCurrentIndex(j)
+                seen.extend(
+                    order.catalog.itemData(k) for k in range(order.catalog.count())
+                )
+        self.assertEqual(len(set(seen)), 44)
+        order.group.setCurrentIndex(0)
+        for j, name in [(2, "Update Disc"), (3, "Update Unit")]:
+            order.subgroup.setCurrentIndex(j)
+            self.assertEqual(order.catalog.currentText(), name)
+            order.add.click()
+            self.assertFalse(order.add.isEnabled())
+        self.assertEqual(order.keys(), ["020", "030"])
+
     def test_reorder_model(self):
         w = self.win
         for order in (w.items, w.routes, w.buffs):

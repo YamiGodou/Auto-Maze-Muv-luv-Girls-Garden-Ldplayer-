@@ -585,6 +585,10 @@ class Session:
                             metrics.failures += 1
                             self.stats["misses"] = metrics.failures
                             self.log("Chưa nhận diện được màn hình sau 8 giây.")
+                            if "event_rows" in s.details:
+                                self.log(
+                                    f"Smart · Event · rows={s.details['event_rows']} · {s.details.get('event_check')}"
+                                )
                     failed = (
                         not sample_failed
                         and a.code == "battle"
@@ -715,6 +719,10 @@ class Session:
                                 "Smart · chờ xác nhận rời màn"
                                 if a.code == "leave"
                                 else "Smart · khóa thao tác lặp"
+                            )
+                            trail = [code for code, _ in guard.history]
+                            self.log(
+                                "Smart · " + " → ".join(trail[-32:] + ["⛔ " + a.code])
                             )
                             guard.blocked = key
                         metrics.observe(now, "wait")

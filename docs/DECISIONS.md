@@ -20,6 +20,7 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 | D14 | Chốt v0.7 chính thức gồm Smart Strategy, Smart Recovery, Watchdog và Overnight Mode. Đăng mã và gói Windows trên GitHub. | Giảm gián đoạn, tránh lặp thao tác khi không có người trông máy. Dùng [quy tắc qua đêm](MAZE_FARM_STRATEGY.md#overnight) theo hồ sơ, giữ Classic mặc định và các giới hạn D04–D06. Đánh giá lợi ích qua cả thời gian treo máy, kể cả lúc kẹt. |
 | D15 | Chốt v0.7.1 và phát hành lên GitHub. Phân biệt thao tác theo màn đã xác nhận, kiểm tra kết quả và giới hạn phục hồi. Áp dụng cho Leave ở Support và Shop, giữ Classic và bảo vệ giao dịch. | Hai màn liên tiếp có thể dùng cùng một nút. Tọa độ, thời gian hoặc thay đổi hoạt ảnh đơn lẻ không chứng minh đã chuyển màn. Xem [quy tắc](MAZE_FARM_STRATEGY.md#exit071). |
 | D16 | Chốt phát hành v0.7.2 để giảm kẹt khi Smart chưa quyết định được ở Event, Relic và Route. Giữ Classic riêng, chặn bấm lặp, giữ quyền mua theo D05. | S1 có thể bỏ qua cả Refuse và dự phòng ở Barter. [S2](MAZE_FARM_STRATEGY.md#smart-s2) ưu tiên từ chối ở Barter. Dự phòng Classic chỉ áp dụng cho lựa chọn Event, mặc định tắt. Bật có thể tốn tài nguyên trong lượt kể cả khi tắt khôi phục. |
+| D17 | Chốt cải thiện Smart khi kẹt và phân nhóm danh mục Tune-up, bổ sung Disk và Unit. | Giữ thứ tự ưu tiên đã lưu và quyền mua thêm. Tách việc đọc lại Event khỏi việc cho phép chọn dòng đầu. |
 
 ## Chưa có quyết định thay thế
 

@@ -119,9 +119,9 @@ class SmartPolicy:
             return "leave"
         return EVENTS[name][0]
 
-    def event_choice(self, name, buttons, standard_layout):
+    def event_choice(self, name, buttons, standard_layout, *, rescue=False):
         """Return the chosen caption and a log reason. Never log raw OCR."""
-        if not 2 <= len(buttons) <= 3:
+        if not (1 <= len(buttons) <= 4 if rescue else 2 <= len(buttons) <= 3):
             return None, "Smart · chưa xác nhận hàng lựa chọn Event"
         if name in EVENTS and set(buttons) == set(EVENTS[name]):
             caption = self.event(name)

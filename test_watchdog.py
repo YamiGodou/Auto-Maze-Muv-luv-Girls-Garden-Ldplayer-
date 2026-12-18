@@ -43,6 +43,18 @@ class GuardTests(unittest.TestCase):
         frame[145:465] = 0
         self.assertIsNone(Screen(frame, reader).maze_exit())
 
+    def test_long_cycle_and_distinct_tune_targets(self):
+        w = Watchdog()
+        for i in range(18):
+            a = Action(f"stage{i % 9}", "", (10, 10))
+            self.assertTrue(w.allows(a, i))
+            w.sent(a, i, None)
+        self.assertFalse(w.allows(Action("stage0", "", (10, 10)), 19))
+        for key in ("000", "100", "001", "101", "002", "102", "003", "103"):
+            a = Action("section", "", (80, 230 if key[0] == "0" else 317), key)
+            self.assertTrue(w.allows(a, 20))
+            w.sent(a, 20, None)
+
     def test_cycle_ignores_text_and_animation(self):
         w = Watchdog()
         for i, kind in enumerate(("quest", "maze", "quest", "maze", "quest")):

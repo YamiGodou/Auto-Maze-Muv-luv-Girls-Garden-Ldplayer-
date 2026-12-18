@@ -33,6 +33,25 @@ def reward_overlay():
 
 
 class Policy(unittest.TestCase):
+    def test_daily_disk_unit(self):
+        for key, x in [("020", 552), ("030", 706)]:
+            p = Pilot({"items": [key]})
+            im = np.full((720, 1280, 3), 230, np.uint8)
+            s = Screen(im, Mock())
+            s.ore = lambda: 40
+            s.multiplier_ready = lambda: True
+            s.im[215:245, 15:146] = (255, 151, 0)
+            s.im[110:138, 180:306] = (255, 151, 0)
+            self.assertEqual(p.tune(s).point, (x, 124))
+            s.gray[110:138, x - 62 : x + 62] = 75
+            self.assertEqual(p.tune(s).code, "skip_item")
+            s.im[110:138, 180:306] = 230
+            s.im[110:138, x - 62 : x + 62] = (255, 151, 0)
+            s.item_state = lambda slot, key=key: (
+                ("disabled", None) if key == "030" else ("active", (594, 233))
+            )
+            self.assertEqual(p.tune(s).code, "skip_item" if key == "030" else "buy")
+
     def test_achievement_needs_title_and_close(self):
         frame = np.zeros((720, 1280, 3), np.uint8)
         frame[30:95, 300:980] = (250, 135, 5)

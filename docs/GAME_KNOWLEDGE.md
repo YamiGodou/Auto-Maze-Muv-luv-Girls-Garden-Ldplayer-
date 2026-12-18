@@ -144,3 +144,7 @@ Các liên kết được chuyển từ tài liệu v1.0 người dùng cung c�
 - [JP · Wiki cộng đồng](https://muvluv-girls-garden.wikiru.jp/?%E3%83%A1%E3%82%A4%E3%82%BA%E6%8E%A2%E7%B4%A2=)
 - [Global · Báo cáo cộng đồng](https://www.reddit.com/r/MuvLuvGirlsGardenX/comments/1ycjslz/maximizing_your_maze_runs/)
 - [Global · Area 100](https://laasekai.com/en/games/muv-luv-girls-garden/guides/muv-luv-girls-garden-maze-100/)
+
+## Tune-up · Daily bổ sung
+
+**VERIFIED** · Hai ảnh kèm báo cáo vòng lặp v0.7.2, 1920 × 1080. Ở ×1 với 40 Ore, Disk hiển thị Update Disc giá 40, Purchase sáng và giới hạn 2/2. Unit hiển thị Update Unit giá 50, Purchase tối và giới hạn 1/1. Chưa xác minh giá MAX, kết quả mua hoặc điều kiện mở khóa. Không dùng giá trên ảnh làm ngưỡng cố định.

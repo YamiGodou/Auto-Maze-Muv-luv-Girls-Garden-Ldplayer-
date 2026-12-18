@@ -1,5 +1,17 @@
 # MazePilot · Changelog
 
+## v0.7.3 · Windows x64
+
+### English
+
+- Smart checks Event rows again after five seconds using button borders and alternate OCR. Classic fallback can now choose the first option on a verified 1–4 row layout and may cost HP, Ore or Relics. Unknown screens can still stall.
+- Detect longer loops and log blocked actions. Group the 44 Tune-up items by shop section and tab. Added Daily → Disk → Update Disc and Daily → Unit → Update Unit. Review extra purchases after upgrading.
+
+### Tiếng Việt
+
+- Smart đọc lại hàng Event sau 5 giây bằng viền nút và OCR bổ sung. Dự phòng Classic có thể chọn hàng đầu trên bố cục 1–4 hàng đã xác nhận, có thể mất HP, Ore hoặc Relic. Màn lạ vẫn có thể kẹt.
+- Phát hiện chuỗi lặp dài hơn và ghi thao tác bị khóa. Chia 44 món Tune-up theo nhóm và tab. Thêm Daily → Disk → Update Disc và Daily → Unit → Update Unit. Kiểm tra tùy chọn mua ngoài danh sách sau khi nâng cấp.
+
 ## v0.7.2 · Windows x64
 
 ### English

@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**v0.7.2 Windows x64** · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D16](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
+**v0.7.3 Windows x64** · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D17](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
 
 Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
@@ -58,6 +58,14 @@ Bảng phản ánh **v0.6 và chế độ Classic**, chưa hàm ý đã thử th
 | Phát lại bản đồ bằng v0.5.1 | 33 ảnh từ hai ZIP Route và 9 bản đồ từ hai ZIP Boss. 78/78 nhãn ô, vị trí SELECT và hành động trên 42/42 ảnh đều khớp. Thử lại trên bản thu nhỏ 720p cho cùng kết quả. Xem [bằng chứng D2](GAME_KNOWLEDGE.md#routes). | Có ảnh cho 39/42 bước chọn đường trong log, ba bước có cả ảnh chọn và ảnh vào. Thiếu ảnh ở lượt 1 bước 1 và 3, lượt 2 bước 1. Chưa có Unknown, Random hoặc Craft trong cột SELECT. Đây là kiểm tra tĩnh trên mẫu do app lưu, chưa chứng minh độ chính xác khi chạy thật hoặc hiệu quả farm. |
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
+
+<a id="stable073"></a>
+
+### v0.7.3 · Event và Tune-up
+
+- **Phân tích phiên v0.7.2**. Area 70, Smart S2 Safe, Overnight, dự phòng Classic bật. Khóa thao tác lúc 11:21:03 đã tự tiếp tục lúc 11:21:08. Ở 7/15, 422 Ore, vào Event 11:23:32. Chưa xác nhận được hàng lúc 11:23:33. Theo dõi từ 11:23:47 đến Next lúc 13:48:28. Không có bằng chứng lặp chạm trong khoảng chờ này. Thiếu ảnh nên chưa biết tên Event, bố cục hoặc nguyên nhân nhận lại màn.
+- **Đã triển khai**. Xem [đọc lại Event và giới hạn](MAZE_FARM_STRATEGY.md#overnight). Nhật ký thêm số hàng khi kẹt và chuỗi thao tác khi khóa. Danh mục 44 món, giữ khóa và thứ tự cũ. Thêm 020 cho Update Disc và 030 cho Update Unit.
+- **Kiểm thử**. Linux 134/134, Windows qua Wine 133 đạt, bỏ qua test_redirected_category do thiếu liên kết thư mục. Mô phỏng Event một và bốn hàng, mất viền, tắt dự phòng, vòng chín bước, danh mục và trạng thái mua. Phát lại 346 khung cũ gồm nhiều bản cùng cảnh quy về 720p, không có thao tác OCR 2. Chưa xác minh trên LDPlayer thật. Cần đối chiếu Event bị kẹt và giao dịch ở MAX trên hai tab mới.
 
 <a id="stable072"></a>
 

@@ -10,7 +10,7 @@ from smart import WEIGHTS, SmartPolicy, State
 GROUPS = ["Daily", "Type Gear", "Mining", "Artifacts"]
 TABS = ["Physical", "EN", "Agile"]
 SIDE = [(80, y) for y in (230, 317, 402, 488)]
-TOP = [(x, 124) for x in (243, 398, 552)]
+TOP = [(x, 124) for x in (243, 398, 552, 706)]
 ITEMS = {}
 
 
@@ -30,6 +30,9 @@ for i in range(2):
         "Daily / Skill Report " + ("I", "II")[i],
         ["Aggressive", "Smart", "Shy", "Cute", "Comical", "Clever"],
     )
+
+add(0, 2, "Daily / Disk", ["Update Disc"])
+add(0, 3, "Daily / Unit", ["Update Unit"])
 
 # Minimum capture intervals in seconds for active, waiting and battle screens.
 INTERVALS = {
@@ -455,7 +458,7 @@ class Pilot:
             return CLOSE_AUTO
         event = s.event()
         if self.smart and not event and s.details.get("event_check") == "button":
-            return self.smart_event(s)
+            return self.smart_event(s, elapsed)
         if event:
             if s.details.get("event_check") == "next":
                 if s.same_panel(self.next_panel):
@@ -463,7 +466,7 @@ class Pilot:
                     return Action("wait", "Đã bấm Next · chờ chuyển màn")
                 return Action("event", "Event · Next", event, "next")
             if self.smart:
-                return self.smart_event(s)
+                return self.smart_event(s, elapsed)
             return Action("event", "Event · lựa chọn đầu", event, "option")
         if self.cfg["recover"]:
             retry = s.retry_network()
@@ -471,7 +474,7 @@ class Pilot:
                 return Action("retry", "Thử kết nối lại", retry, delay=4)
         return WAIT
 
-    def smart_event(self, s):
+    def smart_event(self, s, elapsed=0):
         if self.smart.option_sent:
             return Action("wait", "Đã chọn Event · chờ kết quả")
         name, buttons = s.event_options()
@@ -480,6 +483,27 @@ class Pilot:
         caption, reason = self.smart.event_choice(
             name, buttons, s.details["event_check"] == "option"
         )
+        if (
+            caption is None
+            and elapsed >= 5
+            and (
+                not buttons
+                or not re.search("[a-z]{2}", min(buttons, key=lambda k: buttons[k][1]))
+                or s.details["event_check"] == "button"
+            )
+            and (self.cfg["recover"] or self.cfg["smart_fallback"])
+        ):
+            prior = buttons
+            name, buttons = s.event_options(rescue=True)
+            if prior and buttons:
+                old = min(prior, key=lambda k: prior[k][1])
+                new = min(buttons, key=lambda k: buttons[k][1])
+                if re.search("[a-z]{2}", old) and old != new:
+                    return Action("wait", reason)
+            s.smart_event_key = ("rescue", name, tuple(sorted(buttons.items())))
+            caption, reason = self.smart.event_choice(name, buttons, True, rescue=True)
+            if caption is not None:
+                reason += " · OCR 2"
         if caption is None:
             return Action("wait", reason)
         return Action("event", reason, buttons[caption], "option")
@@ -538,7 +562,7 @@ class Pilot:
         group = s.tab(SIDE)
         if group is None:
             return Action("wait", "Tune-up · chưa rõ nhóm vật phẩm")
-        tab = 0 if group == 2 else s.tab(TOP)
+        tab = 0 if group == 2 else s.tab(TOP if group == 0 else TOP[:3])
         if tab is None:
             return Action("wait", "Tune-up · chưa rõ tab")
         s.details.update(group=GROUPS[group], tab=tab)
@@ -547,9 +571,13 @@ class Pilot:
                 continue
             section, sub, slot = map(int, key)
             if group != section:
-                return Action("section", "Mở " + GROUPS[section], SIDE[section])
+                return Action("section", "Mở " + GROUPS[section], SIDE[section], key)
+            if section == 0 and sub >= 2 and tab != sub and s.daily_locked(TOP[sub]):
+                return Action("skip_item", "Locked · " + ITEMS[key], value=key)
             if tab != sub:
-                return Action("tab", "Chọn " + ITEMS[key].split(" · ")[0], TOP[sub])
+                return Action(
+                    "tab", "Chọn " + ITEMS[key].split(" · ")[0], TOP[sub], key
+                )
             state, button = s.item_state(slot)
             s.details.update(item=key, item_state=state)
             if state == "unknown":

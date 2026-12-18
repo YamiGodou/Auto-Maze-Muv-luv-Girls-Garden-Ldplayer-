@@ -1,4 +1,4 @@
-"""MazePilot 0.7.2 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.7.3 desktop application. All widget updates happen on the Qt thread."""
 
 import csv
 import ctypes
@@ -51,7 +51,7 @@ from app import Session, Slots, portable, save_json
 from device import Device
 from language import EN, SMART_HELP, translate
 from metrics import recent_runs
-from strategy import INTERVALS, ITEMS, LABEL
+from strategy import GROUPS, INTERVALS, ITEMS, LABEL
 from style import AreaNumber, Banner, Choice, Number, Switch, glyph, theme
 from vision import ROOT
 
@@ -142,6 +142,11 @@ class Order(QFrame):
             row(label(title, "title"), None, label("Kéo thả để sắp xếp", "muted"))
         )
         if optional:
+            self.group = Choice()
+            self.group.addItems(GROUPS)
+            self.group.setAccessibleName("Tune-up · Group")
+            self.subgroup = Choice()
+            self.subgroup.setAccessibleName("Tune-up · Tab")
             self.catalog = Choice()
             self.catalog.setAccessibleName("Danh mục Tune-up")
             self.catalog.setSizeAdjustPolicy(
@@ -151,7 +156,10 @@ class Order(QFrame):
                 QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
             )
             self.add = button("Thêm", self.append, "go", "plus", "#ffffff")
-            layout.addWidget(row(self.catalog, self.add))
+            layout.addWidget(row(self.group, self.subgroup, self.catalog, self.add))
+            self.group.currentIndexChanged.connect(self.load_tabs)
+            self.subgroup.currentIndexChanged.connect(self.load_items)
+            self.load_tabs()
         layout.addWidget(self.list, 1)
         self.remove = button("Xóa mục", self.drop, "danger")
         layout.addWidget(row(self.up, self.down, None, self.remove))
@@ -178,12 +186,27 @@ class Order(QFrame):
             self.list.addItem(item)
         self.list.setCurrentRow(min(select, len(keys) - 1))
         if hasattr(self, "catalog"):
-            self.catalog.clear()
-            for key in sorted(self.names, key=self.names.get):
-                if key not in keys:
-                    self.catalog.addItem(self.names[key], key)
-            self.add.setEnabled(self.catalog.count() > 0)
+            self.load_items()
         self.buttons()
+
+    def load_tabs(self):
+        group = str(self.group.currentIndex())
+        self.subgroup.clear()
+        for key in sorted(self.names):
+            if key.startswith(group) and key.endswith("0"):
+                title = self.names[key].split(" · ")[0].split(" / ")[-1]
+                self.subgroup.addItem(title, key[:2])
+        self.subgroup.setVisible(self.subgroup.count() > 1)
+
+    def load_items(self):
+        prefix = self.subgroup.currentData()
+        used = set(self.keys())
+        self.catalog.clear()
+        for key in sorted(self.names):
+            if prefix and key.startswith(prefix) and key not in used:
+                self.catalog.addItem(self.names[key].split(" · ")[-1], key)
+        self.add.setEnabled(self.catalog.count() > 0)
+        self.catalog.setPlaceholderText("✓" if not self.catalog.count() else "")
 
     def keys(self):
         return [
@@ -228,7 +251,7 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.7.2  ·  Maze Dive")
+        self.setWindowTitle("MazePilot 0.7.3  ·  Maze Dive")
         self.setWindowIcon(glyph("logo"))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
@@ -341,7 +364,7 @@ class Window(QMainWindow):
         layout.addWidget(row(self.theme_btn, self.language_btn, gap=2))
         self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
         layout.addWidget(self.tray_btn)
-        layout.addWidget(label("  v0.7.2     •     F10 dừng tất cả", "meta"))
+        layout.addWidget(label("  v0.7.3     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):

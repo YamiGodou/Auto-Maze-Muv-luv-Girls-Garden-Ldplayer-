@@ -214,6 +214,34 @@ class Decisions(unittest.TestCase):
                 else:
                     self.assertEqual(action.code, "wait")
 
+    def test_event_rescue_requires_borders_and_permission(self):
+        for count in (1, 4):
+            im = np.zeros((720, 1280, 3), np.uint8)
+            im[155:195, 590:1256] = (245, 145, 5)
+            for i in range(count):
+                y = 350 + i * 90
+                im[y - 30 : y + 30, 609:1249] = (255, 140, 0)
+                im[y - 25 : y + 25, 609:1249] = 216
+                cv.putText(
+                    im,
+                    ("Enter", "Take", "Drink", "Wait")[i],
+                    (616, y + 9),
+                    cv.FONT_HERSHEY_SIMPLEX,
+                    0.85,
+                    (40, 40, 40),
+                    2,
+                    cv.LINE_AA,
+                )
+            reader = Reader()
+            pilot = Pilot(SMART | {"smart_fallback": True})
+            self.assertEqual(pilot.decide(Screen(im, reader), 1).code, "wait")
+            self.assertEqual(Pilot(SMART).decide(Screen(im, reader), 9).code, "wait")
+            action = pilot.decide(Screen(im, reader), 9)
+            self.assertIn("OCR 2", action.title)
+            self.assertAlmostEqual(action.point[1], 350, delta=2)
+            im[320:325, 609:1249] = 0
+            self.assertEqual(pilot.decide(Screen(im, reader), 9).code, "wait")
+
     def test_partial_relic_never_chooses_blank_or_ore_loss(self):
         s = screen()
         s.has.side_effect = lambda *n, **kw: n == ("relic",)
