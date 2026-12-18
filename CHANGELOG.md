@@ -1,5 +1,19 @@
 # MazePilot · Changelog
 
+## v0.7.1 · Windows x64
+
+### English
+
+- Fixed Smart blocking **Leave** when Support and Shop appeared in succession. Each panel now has its own log entry. Classic behavior is unchanged.
+- Smart checks the layout and tracks small button shifts. If template matching is uncertain, it reads the button labels locally. With recovery enabled, the same confirmed panel gets at most one extra Leave tap after four seconds. This adds no purchase permissions.
+- [Upgrade guide](README.md#english) · [Replay results and limitations](docs/PROJECT_STATE.md#stable071)
+
+### Tiếng Việt
+
+- Sửa lỗi Smart khóa **Leave** khi Support và Shop xuất hiện liên tiếp. Nhật ký phân biệt từng màn. Giữ nguyên chế độ Classic.
+- Smart kiểm tra bố cục, tìm nút khi vị trí xê dịch nhẹ và đọc nhãn cục bộ nếu so khớp mẫu chưa chắc chắn. Khi bật khôi phục và xác nhận bảng cũ vẫn mở, app thử lại Leave tối đa một lần sau ít nhất 4 giây. Giữ nguyên giới hạn mua.
+- [Hướng dẫn](README.md#tieng-viet) · [Kết quả phát lại và giới hạn](docs/PROJECT_STATE.md#stable071)
+
 ## v0.7 · Windows x64
 
 ### English

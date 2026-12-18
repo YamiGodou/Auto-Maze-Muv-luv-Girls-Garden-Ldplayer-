@@ -18,6 +18,7 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 | D12 | Gộp cải tiến đo hiệu quả và lịch sử cục bộ vào thẳng v0.6 sau v0.5.4. | Đo theo D01 trước khi thay chiến thuật. Dùng [mục 4](MAZE_FARM_STRATEGY.md#measure) và đối chiếu [đợt 5 lượt](PROJECT_STATE.md#checks054). D03 vẫn áp dụng khi đánh giá mô hình bổ sung. |
 | D13 | Tách chiến thuật thông minh thành mục riêng có nút **!**. Giữ Classic và ưu tiên đã lưu. Thử [quy tắc Smart](MAZE_FARM_STRATEGY.md#smart-preview) và phục hồi khi treo máy trong bản riêng. | Người dùng muốn thử chiến thuật theo tình huống và giảm gián đoạn qua đêm. Chưa đo được lợi ích. Ngưỡng, cách dự phòng và thời gian theo dõi là tham số thử nghiệm. |
 | D14 | Chốt v0.7 chính thức gồm Smart Strategy, Smart Recovery, Watchdog và Overnight Mode. Đăng mã và gói Windows trên GitHub. | Giảm gián đoạn, tránh lặp thao tác khi không có người trông máy. Dùng [quy tắc qua đêm](MAZE_FARM_STRATEGY.md#overnight) theo hồ sơ, giữ Classic mặc định và các giới hạn D04–D06. Đánh giá lợi ích qua cả thời gian treo máy, kể cả lúc kẹt. |
+| D15 | Chốt v0.7.1 và phát hành lên GitHub. Phân biệt thao tác theo màn đã xác nhận, kiểm tra kết quả và giới hạn phục hồi. Áp dụng cho Leave ở Support và Shop, giữ Classic và bảo vệ giao dịch. | Hai màn liên tiếp có thể dùng cùng một nút. Tọa độ, thời gian hoặc thay đổi hoạt ảnh đơn lẻ không chứng minh đã chuyển màn. Xem [quy tắc](MAZE_FARM_STRATEGY.md#exit071). |
 
 ## Chưa có quyết định thay thế
 

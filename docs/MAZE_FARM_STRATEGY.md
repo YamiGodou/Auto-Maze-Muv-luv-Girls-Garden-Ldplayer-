@@ -28,6 +28,13 @@ Chỉ bật khi chọn **Dùng chiến thuật thông minh** trong hồ sơ. Hi�
 - **Dừng an toàn** khi chưa xác định kết quả giao dịch, mất kết nối lúc gửi lệnh nhạy cảm, sai ứng dụng, sai thiết bị, phát hiện yêu cầu đăng nhập hoặc đội hình không khớp sau phục hồi. Giữ bảo vệ giới hạn bước, tìm Area, độ phân giải và lỗi nghiêm trọng. Không có bảo đảm phát hiện mọi hộp thoại hoặc tự vượt màn xác minh. Chỉ quan sát không gửi thao tác phục hồi.
 - **Đo hiệu quả**. Nhật ký cuối phiên Smart tự chạy ghi số Ore từ lượt hoàn tất có số dư xác nhận chia cho toàn bộ thời gian phiên kể cả chờ, tạm dừng và gián đoạn. Ký hiệu ↻ đếm lần thử phục hồi. Phân biệt chỉ số này với chỉ số lượt ở [mục 4](#measure). Luôn kiểm tra độ phủ số liệu.
 
+<a id="exit071"></a>
+
+### Xác nhận rời màn trong Smart · v0.7.1
+
+- Ghép hành động với loại màn đã nhận diện. Cùng nút Leave trên màn chọn hỗ trợ, danh sách hỗ trợ và [Shop giữa lượt](GAME_KNOWLEDGE.md#core) là ba hành động khác nhau. Đối chiếu bố cục, Status và Leave đang sáng, dùng OCR cục bộ khi nhãn không khớp mẫu. Hai khung liên tiếp phải khớp loại, điểm chạm và nội dung vùng bảng. Khi thấy màn kế tiếp, kiểm tra hành động mới theo quy tắc của màn đó.
+- Nếu vẫn là hành động vừa gửi, chỉ thử lại Leave khi bật khôi phục, đã qua ít nhất 4 giây và bảng vẫn khớp ảnh thu nhỏ trước lần chạm. Ghi một lần thử phục hồi, tối đa một lần thử lại. Không mở lại chuỗi A → B → A khi chưa có mốc tiến triển. Nếu vẫn kẹt, theo dõi theo giới hạn ở trên. Không dùng ngoại lệ này cho Leave của Event, Prepare, Purchase hoặc Tune-up.
+
 ## 1. Mục tiêu và phạm vi
 
 Tối đa hóa lượng Tatsumiya Ore thực nhận và có thể sử dụng mỗi phút khi farm Area đã clear. Duy trì khả năng chạy liên tiếp, đo cả thời gian và phần Ore bỏ phí. Giữ chức năng đã có, tôn trọng Area và danh sách mua của người chơi. Chỉ dùng cách tương tác được game cho phép, không sửa dữ liệu game, vượt cơ chế chống tự động hóa hoặc tự mua bằng tiền tệ cao cấp.

@@ -1,4 +1,4 @@
-"""MazePilot 0.7 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.7.1 desktop application. All widget updates happen on the Qt thread."""
 
 import csv
 import ctypes
@@ -228,7 +228,7 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.7  ·  Maze Dive")
+        self.setWindowTitle("MazePilot 0.7.1  ·  Maze Dive")
         self.setWindowIcon(glyph("logo"))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
@@ -341,7 +341,7 @@ class Window(QMainWindow):
         layout.addWidget(row(self.theme_btn, self.language_btn, gap=2))
         self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
         layout.addWidget(self.tray_btn)
-        layout.addWidget(label("  v0.7     •     F10 dừng tất cả", "meta"))
+        layout.addWidget(label("  v0.7.1     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):

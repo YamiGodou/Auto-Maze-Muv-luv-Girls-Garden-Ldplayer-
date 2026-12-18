@@ -619,6 +619,58 @@ class Policy(unittest.TestCase):
 class Replay(unittest.TestCase):
     full_hd = False
 
+    def test_smart_exit_layout_and_offset(self):
+        reader = Reader()
+        pilot = Pilot(DEFAULT | {"smart": True})
+        for t, panel in (
+            (181, "support"),
+            (187, "support_list"),
+            (195, "shop"),
+            (282, "support"),
+        ):
+            for dy in (0, 5):
+                shift = round(dy * 1.5) if self.full_hd else dy
+                screen = Screen(np.roll(self.frame(t), shift, axis=0), reader)
+                a = pilot.decide(screen)
+                self.assertEqual((a.code, a.value), ("leave", panel))
+                self.assertLessEqual(abs(a.point[1] - 670 - dy), 1)
+        for t in (54, 91, 191, 234, 293, 301, 375):
+            self.assertIsNone(Screen(self.frame(t), reader).maze_exit())
+
+    def test_smart_support_shop_route(self):
+        for support in (181, 187):
+            with self.subTest(support=support):
+                self.check_support_to_shop(support)
+
+    def check_support_to_shop(self, support):
+        with TemporaryDirectory() as tmp:
+            session = Session(root=tmp)
+            device = Mock()
+            device.connect.return_value = "emulator-5554"
+            device.package.return_value = "test.game"
+            frames = [self.frame(t) for t in (support, 195, 234)]
+            device.snap.side_effect = lambda: frames[device.input.call_count]
+            clock = [0]
+
+            def wait(delay):
+                clock[0] += delay
+                return clock[0] > 20 or device.input.call_count == 3
+
+            session.stop.wait = wait
+            with patch("app.time.monotonic", side_effect=lambda: clock[0]):
+                session.loop(
+                    DEFAULT | {"smart": True, "dry": False, "smart_mode": "ore"},
+                    device,
+                )
+            point = (1725, 1005) if self.full_hd else (1150, 670)
+            self.assertEqual(device.input.call_count, 3)
+            self.assertEqual(
+                [c.args[0] for c in device.input.call_args_list[:2]], [point, point]
+            )
+            self.assertTrue(any("rời Shop" in line for line in session.logs))
+            self.assertTrue(any("Risky Battle" in line for line in session.logs))
+            self.assertEqual(session.stats["recoveries"], 0)
+
     def frame(self, t):
         path = Path(os.environ["MAZE_FRAMES"]) / f"720_{round(t * 10)}.png"
         im = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)

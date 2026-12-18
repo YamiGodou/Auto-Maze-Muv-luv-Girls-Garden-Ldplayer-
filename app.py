@@ -307,7 +307,7 @@ class Session:
         watching = False
         last_launcher = None
         restarting = False
-        notice_sample = None
+        candidate_sample = None
 
         def fail(msg):
             if im is not None and s is not None:
@@ -679,13 +679,17 @@ class Session:
                     else None
                 )
                 notice = a.code in ("dismiss_notice", "close_notice")
+                check_panel = notice or (guard is not None and a.code == "leave")
                 if (a, balance, event_key) != candidate or (
-                    notice and not s.same_panel(notice_sample, popup=True)
+                    check_panel and not s.same_panel(candidate_sample, popup=notice)
                 ):
                     candidate = (a, balance, event_key)
-                    notice_sample = s.panel_sample(popup=True) if notice else None
+                    candidate_sample = (
+                        s.panel_sample(popup=notice) if check_panel else None
+                    )
                     continue
                 candidate = None
+                exit_retry = False
                 if guard:
                     guard.advance(
                         a,
@@ -694,7 +698,7 @@ class Session:
                         and balance is not None
                         and balance < pilot.last_purchase,
                     )
-                    if not guard.allows(a, now):
+                    if not guard.allows(a, now, s, cfg["recover"]):
                         if game and now - last_recovery >= 8:
                             last_recovery = now
                             focus = device.package()
@@ -704,13 +708,18 @@ class Session:
                                 )
                         key = guard.key(a)
                         if guard.blocked != key:
-                            self.log("Smart · khóa thao tác lặp")
+                            self.log(
+                                "Smart · chờ xác nhận rời màn"
+                                if a.code == "leave"
+                                else "Smart · khóa thao tác lặp"
+                            )
                             guard.blocked = key
                         metrics.observe(now, "wait")
                         watching = cfg["recover"]
                         self.stats["state"] = "Đang theo dõi"
                         delay = 2 if age < 60 else 5
                         continue
+                    exit_retry = a.code == "leave" and guard.key(a) in guard.history
                 if pilot.area_exhausted(a):
                     fail(
                         f"Không xác nhận được Area {cfg['area']}. Đã dừng tìm. Kiểm tra Area đã mở khóa."
@@ -768,7 +777,10 @@ class Session:
                             )
                         raise
                 if guard:
-                    guard.sent(a, now, s)
+                    guard.sent(a, time.monotonic(), s)
+                    if exit_retry:
+                        self.log("Smart · thử lại Leave 1/1")
+                        metrics.recovered()
                     if a.code == "reentered":
                         if metrics.active is not None:
                             metrics.finish(now, "interrupted")

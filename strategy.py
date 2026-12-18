@@ -421,7 +421,17 @@ class Pilot:
             return Action("prepare", "Dùng đội hình hiện tại", (1139, 593), current)
         if s.has("prep", "explore"):
             return WAIT if self.exploring else self.preparation(s)
-        if s.has("leave") and s.score("status") > 0.42:
+        if self.smart:
+            exit_info = s.maze_exit()
+            if exit_info:
+                panel, point = exit_info
+                title = {
+                    "shop": "Leave · rời Shop",
+                    "support": "Leave · bỏ qua chọn hỗ trợ",
+                    "support_list": "Leave · rời danh sách hỗ trợ",
+                }[panel]
+                return Action("leave", title, point, panel)
+        elif s.has("leave") and s.score("status") > 0.42:
             return Action("leave", "Bỏ qua hỗ trợ / Shop trong Maze", (1150, 670))
         if s.has("helper", "ok"):
             return Action("helper", "Giữ đội hình đang hiển thị", (1165, 676))

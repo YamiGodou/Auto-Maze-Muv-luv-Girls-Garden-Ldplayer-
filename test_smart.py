@@ -24,6 +24,7 @@ def screen():
     s.tune_up.return_value = False
     s.auto_dialog.return_value = False
     s.has.return_value = False
+    s.maze_exit.return_value = None
     s.event.return_value = None
     s.retry_network.return_value = None
     s.recovery_prompt.return_value = None

@@ -22,6 +22,27 @@ def report():
 
 
 class GuardTests(unittest.TestCase):
+    def test_exit_fallback_requires_both_labels_and_layout(self):
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        frame[145:465, 330:1226] = 235
+        frame[490:540, 35:280] = 235
+        frame[650:689, 876:1035] = 235
+        frame[645:694, 1049:1252] = 235
+        reader = Mock()
+        for labels, expected in (
+            (["Leave", "Status"], ("shop", (1150, 670))),
+            (["Purchase"], None),
+            (["Leave", "Confirm"], None),
+            (["Leave Maze"], None),
+        ):
+            reader.read.side_effect = labels
+            self.assertEqual(Screen(frame, reader).maze_exit(), expected)
+        reader.read.side_effect = AssertionError("Unexpected OCR")
+        for changed in (frame // 2, np.roll(frame, 40, axis=1)):
+            self.assertIsNone(Screen(changed, reader).maze_exit())
+        frame[145:465] = 0
+        self.assertIsNone(Screen(frame, reader).maze_exit())
+
     def test_cycle_ignores_text_and_animation(self):
         w = Watchdog()
         for i, kind in enumerate(("quest", "maze", "quest", "maze", "quest")):
@@ -87,6 +108,44 @@ class GuardTests(unittest.TestCase):
 class Recovery(unittest.TestCase):
     setUp = sim.Overnight.setUp
     play = sim.Overnight.play
+
+    @staticmethod
+    def exit_screen(panel, sample=1):
+        s = sim.screen()
+        s.maze_exit.return_value = (panel, (1150, 670))
+        s.panel_sample.return_value = sample
+        s.same_panel.side_effect = lambda previous, **kw: previous == sample
+        return s
+
+    def test_frozen_exit_retries_once_then_waits(self):
+        times = []
+        self.device.input.side_effect = lambda _: times.append(self.elapsed)
+        shop = self.exit_screen("shop")
+        self.play(NIGHT, lambda *_: shop)
+        self.assertEqual(len(times), 2)
+        self.assertGreaterEqual(times[1] - times[0], 4)
+        self.assertEqual(self.session.stats["recoveries"], 1)
+        self.assertEqual(self.session.stats["state"], "Đang theo dõi")
+
+    def test_exit_retry_requires_recovery(self):
+        shop = self.exit_screen("shop")
+        self.play(NIGHT | {"recover": False}, lambda *_: shop, limit=20)
+        self.device.input.assert_called_once_with((1150, 670))
+
+    def test_changed_content_does_not_unlock_same_exit(self):
+        shops = [self.exit_screen("shop", i) for i in (1, 2)]
+        self.play(NIGHT, lambda *_: shops[int(self.device.input.called)])
+        self.device.input.assert_called_once()
+
+    def test_exit_needs_consecutive_matching_panels(self):
+        a, b = (self.exit_screen("shop", i) for i in (1, 2))
+        self.play(NIGHT, lambda *_: (a, b)[self.device.snap.call_count % 2], limit=6)
+        self.device.input.assert_not_called()
+
+    def test_exit_cycle_does_not_restart(self):
+        screens = [self.exit_screen(k) for k in ("support", "shop")]
+        self.play(NIGHT, lambda *_: screens[self.device.input.call_count % 2])
+        self.assertEqual(self.device.input.call_count, 2)
 
     def test_same_action_frozen(self):
         s = report()

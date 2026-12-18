@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**v0.7 Windows x64** · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D14](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
+**v0.7.1 Windows x64** · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D15](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
 
 Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
@@ -59,14 +59,25 @@ Bảng phản ánh **v0.6 và chế độ Classic**, chưa hàm ý đã thử th
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
 
+<a id="stable071"></a>
+
+### v0.7.1 · Xác nhận chuyển màn trong Smart
+
+- **Đã triển khai** [D15](DECISIONS.md) và [quy tắc Leave](MAZE_FARM_STRATEGY.md#exit071). Nhật ký phân biệt màn chọn hỗ trợ, danh sách hỗ trợ, Shop, chờ và thử lại. Không thay đổi Classic hay quyền mua.
+- **Kiểm thử**. Linux 123/123 đạt. Windows qua Wine 122 đạt, bỏ qua `test_redirected_category` vì hệ điều hành không tạo được liên kết thư mục. EXE vượt qua `--check`. ADB và đồng hồ mô phỏng gồm bảng đứng yên, thay nội dung, khôi phục tắt, hai khung lệch và vòng lặp.
+- **Phát lại**. Hai chuỗi hỗ trợ → Shop → bản đồ bên dưới đều gửi hai Leave rồi chọn Route, ở 720p và bản phóng 1080p. Thử bốn ảnh hỗ trợ và Shop với bốn độ dịch ở mỗi cỡ, 32/32 đúng loại. Trên 169 ảnh đối chứng mỗi cỡ, bộ dò mới không đề xuất Leave. Trung vị riêng bước `maze_exit` trên ảnh Shop cũ khoảng 0,35 ms (Linux, OpenCV một luồng, 501 lần, không cần OCR). Chưa đo CPU/RAM của cả phiên thật.
+- **Cần kiểm tra** trên LDPlayer với Smart ưu tiên Ore ở Area 60. Đối chiếu nhật ký sau Boss tới Route kế, gồm cả lần thử lại và can thiệp tay. Chưa kiểm thử qua đêm hoặc có ảnh ADB gốc của phiên K22. Bảng mới hoặc không ổn định vẫn có thể khiến app chờ.
+
 <a id="stable07"></a>
 
 ### v0.7 · Smart Strategy, Smart Recovery, Watchdog và Overnight Mode
 
+- **Lỗi v0.7 · Smart kẹt ở Shop** ([K22](GAME_KNOWLEDGE.md#core)). Log Area 60, Smart S1 ưu tiên Ore, 1080p sau Boss. Lúc 00:02:48 app đã gửi Leave, 00:02:49 Watchdog khóa thao tác lặp. Log kết thúc tại đây. Hỗ trợ và Shop dùng chung khóa `leave` và tên nhật ký nên chưa rõ màn đầu hoặc game có nhận lần chạm đó không. Hai cặp Leave ở 23:19:18–20 và 23:20:39–41 trước phiên Smart đều đi tiếp.
+  - **Phát lại với ADB mô phỏng**. Ghép từng ảnh hỗ trợ cũ (giây 181 hoặc 187) → Shop (195) → bản đồ (234), phóng từ 720p lên 1080p và chuyển ảnh sau mỗi lệnh. Classic gửi cả hai Leave rồi chọn Route. Smart ưu tiên Ore chỉ gửi lần đầu rồi khóa ở Shop trên cả hai chuỗi. Giữ nguyên Shop 120 giây ở 720p và 1080p cũng chỉ gửi một lần. Dịch ảnh 720p xuống 5 px gây `wait` trong thử nghiệm riêng, chưa thấy dấu hiệu này ở cuối log.
 - **Trong mã**. Kế thừa [Smart S1](#checks07), bổ sung [phục hồi và giới hạn](MAZE_FARM_STRATEGY.md#overnight). Mốc dừng 30/100 giây không áp dụng trong lúc Smart đang theo dõi. Bật riêng theo hồ sơ. Mặc định dùng Classic. CSV giữ cấu trúc cũ, có thể gặp trạng thái `interrupted`. Tệp log phân biệt chiến thuật, số lần thử phục hồi và tốc độ tính cả phiên.
 - **Kiểm thử**. Linux 113/113 đạt. Windows qua Wine 112 đạt, bỏ qua `test_redirected_category` vì hệ điều hành không tạo được liên kết thư mục. EXE qua `--check`. ADB và thời gian mô phỏng gồm mất kết nối hơn 100 giây, đổi thiết bị, giao dịch không rõ, vòng lặp, Retry giãn nhịp, lớp phủ thay đổi và mở game từ launcher. Đã kiểm tra trang chiến thuật tiếng Anh, tiếng Việt và nút ! bằng Qt offscreen.
 - **Phát lại**. Trên 169 ảnh gốc và bản thu nhỏ 720p, bộ dò thông báo bổ sung không đề xuất thêm thao tác. Cả hai cỡ cho cùng số lượng lựa chọn Smart trong bộ mẫu. Thử nhận diện bốn nhãn trung tính trên bảng thông tin tổng hợp với OCR thật, chưa xác minh chúng trên thông báo mới trong game.
-- **Việc tiếp theo**. Chưa có số liệu LDPlayer thực tế cho v0.7. So sánh với [10 lượt v0.6](#checks06) và đo cả thời gian máy bị kẹt trên phiên 8–12 giờ theo [lộ trình](ROADMAP.md). Cần ảnh và kết quả thật để đánh giá các popup lạ, tỷ lệ khôi phục và sai số chiến thuật. Không tự tăng quyền bấm, mua hoặc đổi ưu tiên.
+- **Việc tiếp theo**. Chưa có số liệu đủ cho phiên dài trên LDPlayer v0.7. So sánh với [10 lượt v0.6](#checks06) và đo cả thời gian máy bị kẹt trên phiên 8–12 giờ theo [lộ trình](ROADMAP.md). Cần ảnh và kết quả thật để đánh giá các popup lạ, tỷ lệ khôi phục và sai số chiến thuật. Không tự tăng quyền bấm, mua hoặc đổi ưu tiên.
 
 <a id="checks07"></a>
 

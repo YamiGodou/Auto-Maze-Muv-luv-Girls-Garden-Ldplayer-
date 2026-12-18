@@ -1,8 +1,8 @@
-# MazePilot 0.7 · Maze Dive for Muv-Luv Girls Garden X
+# MazePilot 0.7.1 · Maze Dive for Muv-Luv Girls Garden X
 
-## [Download MazePilot 0.7 for Windows x64](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.7-win64.zip)
+## [Download MazePilot 0.7.1 for Windows x64](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.7.1-win64.zip)
 
-[English](#english) · [Tiếng Việt](#tieng-viet) · [Privacy](#privacy) · [Quyền riêng tư](#quyen-rieng-tu) · [Changelog](CHANGELOG.md) · [Release & SHA-256](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.7)
+[English](#english) · [Tiếng Việt](#tieng-viet) · [Privacy](#privacy) · [Quyền riêng tư](#quyen-rieng-tu) · [Changelog](CHANGELOG.md) · [Release & SHA-256](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.7.1)
 
 <a id="english"></a>
 
@@ -12,7 +12,7 @@ MazePilot is a portable desktop app for LDPlayer 9 and the English EroLabs game.
 
 ## First run
 
-1. Extract the **entire** `MazePilot-0.7-win64.zip` into a writable local folder. Open **MazePilot.exe** inside the extracted folder. Keep the other files beside it. If you used GitHub’s **Code → Download ZIP**, also extract `downloads/MazePilot-0.7-win64.zip` inside that archive.
+1. Extract the **entire** `MazePilot-0.7.1-win64.zip` into a writable local folder. Open **MazePilot.exe** inside the extracted folder. Keep the other files beside it. If you used GitHub’s **Code → Download ZIP**, also extract `downloads/MazePilot-0.7.1-win64.zip` inside that archive.
 2. Click **EN** in the sidebar for English. The theme button cycles through Light, Dark and black Night mode.
 3. In LDPlayer, choose **Tablet → 1920 × 1080 at 280 DPI** or **1280 × 720 at 240 DPI**. Enable **Local ADB**, save and restart the emulator.
 4. Sign into the game, prepare your team and open **Quest → Maze Dive**. Keep the game in the foreground inside Android. MazePilot sends taps through local ADB, so you can still use your Windows mouse.
@@ -59,7 +59,9 @@ MazePilot is a portable desktop app for LDPlayer 9 and the English EroLabs game.
 
 Smart blocks repeated taps and short screen loops. With recovery enabled, it checks unfamiliar notices for safe dismissal and waits for consistent frames. After 15 seconds without progress it monitors every 2 seconds, then every 5 seconds from the first minute. Overnight can keep reconnecting to the same ADB device. It can relaunch a previously identified game from the Android launcher.
 
-**Monitoring** can last indefinitely if an unknown prompt stays on screen. **Needs attention** means the session ended. Check Logs for the reason, such as an uncertain purchase or a different app. Do not assume uninterrupted play. The Smart summary in the session log includes waiting and pauses in elapsed time. [Test scope](docs/PROJECT_STATE.md#stable07).
+**Leaving Support and Shop.** Smart checks the panel and both footer buttons on two frames. The log distinguishes Support selection, the Support list and the mid-run Shop. With recovery on, Smart may retry **Leave** once after at least four seconds if the same panel is still active. Smart never buys from this Shop. If the panel stays open, pause, tap **Leave** yourself and resume once the map is visible.
+
+**Monitoring** can last indefinitely if an unknown prompt stays on screen. **Needs attention** means the session ended. Check Logs for the reason, such as an uncertain purchase or a different app. Do not assume uninterrupted play. The Smart summary in the session log includes waiting and pauses in elapsed time. [Test scope](docs/PROJECT_STATE.md#stable071).
 
 ## Strategy and Ore · Classic
 
@@ -99,7 +101,7 @@ Open **Logs → Run history** for the latest 200 runs of the selected profile. *
 ## Profiles, upgrades and troubleshooting
 
 - Use **+** to copy saved preferences. Assign each profile a different LDPlayer device in **Connection**. Start each separately. **Minimize to tray** keeps sessions running. Click the tray icon to restore the window.
-- Close the old version and extract v0.7 into a **new** folder. From v0.3 through v0.6, copy only `config/` beside the new executable. From v0.2, copy `%LOCALAPPDATA%\MazePilot\settings.json` into `config/`. Back up existing settings before replacing them. Check ADB, the device and Ore priorities again.
+- Close the old version and extract v0.7.1 into a **new** folder. From v0.3 through v0.7, copy only `config/` beside the new executable. From v0.2, copy `%LOCALAPPDATA%\MazePilot\settings.json` into `config/`. Back up existing settings before replacing them. Check ADB, the device and Ore priorities again.
 - `config/` contains profiles and display preferences. `logs/` contains local session and error logs. **Logs → Diagnostics** opens `screenshots/` for `last-error.json` when available. Older versions may have left a `last-error.png` in their own folder. v0.6 no longer creates this file.
 - For **Area 70**, try one run in Observe only. Check that the log shows target 70 and read 70 in Maze Dive and Quest Preparation. In Select Area the logged number is the first visible row. A question mark means the reading was uncertain. If the search stops, check the unlocked Areas and keep the log for diagnosis.
 - Do not change resolution during a run. If recovery is enabled, the app can retry ADB and reopen the game from a recognized Android launcher. It does not enter passwords. If startup fails, run `MazePilot.exe --check` from the extracted folder and read `check.txt`.
@@ -123,7 +125,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-To build the Windows ZIP, install Zig 0.13.0 on PATH or set `ZIG` to `zig.exe`. Run `python build.py` to produce `dist/MazePilot-0.7-win64.zip`. Move an existing `dist/MazePilot` directory before rebuilding. See [NOTICE.txt](NOTICE.txt), [LGPL-3](LGPL-3) and [GPL-3](GPL-3) for bundled components.
+To build the Windows ZIP, install Zig 0.13.0 on PATH or set `ZIG` to `zig.exe`. Run `python build.py` to produce `dist/MazePilot-0.7.1-win64.zip`. Move an existing `dist/MazePilot` directory before rebuilding. See [NOTICE.txt](NOTICE.txt), [LGPL-3](LGPL-3) and [GPL-3](GPL-3) for bundled components.
 
 The optional replay suites use local 1280 × 720 frames named `720_<time in tenths of a second>.png` under `MAZE_FRAMES`. They skip when the directory is unset. The repository does not include gameplay footage or user profiles. This independent project takes inspiration from [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) and [MaaFramework](https://github.com/MaaXYZ/MaaFramework). Neither is required.
 
@@ -131,17 +133,17 @@ The optional replay suites use local 1280 × 720 frames named `720_<time in tent
 
 <a id="tieng-viet"></a>
 
-# MazePilot 0.7 · Tự động chạy Maze Dive
+# MazePilot 0.7.1 · Tự động chạy Maze Dive
 
-## [Tải MazePilot 0.7 cho Windows 64-bit](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.7-win64.zip)
+## [Tải MazePilot 0.7.1 cho Windows 64-bit](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.7.1-win64.zip)
 
-[Hướng dẫn tiếng Anh](#english) · [Thay đổi phiên bản](CHANGELOG.md) · [Bản phát hành và mã SHA-256](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.7) · [Nâng cấp](#chuyen)
+[Hướng dẫn tiếng Anh](#english) · [Thay đổi phiên bản](CHANGELOG.md) · [Bản phát hành và mã SHA-256](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.7.1) · [Nâng cấp](#chuyen)
 
 **Lưu ảnh mẫu mặc định tắt.** MazePilot đọc hình ảnh LDPlayer trong RAM để nhận diện game. App chỉ lưu ảnh khi bạn đồng ý cho một phiên. MazePilot không tự gửi ảnh, nhật ký hay cấu hình cho tác giả. Bạn dùng được đầy đủ chức năng tự động khi tắt tính năng này.
 
 Đây là ứng dụng desktop portable cho LDPlayer 9 và game EroLabs giao diện tiếng Anh. App nhận diện trên CPU bằng OpenCV, bộ phân loại chữ số và Tesseract OCR. Bạn không cần tài khoản AI, API trả phí, GPU riêng hay cài thêm Python. Game vẫn cần Internet.
 
-Tải và giải nén toàn bộ **MazePilot-0.7-win64.zip**, mở **MazePilot.exe**. Nếu đã tải cả repo bằng **Code → Download ZIP**, hãy giải nén tiếp `downloads/MazePilot-0.7-win64.zip` bên trong. Bấm **VI** để chuyển về tiếng Việt. Nút chủ đề chuyển lần lượt giữa giao diện sáng, tối và đen.
+Tải và giải nén toàn bộ **MazePilot-0.7.1-win64.zip**, mở **MazePilot.exe**. Nếu đã tải cả repo bằng **Code → Download ZIP**, hãy giải nén tiếp `downloads/MazePilot-0.7.1-win64.zip` bên trong. Bấm **VI** để chuyển về tiếng Việt. Nút chủ đề chuyển lần lượt giữa giao diện sáng, tối và đen.
 
 ## Bắt đầu với một tài khoản
 
@@ -191,7 +193,9 @@ Tải và giải nén toàn bộ **MazePilot-0.7-win64.zip**, mở **MazePilot.e
 
 Smart khóa thao tác lặp và vòng lặp ngắn giữa các màn. Khi bật khôi phục, app thử đóng thông báo đủ dấu hiệu an toàn và kiểm tra lại qua hai khung hình. Sau 15 giây chưa tiến triển, app theo dõi mỗi 2 giây, từ giây 60 mỗi 5 giây. Chế độ qua đêm có thể tiếp tục thử nối lại đúng thiết bị ADB và mở lại game đã nhận diện nếu bị văng ra màn hình Android.
 
-**Đang theo dõi** có thể kéo dài nếu hộp thoại lạ đứng yên. **Cần kiểm tra** nghĩa là phiên đã dừng. Xem Nhật ký để biết nguyên nhân, ví dụ chưa xác nhận được giao dịch hoặc ứng dụng đã thay đổi. Chưa có bảo đảm chạy xuyên đêm. Dòng tổng kết Smart cuối nhật ký phiên tính cả thời gian chờ và tạm dừng. [Phạm vi thử](docs/PROJECT_STATE.md#stable07).
+**Rời Support và Shop.** Smart kiểm tra bố cục và hai nút phía dưới trên hai khung hình. Nhật ký phân biệt màn chọn hỗ trợ, danh sách hỗ trợ và Shop giữa lượt. Khi bật khôi phục, Smart có thể thử lại **Leave** một lần sau ít nhất 4 giây nếu vẫn thấy đúng bảng đang hoạt động. Smart không mua trong Shop này. Nếu bảng vẫn mở, hãy tạm dừng, bấm **Leave** thủ công và tiếp tục khi đã thấy bản đồ.
+
+**Đang theo dõi** có thể kéo dài nếu hộp thoại lạ đứng yên. **Cần kiểm tra** nghĩa là phiên đã dừng. Xem Nhật ký để biết nguyên nhân, ví dụ chưa xác nhận được giao dịch hoặc ứng dụng đã thay đổi. Chưa có bảo đảm chạy xuyên đêm. Dòng tổng kết Smart cuối nhật ký phiên tính cả thời gian chờ và tạm dừng. [Phạm vi thử](docs/PROJECT_STATE.md#stable071).
 
 ## Chiến thuật và tiêu Ore · Chế độ cũ
 
@@ -240,7 +244,7 @@ Mở **Nhật ký → Lịch sử lượt** để xem 200 lượt gần nhất c
 
 ## Nâng cấp và xử lý lỗi
 
-- Đóng bản cũ và giải nén v0.7 vào **thư mục mới**. Với các bản từ v0.3 đến v0.6, sao chép riêng thư mục `config` sang cạnh MazePilot.exe mới. Từ v0.2, sao chép `%LOCALAPPDATA%\MazePilot\settings.json` vào `config`. Sao lưu thiết lập trước khi ghi đè. Kiểm tra lại ADB, mã giả lập và danh sách mua.
+- Đóng bản cũ và giải nén v0.7.1 vào **thư mục mới**. Với các bản từ v0.3 đến v0.7, sao chép riêng thư mục `config` sang cạnh MazePilot.exe mới. Từ v0.2, sao chép `%LOCALAPPDATA%\MazePilot\settings.json` vào `config`. Sao lưu thiết lập trước khi ghi đè. Kiểm tra lại ADB, mã giả lập và danh sách mua.
 - `config/` chứa hồ sơ và thiết lập giao diện. `logs/` chứa nhật ký phiên và lỗi. **Nhật ký → Chẩn đoán** mở `screenshots/` để xem `last-error.json` nếu có. Bản cũ có thể còn `last-error.png` trong thư mục riêng. v0.6 không tạo tệp ảnh này nữa.
 - Khi thử **Area 70**, chọn một lượt ở chế độ Chỉ quan sát. Kiểm tra nhật ký ở Maze Dive và Quest Preparation đều ghi mục tiêu 70 và đọc 70. Trong Select Area, số app ghi là hàng đầu đang hiển thị. Dấu hỏi cho biết app chưa đọc chắc chắn. Nếu app dừng tìm, kiểm tra tầng đã mở khóa và giữ nhật ký để đối chiếu.
 - Nếu bật khôi phục, app có thể kết nối lại ADB và mở lại game từ một số launcher Android quen thuộc. App không tự nhập mật khẩu. Nếu không mở được giao diện, chạy `MazePilot.exe --check` trong thư mục đã giải nén rồi xem `check.txt`.
@@ -260,7 +264,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-Để build Windows portable, cài Zig 0.13.0 trong PATH hoặc trỏ biến ZIG tới zig.exe. Chạy `python build.py` để nhận `dist/MazePilot-0.7-win64.zip`. Khi build lại hãy đổi tên thư mục dist/MazePilot cũ. Tệp ZIP chứa các thư viện nhị phân. Xem NOTICE.txt, LGPL-3 và GPL-3 về thành phần Qt.
+Để build Windows portable, cài Zig 0.13.0 trong PATH hoặc trỏ biến ZIG tới zig.exe. Chạy `python build.py` để nhận `dist/MazePilot-0.7.1-win64.zip`. Khi build lại hãy đổi tên thư mục dist/MazePilot cũ. Tệp ZIP chứa các thư viện nhị phân. Xem NOTICE.txt, LGPL-3 và GPL-3 về thành phần Qt.
 
 Bộ Replay cần `MAZE_FRAMES` trỏ đến thư mục ảnh cục bộ 1280 × 720, tên `720_<thời điểm tính bằng 1/10 giây>.png`. Bài Replay1080 dùng cùng khung hình để kiểm tra quy đổi. Các bài này tự bỏ qua khi thiếu bộ ảnh. Repo không chứa video, ảnh gameplay đầy đủ hay hồ sơ thiết bị.
 

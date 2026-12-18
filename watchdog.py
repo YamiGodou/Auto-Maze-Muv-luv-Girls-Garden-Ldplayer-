@@ -25,13 +25,14 @@ class Watchdog:
         self.popup = None
         self.popup_time = None
         self.blocked = None
+        self.exit_sample = self.exit_time = None
 
     @staticmethod
     def key(action):
         # Ignore localized logs, tentative HP readings and coordinate jitter.
         if action.code in ("section", "tab"):
             return action.code, action.point
-        if action.code in ("event", "skip_item", "scroll", "select", "pick"):
+        if action.code in ("event", "skip_item", "scroll", "select", "pick", "leave"):
             return action.code, action.value
         return action.code, None
 
@@ -49,8 +50,9 @@ class Watchdog:
         self.history.clear()
         self.retries = self.next_retry = 0
         self.popup = self.popup_time = self.blocked = None
+        self.exit_sample = self.exit_time = None
 
-    def allows(self, action, now):
+    def allows(self, action, now, screen=None, recover=False):
         if action.code == "retry":
             return now >= self.next_retry
         if not action.point or action.code in ("skip", "scroll", "buy"):
@@ -58,6 +60,18 @@ class Watchdog:
             return True
         key = self.key(action)
         history = list(self.history)
+        if action.code == "leave" and key in history:
+            # Never reopen A → B → A. A missed exit may be retried once,
+            # after two fresh matching frames and a check against the tap.
+            return (
+                recover
+                and history[-1] == key
+                and history.count(key) == 1
+                and self.exit_time is not None
+                and now - self.exit_time >= 4
+                and screen is not None
+                and screen.same_panel(self.exit_sample)
+            )
         if (
             history
             and history[-1] == key
@@ -81,6 +95,11 @@ class Watchdog:
         if action.code == "dismiss_notice":
             self.popup = screen.panel_sample(popup=True)
             self.popup_time = now
+        if action.code == "leave":
+            self.exit_sample = screen.panel_sample()
+            self.exit_time = now
+        else:
+            self.exit_sample = self.exit_time = None
         if action.code not in ("skip", "scroll"):
             self.history.append(self.key(action))
         self.blocked = None

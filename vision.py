@@ -304,6 +304,72 @@ class Screen:
     def has(self, *names, threshold=0.78):
         return all(self.score(k) > threshold for k in names)
 
+    def maze_exit(self):
+        """Identify the panel independently of the shared Status / Leave footer."""
+        g = self.gray
+        # Cheap rejection on unrelated frames. Anchor both labels to the
+        # bright button, so small layout shifts do not change its identity.
+        if cv.mean(g[659:680, 1070:1225])[0] < 175:
+            return None
+        mask = (g[620:718, 1020:1280] > 185).astype(np.uint8)
+        boxes = [
+            (int(x + w // 2) + 1020, int(y + h // 2) + 620)
+            for x, y, w, h, area in cv.connectedComponentsWithStats(mask)[2][1:]
+            if 175 <= w <= 224 and 38 <= h <= 58 and area > 0.72 * w * h
+        ]
+        if len(boxes) != 1:
+            return None
+        cx, cy = boxes[0]
+        dx, dy = cx - 1150, cy - 669
+        if abs(dx) > 20 or abs(dy) > 16:
+            return None
+
+        def bright(x, y, w, h):
+            roi = g[y + dy : y + dy + h, x + dx : x + dx + w]
+            return (
+                cv.countNonZero(cv.threshold(roi, 190, 255, cv.THRESH_BINARY)[1])
+                / roi.size
+            )
+
+        if bright(890, 656, 130, 29) < 0.50:
+            return None
+        left = bright(330, 145, 430, 320)
+        right = bright(800, 145, 426, 320)
+        bubble = bright(35, 490, 245, 50)
+        if min(left, right) > 0.38:
+            if bubble > 0.55 and bright(40, 215, 220, 226) < 0.07:
+                panel = "shop"
+            elif bubble < 0.15 and bright(40, 215, 220, 226) > 0.10:
+                panel = "support_list"
+            else:
+                return None
+        elif (
+            max(left, right) < 0.29
+            and bubble < 0.15
+            and bright(535, 165, 540, 50) > 0.035
+            and bright(360, 652, 445, 29) > 0.035
+        ):
+            panel = "support"
+        else:
+            return None
+
+        # Fast path uses the original templates, aligned to this frame.
+        # OCR is limited to two labels on a plausible, undimmed panel.
+        for name, threshold, start, end in (
+            ("leave", 0.78, 1090, 1210),
+            ("status", 0.42, 921, 1014),
+        ):
+            x, y, w, h, ref = FEATURES[name]
+            crop = g[y + dy : y + dy + h, x + dx : x + dx + w]
+            small = cv.resize(crop, ref.shape[::-1], interpolation=cv.INTER_AREA)
+            if cv.matchTemplate(small, ref, cv.TM_CCOEFF_NORMED)[0, 0] > threshold:
+                continue
+            label = g[cy - 15 : cy + 16, start + dx : end + dx]
+            if self.ocr.read(label).strip().lower() != name:
+                return None
+        self.details["exit_panel"] = panel
+        return panel, (cx, cy + 1)
+
     def find(self, name, box):
         x, y, w, h = box
         ref = FEATURES[name][-1]

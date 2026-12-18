@@ -38,7 +38,11 @@ Xem [phạm vi đã thử](PROJECT_STATE.md#checks052). Theo [D09](DECISIONS.md)
 - Phát lại danh sách đi qua mốc 200, kiểm tra số trên hàng được chọn, ở sảnh và tại Quest Preparation. Chỉ bấm Explore khi đọc đúng số đã yêu cầu. Ghi riêng phần chưa kiểm chứng trên game thật.
 - Nếu tầng chưa mở, không tồn tại hoặc chưa đọc chắc chắn, giới hạn số lần tìm và báo rõ cho người chơi. Không tự hạ xuống 200, đổi sang tầng gần nhất hoặc cuộn vô hạn.
 
-## 2 · Nhận diện có kiểm chứng · đánh giá sau v0.6
+### Rời Support và Shop · v0.7.1
+
+Đối chiếu [kết quả phát lại](PROJECT_STATE.md#stable071) với lượt Area 60 trên LDPlayer. Theo dõi loại màn trước và sau Leave, số lần thử lại, thao tác tay và thời gian kẹt. Kiểm tra lại sau khi game đổi bố cục. Chỉ mở rộng cơ chế thử lại khi có bằng chứng thao tác an toàn và cách xác nhận kết quả.
+
+## 2 · Nhận diện có kiểm chứng · ứng viên v0.8
 
 - **Hybrid AI cho popup**. Giữ kiểm tra hình ảnh nhẹ ở luồng chính. So sánh OCR nhiều vị trí với một bộ phân loại ảnh nhỏ chạy CPU cục bộ khi dấu hiệu lớp phủ có mặt nhưng bố cục quen thuộc không khớp. Cho phép trả về “chưa biết”. Bộ phân loại chỉ đề xuất loại màn, luồng thao tác vẫn phải xác nhận trước và sau khi bấm. Chỉ cân nhắc thêm mô hình nếu có lợi trên lượt mới. Lỗi gửi lại Prepare cần kiểm soát riêng dù nhận diện đúng.
 - Đo riêng số popup bị bỏ sót, đóng nhầm, đã gửi đóng nhưng lớp phủ còn hiện và thời gian tới Next hợp lệ. Chia theo bố cục và phiên, kiểm tra thêm khi đổi phiên bản game. Không dùng lại ba ảnh đã chọn vùng OCR để ước lượng kết quả trên lượt mới.
@@ -48,7 +52,7 @@ Xem [phạm vi đã thử](PROJECT_STATE.md#checks052). Theo [D09](DECISIONS.md)
 
 **Điều kiện chuyển bước**. Có kết quả trên dữ liệu độc lập và LDPlayer thật, đo cả tình huống âm tính. Chỉ giữ thay đổi khi lợi ích ổn định, không làm yếu kiểm tra trước thao tác, có cách quay về bộ nhận diện cũ. Có thể bỏ qua mô hình mới nếu cải thiện theo quy tắc đã đủ.
 
-## 3 · Chiến thuật có cấu hình · đã triển khai một phần trong v0.7
+## 3 · Chiến thuật theo dữ liệu · ứng viên v0.9, đã có một phần từ v0.7
 
 Đã đưa một phần bước 1–2 vào [Smart và Overnight](PROJECT_STATE.md#stable07). Cần đo hiệu suất trong 8–12 giờ trên LDPlayer thật. Ưu tiên kiểm tra 1 lượt có giám sát rồi nhiều lượt trước khi thử qua đêm. Ghi tổng Ore chia cho toàn bộ thời gian treo máy, kể cả lúc chờ và trước Explore. Tách số giây theo dõi, lần tự tiếp tục, can thiệp tay, lựa chọn Event có chi phí và thời gian Tune-up. So với Classic cùng Area, đội, danh sách mua và chế độ hiệu năng. Dùng nhật ký phiên để phân biệt chiến thuật vì CSV cũ chỉ có chế độ hiệu năng.
 
@@ -58,13 +62,13 @@ Xem [phạm vi đã thử](PROJECT_STATE.md#checks052). Theo [D09](DECISIONS.md)
 
 **Điều kiện chuyển bước**. Đạt các ca áp dụng ở mục 10 đặc tả, báo các ca chưa thử, đo Ore/phút, Clear, Defeat và thời gian bị kẹt trên mẫu so sánh được. Không tự ghi đè cấu hình từ một nhóm kết quả nhỏ.
 
-## 4 · Mở rộng nhiều hồ sơ · ứng viên v0.8
+## 4 · Mở rộng nhiều hồ sơ · chưa ấn định phiên bản
 
 Dựa trên quản lý hồ sơ và khóa thiết bị hiện có. Thử nhiều LDPlayer thật, mất kết nối, tạm dừng một phiên, dừng tất cả, tranh chấp ADB, tách thống kê và giới hạn tài nguyên. Đo cả khi tắt và khi có đồng ý lưu ảnh.
 
 **Điều kiện chuyển bước**. Không gửi thao tác nhầm thiết bị hoặc trộn nhật ký, ảnh và số liệu giữa hồ sơ trong bộ thử. Đưa ra khuyến nghị số phiên dựa trên phép đo thực tế.
 
-## 5 · Phân phối cộng đồng · ứng viên v0.9 đến v1.0
+## 5 · Phân phối cộng đồng và độ ổn định dài hạn · ứng viên v1.0
 
 Xem xét nhập/xuất cấu hình có kiểm tra, hỗ trợ nâng cấp, thông báo cập nhật tùy chọn và hoàn thiện giao diện song ngữ. Không nhập kèm quyền lưu ảnh. Kiểm tra bản portable mới trong thư mục sạch, nâng cấp từ bản cũ và khả năng quay lại. Cập nhật hướng dẫn Anh trước, Việt sau, changelog, tải ZIP và SHA-256 khi phát hành.
 
