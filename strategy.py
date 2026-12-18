@@ -459,6 +459,21 @@ class Pilot:
         event = s.event()
         if self.smart and not event and s.details.get("event_check") == "button":
             return self.smart_event(s, elapsed)
+        if (
+            not self.smart
+            and not event
+            and elapsed >= 5
+            and self.cfg["recover"]
+            and s.details.get("event_check") == "button"
+        ):
+            _, rows = s.event_options(rescue=True)
+            if rows:
+                return Action(
+                    "event",
+                    "Event · Classic · OCR 2",
+                    min(rows.values(), key=lambda point: point[1]),
+                    "option",
+                )
         if event:
             if s.details.get("event_check") == "next":
                 if s.same_panel(self.next_panel):

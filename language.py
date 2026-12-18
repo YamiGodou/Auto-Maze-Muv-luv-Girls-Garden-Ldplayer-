@@ -158,7 +158,7 @@ EN = {
     "Giao diện tối": "Dark mode",
     "Giao diện đen": "Night mode",
     "Xuống khay": "Minimize to tray",
-    "v0.7.3     •     F10 dừng tất cả": "v0.7.3     •     F10 stops all",
+    "v0.7.4     •     F10 dừng tất cả": "v0.7.4     •     F10 stops all",
     "Lưu thiết lập": "Save settings",
     "Chỉ quan sát": "Observe only",
     "Chỉ đọc màn hình và ghi thao tác dự kiến. Không gửi lệnh chạm.": "Read the screen and log proposed actions without tapping.",

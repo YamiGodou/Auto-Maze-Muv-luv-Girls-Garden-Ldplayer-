@@ -21,6 +21,7 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 | D15 | Chốt v0.7.1 và phát hành lên GitHub. Phân biệt thao tác theo màn đã xác nhận, kiểm tra kết quả và giới hạn phục hồi. Áp dụng cho Leave ở Support và Shop, giữ Classic và bảo vệ giao dịch. | Hai màn liên tiếp có thể dùng cùng một nút. Tọa độ, thời gian hoặc thay đổi hoạt ảnh đơn lẻ không chứng minh đã chuyển màn. Xem [quy tắc](MAZE_FARM_STRATEGY.md#exit071). |
 | D16 | Chốt phát hành v0.7.2 để giảm kẹt khi Smart chưa quyết định được ở Event, Relic và Route. Giữ Classic riêng, chặn bấm lặp, giữ quyền mua theo D05. | S1 có thể bỏ qua cả Refuse và dự phòng ở Barter. [S2](MAZE_FARM_STRATEGY.md#smart-s2) ưu tiên từ chối ở Barter. Dự phòng Classic chỉ áp dụng cho lựa chọn Event, mặc định tắt. Bật có thể tốn tài nguyên trong lượt kể cả khi tắt khôi phục. |
 | D17 | Chốt cải thiện Smart khi kẹt và phân nhóm danh mục Tune-up, bổ sung Disk và Unit. | Giữ thứ tự ưu tiên đã lưu và quyền mua thêm. Tách việc đọc lại Event khỏi việc cho phép chọn dòng đầu. |
+| D18 | Chốt v0.7.4 xử lý chuyển màn chậm và dừng sau Tune-up. Dùng lại nhận diện Event dự phòng trong Classic. | Giữ cách chọn hàng đầu, giới hạn thao tác và kiểm tra giao dịch. |
 
 ## Chưa có quyết định thay thế
 

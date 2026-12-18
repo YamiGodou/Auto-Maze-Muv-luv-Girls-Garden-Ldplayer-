@@ -22,7 +22,7 @@ from metrics import Metrics, append_run
 from smart import RULESET
 from strategy import DEFAULT, INTERVALS, Action, Pilot, next_delay, validate
 from vision import ROOT, Reader, Screen
-from watchdog import LAUNCHERS, Watchdog, backoff
+from watchdog import LAUNCHERS, TransitionGuard, Watchdog, backoff
 
 # Avoid multiplying OpenCV's thread count by the number of running instances.
 cv2.setNumThreads(1)
@@ -311,6 +311,7 @@ class Session:
         last_launcher = None
         restarting = False
         candidate_sample = None
+        transition = TransitionGuard()
 
         def fail(msg):
             if im is not None and s is not None:
@@ -686,7 +687,19 @@ class Session:
                     else None
                 )
                 notice = a.code in ("dismiss_notice", "close_notice")
-                check_panel = notice or (guard is not None and a.code == "leave")
+                if not transition.ready(a, now, s):
+                    candidate = None
+                    delay = 0.5 if age < 15 else 2
+                    metrics.observe(now, "wait")
+                    if age >= 15 and guard and cfg["recover"]:
+                        watching = True
+                        self.stats["state"] = "Đang theo dõi"
+                    continue
+                check_panel = (
+                    transition.pending(a)
+                    or notice
+                    or (guard is not None and a.code == "leave")
+                )
                 if (a, balance, event_key) != candidate or (
                     check_panel and not s.same_panel(candidate_sample, popup=notice)
                 ):
@@ -787,6 +800,7 @@ class Session:
                                 "Mất kết nối khi mua, hãy kiểm tra số dư trước khi tiếp tục."
                             )
                         raise
+                transition.sent(a, time.monotonic(), s)
                 if guard:
                     guard.sent(a, time.monotonic(), s)
                     if exit_retry:

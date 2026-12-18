@@ -103,3 +103,39 @@ class Watchdog:
         if action.code not in ("skip", "scroll"):
             self.history.append(self.key(action))
         self.blocked = None
+
+
+class TransitionGuard:
+    """Track a single pending navigation, independent of localized action text."""
+
+    def __init__(self):
+        self.key = self.sample = None
+        self.count = 0
+        self.sent_at = 0
+
+    @staticmethod
+    def identity(action):
+        if action.code in ("route", "battle_end", "done", "buff", "results"):
+            return action.code
+        if action.code == "event" and action.value == "option":
+            return "option"
+        return None
+
+    def pending(self, action):
+        return self.key is not None and self.key == self.identity(action)
+
+    def ready(self, action, now, screen):
+        if not self.pending(action):
+            return True
+        if self.key == "option" or self.count >= 3:
+            return False
+        return now - self.sent_at >= (
+            5 if self.count == 1 else 12
+        ) and screen.same_panel(self.sample)
+
+    def sent(self, action, now, screen):
+        key = self.identity(action)
+        self.count = self.count + 1 if key and key == self.key else 1
+        self.key = key
+        self.sent_at = now
+        self.sample = screen.panel_sample() if key else None

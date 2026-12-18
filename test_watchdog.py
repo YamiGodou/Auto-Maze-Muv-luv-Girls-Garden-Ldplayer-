@@ -159,6 +159,33 @@ class Recovery(unittest.TestCase):
         self.play(NIGHT, lambda *_: screens[self.device.input.call_count % 2])
         self.assertEqual(self.device.input.call_count, 2)
 
+    def test_classic_slow_transition(self):
+        for code in ("done", "battle_end", "route", "buff"):
+            self.setUp()
+            self.blank.same_panel.return_value = True
+
+            def decide(p, s, age, code=code):
+                if self.elapsed > 22:
+                    return Action("quest", "", (9, 9))
+                return Action(code, code, (1, 2), 0)
+
+            with patch("app.Pilot.decide", decide):
+                self.play(sim.SMART | {"smart": False}, lambda *_: self.blank, limit=24)
+            taps = [c.args[0] for c in self.device.input.call_args_list]
+            self.assertLessEqual(taps.count((1, 2)), 3)
+            self.assertIn((9, 9), taps)
+
+    def test_classic_first_recovered_row(self):
+        s = sim.screen()
+        s.details["event_check"] = "button"
+        s.event_options.return_value = (
+            "acid",
+            {"escape": (910, 530), "take ore": (910, 450)},
+        )
+        p = Pilot({"smart": False})
+        self.assertEqual(p.decide(s, 2).code, "wait")
+        self.assertEqual(p.decide(s, 6).point, (910, 450))
+
     def test_same_action_frozen(self):
         s = report()
         self.play(NIGHT, lambda *_: s)

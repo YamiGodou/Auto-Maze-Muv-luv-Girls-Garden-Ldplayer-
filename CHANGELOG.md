@@ -1,5 +1,17 @@
 # MazePilot · Changelog
 
+## v0.7.4 · Windows x64
+
+### English
+
+- Classic waits for delayed transitions including Done, route entry and battle results. Two spaced retries require a matching panel. After the last tap Classic keeps looking for the next screen within its timeout.
+- Classic can reuse Event row recovery with the first choice policy. No automatic retry of Event choices or unconfirmed purchases.
+
+### Tiếng Việt
+
+- Classic chờ chuyển màn chậm sau Done, vào Route và kết thúc trận. Hai lần thử lại cần bảng khớp và được giãn cách. Sau lần bấm cuối, Classic tiếp tục tìm màn kế trong thời hạn chờ.
+- Classic dùng được nhận diện Event dự phòng và vẫn chọn hàng đầu. Không tự gửi lại lựa chọn Event hay giao dịch chưa xác nhận.
+
 ## v0.7.3 · Windows x64
 
 ### English

@@ -25,6 +25,8 @@ Chỉ bật khi chọn **Dùng chiến thuật thông minh** trong hồ sơ. Hi�
 
 ## Phục hồi và treo máy · v0.7
 
+Từ v0.7.4, TransitionGuard theo dõi Route, kết thúc trận, thẻ Relic, kết quả và Done. Classic chỉ thử lại khi vùng bảng vẫn khớp với lần bấm và hai khung mới nhất khớp nhau. Xem [thời gian chờ](../README.md#tieng-viet). Smart giữ thêm Watchdog. Không bấm lại lựa chọn Event liên tiếp. Khi bật khôi phục, Classic có thể dùng bộ đọc hàng dự phòng nếu nhận ra tiêu đề và chưa tìm được nút. Giữ hàng đầu kể cả khi Smart sẽ chọn khác.
+
 Từ v0.7.3, khi bật khôi phục hoặc dự phòng Classic, sau 5 giây chưa tiến triển nếu không xác nhận được hàng Event, đọc lại trong vùng rộng hơn. Yêu cầu tiêu đề Event, 1–4 hàng sáng có viền xanh ở cả hai cạnh trên dưới, xác nhận lựa chọn trên hai khung. Dùng cùng quy tắc S2, kể cả chặn nhãn nguy hiểm và yêu cầu bật dự phòng để chọn hàng đầu chưa biết. Không bấm khi không xác nhận được. Nhật ký ghi OCR 2 khi chọn theo nhánh này.
 
 Tune-up phân biệt nhóm và tab theo món đang xét để tránh khóa nhầm khi trở lại cùng tab cho món khác. Bỏ qua Disk hoặc Unit nếu tab tối. Hai món mới nằm cuối phần mua thêm khi người dùng bật mua ngoài danh sách.
