@@ -11,7 +11,7 @@ import cv2 as cv
 import numpy as np
 import tesserocr
 
-from smart import State
+from smart import EVENT_EXITS, State
 
 ROOT = Path(__file__).resolve().parent
 FEATURES = {}
@@ -534,6 +534,23 @@ class Screen:
             options.append((kind, x, row))
         return options, y
 
+    def selected_route_ready(self, selected):
+        """Only confirm the current selection, never infer another selectable tile."""
+        score, x, y = self.find("select", (359, 120, 510, 415))
+        if (
+            score < 0.85
+            or y != selected
+            or min(abs(y - row) for row in (163, 325, 487)) > 10
+        ):
+            return False
+        stripe = self.gray[y - 81 : y - 56, x - 110 : x - 44]
+        pink = cv.inRange(self.im[640:676, 1070:1250], (74, 15, 195), (220, 150, 255))
+        return (
+            self.has("route", "routeBtn")
+            and np.count_nonzero(stripe > 212) >= 250
+            and cv.countNonZero(pink) > pink.size * 0.38
+        )
+
     def map_state(self):
         """D2, only on confirmed SELECT ROUTE. Never use the preview reward."""
         bars = []
@@ -595,25 +612,32 @@ class Screen:
         positions = {}
         for g in groups:
             y = int((g[0] + g[-1]) // 2 + 280)
-            patch = self.gray[y - 16 : y + 17, 608:1235]
+            patch = self.gray[y - 16 : y + 17, 611:1235]
             # Read the full row so that a longer phrase cannot pass as Leave.
             mask = np.where(patch < 110, 0, 255).astype("uint8")
-            caption = " ".join(self.ocr.read(mask, scale=2).lower().split())
+            caption = " ".join(self.ocr.read(mask, scale=2).lower().split()).lstrip(
+                "| "
+            )
+            # Retry blank rows and check short refusal labels against another crop.
+            # A longer choice such as "Leave Maze" must not become "Leave".
+            if not caption:
+                caption = " ".join(
+                    self.ocr.read(patch, scale=2).lower().split()
+                ).lstrip("| ")
+            if caption in EVENT_EXITS:
+                second = " ".join(
+                    self.ocr.read(self.gray[y - 19 : y + 19, 613:910]).lower().split()
+                ).lstrip("| ")
+                if second != caption or (mask[:, 130:] == 0).sum() > 12:
+                    return "", {}
             # A missing label may still leave one independently verified exit.
             # Preserve the missing row so no partial pair can match a rule.
             if caption in positions:
                 return "", {}
-            if caption == "leave":
-                # Require another independent crop and no trailing text for recovery.
-                second = (
-                    self.ocr.read(self.gray[y - 19 : y + 19, 610:910]).lower().strip()
-                )
-                if second != "leave" or (mask[:, 130:] == 0).sum() > 12:
-                    return "", {}
             positions[caption] = (910, y)
         return " ".join(title.lower().split()), positions
 
-    def relics(self):
+    def relics(self, *, retry_blank=False):
         out = []
         for x in (130, 490, 850):
             title = self.ocr.read(self.im[144:171, x + 28 : x + 257])
@@ -622,6 +646,11 @@ class Screen:
                     self.gray[143:172, x + 24 : x + 264], mode=13, scale=2
                 )
             desc = self.ocr.read(255 - self.im[326:511, x + 4 : x + 294], 6, scale=2)
+            if retry_blank and not desc.strip() and not title.strip():
+                text = self.gray[326:511, x + 4 : x + 294]
+                desc = self.ocr.read(
+                    cv.threshold(text, 140, 255, cv.THRESH_BINARY_INV)[1], 6, scale=2
+                )
             out.append((title, desc))
         return out
 

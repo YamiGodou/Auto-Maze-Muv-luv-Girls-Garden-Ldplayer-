@@ -619,6 +619,17 @@ class Policy(unittest.TestCase):
 class Replay(unittest.TestCase):
     full_hd = False
 
+    def test_unknown_route_only_with_active_selection(self):
+        s = Screen(self.frame(234), Reader())
+        _, selected = s.route()
+        pilot = Pilot(DEFAULT | {"smart": True})
+        with patch.object(s, "route", return_value=([], selected)):
+            self.assertEqual(pilot.decide(s, 1).code, "wait")
+            self.assertEqual(pilot.decide(s, 6).point, (1160, 655))
+            self.assertEqual(Pilot(DEFAULT).decide(s, 6).code, "wait")
+            s.im[640:676, 1070:1250] = 0
+            self.assertEqual(pilot.decide(s, 6).code, "wait")
+
     def test_smart_exit_layout_and_offset(self):
         reader = Reader()
         pilot = Pilot(DEFAULT | {"smart": True})

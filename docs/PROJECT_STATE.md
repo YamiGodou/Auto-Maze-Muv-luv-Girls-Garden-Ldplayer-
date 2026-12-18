@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**v0.7.1 Windows x64** · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D15](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
+**v0.7.2 Windows x64** · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D16](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
 
 Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
@@ -59,6 +59,15 @@ Bảng phản ánh **v0.6 và chế độ Classic**, chưa hàm ý đã thử th
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
 
+<a id="stable072"></a>
+
+### v0.7.2 · Smart S2
+
+- **Trong mã**. [D16](DECISIONS.md) và [quy tắc S2](MAZE_FARM_STRATEGY.md#smart-s2) xử lý Barter, Event lạ, Relic thiếu chữ và Route thiếu tên. Tìm `Smart S2`, `Classic fallback ON/OFF` và hành động sau đó trong nhật ký. Không đổi mặc định Classic, cấu trúc hồ sơ hay quyền mua Shop.
+- **Tự động**. Linux 130/130 đạt. Windows qua Wine 129 đạt, bỏ qua `test_redirected_category` vì hệ điều hành không tạo được liên kết thư mục. Có kiểm thử mô phỏng ADB, Barter → Refuse một lần → Next, đảo vị trí nút, nhãn dài, tùy chọn khôi phục và dự phòng độc lập, thẻ trống, mất Ore và bản đồ thiếu tên.
+- **Phát lại**. Trên 169 ảnh cũ ở mỗi cỡ 720p và 1080p, Smart xử lý 7 màn chọn Event và 3 màn Next, không đưa ra thao tác Event trên 159 ảnh còn lại. Mẫu Barter ở hai cỡ là ảnh mô phỏng theo bố cục E04. Không dùng bộ này để suy ra độ chính xác trên game mới.
+- **Cần kiểm tra**. Chưa thử bản này trên LDPlayer thật, chưa có PNG gốc màn chọn Barter để chạy OCR, chưa xác minh điều gì xuất hiện sau Refuse. Khi thiếu dấu hiệu, cả ba nhánh vẫn có thể theo dõi lâu. Kiểm tra thực tế theo [lộ trình](ROADMAP.md).
+
 <a id="stable071"></a>
 
 ### v0.7.1 · Xác nhận chuyển màn trong Smart
@@ -66,6 +75,7 @@ Bảng phản ánh **v0.6 và chế độ Classic**, chưa hàm ý đã thử th
 - **Đã triển khai** [D15](DECISIONS.md) và [quy tắc Leave](MAZE_FARM_STRATEGY.md#exit071). Nhật ký phân biệt màn chọn hỗ trợ, danh sách hỗ trợ, Shop, chờ và thử lại. Không thay đổi Classic hay quyền mua.
 - **Kiểm thử**. Linux 123/123 đạt. Windows qua Wine 122 đạt, bỏ qua `test_redirected_category` vì hệ điều hành không tạo được liên kết thư mục. EXE vượt qua `--check`. ADB và đồng hồ mô phỏng gồm bảng đứng yên, thay nội dung, khôi phục tắt, hai khung lệch và vòng lặp.
 - **Phát lại**. Hai chuỗi hỗ trợ → Shop → bản đồ bên dưới đều gửi hai Leave rồi chọn Route, ở 720p và bản phóng 1080p. Thử bốn ảnh hỗ trợ và Shop với bốn độ dịch ở mỗi cỡ, 32/32 đúng loại. Trên 169 ảnh đối chứng mỗi cỡ, bộ dò mới không đề xuất Leave. Trung vị riêng bước `maze_exit` trên ảnh Shop cũ khoảng 0,35 ms (Linux, OpenCV một luồng, 501 lần, không cần OCR). Chưa đo CPU/RAM của cả phiên thật.
+- **Log thực tế Area 70 · Safe + Overnight**. Phiên 09:08:24 hoàn tất 5 lượt, 5329 Ore trong 1783 giây. Phiên 09:56:06 hoàn tất 5 lượt, báo dư tổng 4056 Ore ở Tune-up lượt 2–5. Hai log có 21 cặp Support → Shop rồi tiếp tục. Lượt 6 phiên sau vào Event 10:26:39, kiểm tra lại 10:26:41, theo dõi 10:26:55. Ảnh [E04](GAME_KNOWLEDGE.md) cho thấy Barter. Mô phỏng nhãn đúng với cả hai trạng thái dự phòng Classic đều trả về wait do thiếu quy tắc Refuse và lọc trade. Log không cho biết OCR thực tế hay trạng thái dự phòng. Đây là chẩn đoán trên S1 trước v0.7.2.
 - **Cần kiểm tra** trên LDPlayer với Smart ưu tiên Ore ở Area 60. Đối chiếu nhật ký sau Boss tới Route kế, gồm cả lần thử lại và can thiệp tay. Chưa kiểm thử qua đêm hoặc có ảnh ADB gốc của phiên K22. Bảng mới hoặc không ổn định vẫn có thể khiến app chờ.
 
 <a id="stable07"></a>

@@ -6,12 +6,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
+import cv2 as cv
 import numpy as np
 
 from app import Session
 from smart import State
 from strategy import DEFAULT, Pilot, validate
-from vision import Screen
+from vision import Reader, Screen
 
 SMART = DEFAULT | {"smart": True, "dry": False}
 HEALTHY = State(90, (2, 15), 240)
@@ -131,11 +132,12 @@ class Decisions(unittest.TestCase):
         self.assertEqual(p.decide(event("unknown", ("enter", "go"))).code, "wait")
         f = Pilot(SMART | {"smart_fallback": True})
         for labels in (
-            ("pay ore", "go"),
             ("leave maze", "stay"),
             ("leave maze", "give up", "trade"),
-            ("give", "decline"),
-            ("enter", ""),
+            ("", "enter"),
+            ("???", "stay"),
+            ("exit", "stay"),
+            ("spend gems", "go"),
             ("buy", "cancel"),
         ):
             self.assertEqual(f.decide(event("new", labels)).code, "wait")
@@ -143,6 +145,89 @@ class Decisions(unittest.TestCase):
         s = event("unknown", ("enter", "go"))
         s.details["event_check"] = "button"
         self.assertEqual(f.decide(s).code, "wait")
+
+    def test_barter_refuse_in_all_modes(self):
+        for mode in ("safe", "balanced", "ore"):
+            for fallback in (True, False):
+                p = Pilot(SMART | {"smart_mode": mode, "smart_fallback": fallback})
+                p.smart.current = HEALTHY
+                for choices in (("trade relics", "refuse"), ("refuse", "trade relics")):
+                    a = p.decide(event("barter", choices))
+                    self.assertEqual(a.point, (910, 420 + 90 * choices.index("refuse")))
+        self.assertEqual(
+            Pilot(DEFAULT).decide(event("barter", ("trade relics", "refuse"))).point,
+            (910, 420),
+        )
+
+    def test_classic_first_row_is_opt_in(self):
+        for labels in (
+            ("trade", "go"),
+            ("pay ore", "stay"),
+            ("explore", "wait", "go"),
+            ("enter", ""),
+        ):
+            for recover in (True, False):
+                s = event("new", labels)
+                cfg = SMART | {"recover": recover, "smart_overnight": True}
+                self.assertEqual(Pilot(cfg).decide(s).code, "wait")
+                self.assertEqual(
+                    Pilot(cfg | {"smart_fallback": True}).decide(s).point, (910, 420)
+                )
+        for label in ("refuse", "decline", "leave"):
+            self.assertEqual(
+                Pilot(SMART).decide(event("new", ("trade", label))).point, (910, 510)
+            )
+
+    def test_barter_ocr_and_long_exit(self):
+        reader = Reader()
+        for size in ((1280, 720), (1920, 1080)):
+            for label in ("Refuse", "Refuse offer", "Leave Maze"):
+                im = np.zeros((720, 1280, 3), np.uint8)
+                im[155:195, 590:1256] = (245, 145, 5)
+                cv.putText(
+                    im,
+                    "Barter",
+                    (615, 185),
+                    cv.FONT_HERSHEY_SIMPLEX,
+                    0.89,
+                    (252, 252, 252),
+                    2,
+                    cv.LINE_AA,
+                )
+                for y, caption in ((419, "Trade Relics"), (513, label)):
+                    im[y - 26 : y + 26, 609:1249] = 216
+                    cv.putText(
+                        im,
+                        caption,
+                        (616, y + 9),
+                        cv.FONT_HERSHEY_SIMPLEX,
+                        0.85,
+                        (40, 40, 40),
+                        2,
+                        cv.LINE_AA,
+                    )
+                s = Screen(cv.resize(im, size), reader)
+                action = Pilot(SMART | {"smart_fallback": True}).decide(s)
+                if label == "Refuse":
+                    self.assertEqual(action.point, (910, 512))
+                    self.assertIn("Refuse", action.title)
+                else:
+                    self.assertEqual(action.code, "wait")
+
+    def test_partial_relic_never_chooses_blank_or_ore_loss(self):
+        s = screen()
+        s.has.side_effect = lambda *n, **kw: n == ("relic",)
+        s.gray = np.zeros((720, 1280), np.uint8)
+        s.relics.return_value = [
+            ("", ""),
+            ("Cost", "Lose 10 Ore"),
+            ("Boost Gear", "Speed"),
+        ]
+        p = Pilot(SMART)
+        self.assertEqual(p.decide(s, 1).code, "wait")
+        self.assertEqual(p.decide(s, 5).point, (1000, 405))
+        s.relics.return_value[2] = ("", "")
+        self.assertEqual(p.decide(s, 5).code, "wait")
 
     def test_known_rules(self):
         for mode, expected in (
@@ -181,6 +266,26 @@ class Decisions(unittest.TestCase):
 
 
 class Overnight(unittest.TestCase):
+    def test_barter_is_sent_once_then_next(self):
+        first = event("barter", ("trade relics", "refuse"))
+        result = screen()
+
+        def read_result():
+            result.details.update(event_check="next", event_header=194, event_next=0.99)
+            return (1153, 667)
+
+        result.event.side_effect = read_result
+        result.same_panel.side_effect = lambda sample: sample is not None
+        self.play(
+            SMART | {"smart_fallback": True},
+            lambda *_: first if self.elapsed < 9 else result,
+            limit=20,
+        )
+        self.assertEqual(
+            [c.args[0] for c in self.device.input.call_args_list],
+            [(910, 510), (1153, 667)],
+        )
+
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)

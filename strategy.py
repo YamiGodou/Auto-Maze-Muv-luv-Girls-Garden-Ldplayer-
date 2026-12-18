@@ -5,7 +5,7 @@ import re
 import time
 from dataclasses import dataclass
 
-from smart import EVENTS, WEIGHTS, SmartPolicy, State
+from smart import WEIGHTS, SmartPolicy, State
 
 GROUPS = ["Daily", "Type Gear", "Mining", "Artifacts"]
 TABS = ["Physical", "EN", "Agile"]
@@ -297,7 +297,7 @@ class Pilot:
                 if point:
                     return Action("event", "Đã đóng Relic · Next", point, "next")
                 if s.has("route", "routeBtn"):
-                    return self.route_action(s)
+                    return self.route_action(s, elapsed)
                 if self.smart and self.cfg["recover"] and elapsed >= 5:
                     # Some transitions bypass Next. Only resume on a complete
                     # known result screen, never on a lone button underneath.
@@ -346,16 +346,17 @@ class Pilot:
         if s.has("report", "next", threshold=0.73):
             return Action("battle_end", "Kết thúc trận", (1150, 673), delay=1.6)
         if s.has("route", "routeBtn"):
-            return self.route_action(s)
+            return self.route_action(s, elapsed)
         if s.has("relic"):
             if not all(
                 s.gray[389:507, x : x + 225].mean() < 110 for x in (145, 505, 865)
             ):
                 return WAIT
             if self.smart:
-                cards = s.relics()
-                if len(cards) != 3 or not all(
-                    title.strip() or desc.strip() for title, desc in cards
+                cards = s.relics(retry_blank=True)
+                partial = any(not t.strip() and not d.strip() for t, d in cards)
+                if len(cards) != 3 or (
+                    partial and (elapsed < 3 or not self.cfg["recover"])
                 ):
                     return Action("wait", "Chờ đọc đủ ba thẻ Relic")
                 chosen = self.smart.relic(cards, [classify(*c) for c in cards])
@@ -363,6 +364,8 @@ class Pilot:
                     return Action("wait", "Relic có rủi ro · đang kiểm tra lại")
                 i, tag = chosen
                 title = LABEL.get(tag, "?")
+                if partial:
+                    title += " · OCR?"
                 return Action(
                     "buff", f"Smart · Relic {i + 1} · {title}", (280 + 360 * i, 405)
                 )
@@ -474,36 +477,32 @@ class Pilot:
         name, buttons = s.event_options()
         # Compare both frames in memory, without copying OCR text to diagnostics.
         s.smart_event_key = (name, tuple(sorted(buttons.items())))
-        if name in EVENTS and set(buttons) == set(EVENTS[name]):
-            caption = self.smart.event(name)
-            return Action(
-                "event",
-                f"Smart · {name.title()} → {caption.title()}",
-                buttons[caption],
-                "option",
-            )
-        if self.cfg["recover"] and "leave" in buttons:
-            return Action("event", "Smart · Event → Leave", buttons["leave"], "option")
-        if (
-            self.cfg["recover"]
-            and self.cfg["smart_fallback"]
-            and s.details["event_check"] == "option"
-            and len(buttons) == 2
-            and all(buttons)
-        ):
-            # Only the normal two-button layout. Never infer a safe exit from
-            # a partial label, or choose an explicit payment/retreat as fallback.
-            caption, point = min(buttons.items(), key=lambda item: item[1][1])
-            if re.fullmatch("[a-z ]{2,32}", caption) and not re.search(
-                r"ore|pay|spend|trade|buy|offer|retreat|end|quit|give|sacrifice|escape|abandon|sell|exchange|cost|gem|donate|leave|exit|finish|forfeit|surrender|withdraw|lose|loss|discard|consume|use|resign",
-                caption,
-            ):
-                return Action("event", "Smart · Event → Classic", point, "option")
-        return Action("wait", "Smart · đang kiểm tra lại Event")
+        caption, reason = self.smart.event_choice(
+            name, buttons, s.details["event_check"] == "option"
+        )
+        if caption is None:
+            return Action("wait", reason)
+        return Action("event", reason, buttons[caption], "option")
 
-    def route_action(self, s):
+    def route_action(self, s, elapsed=0):
         options, selected = s.route()
         if not options:
+            if (
+                self.smart
+                and self.cfg["recover"]
+                and elapsed >= 5
+                and selected is not None
+                and s.selected_route_ready(selected)
+            ):
+                state = s.map_state()
+                s.details["smart_state"] = (state.hp, state.progress, state.ore)
+                return Action(
+                    "route",
+                    "Smart · đi theo ô SELECT hiện tại",
+                    (1160, 655),
+                    ("selected", selected),
+                    1.8,
+                )
             return WAIT
         if self.smart:
             state = s.map_state()

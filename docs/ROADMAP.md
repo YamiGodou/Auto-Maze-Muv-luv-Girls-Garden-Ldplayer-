@@ -42,6 +42,10 @@ Xem [phạm vi đã thử](PROJECT_STATE.md#checks052). Theo [D09](DECISIONS.md)
 
 Đối chiếu [kết quả phát lại](PROJECT_STATE.md#stable071) với lượt Area 60 trên LDPlayer. Theo dõi loại màn trước và sau Leave, số lần thử lại, thao tác tay và thời gian kẹt. Kiểm tra lại sau khi game đổi bố cục. Chỉ mở rộng cơ chế thử lại khi có bằng chứng thao tác an toàn và cách xác nhận kết quả.
 
+### Smart khi thiếu dữ liệu · v0.7.2
+
+Đối chiếu [kết quả S2](PROJECT_STATE.md#stable072) trên LDPlayer ở Area 70. Xác nhận màn sau Refuse, số lượt cần can thiệp, thời gian chờ, chi phí của lựa chọn dự phòng và Ore/phút tính cả phiên. Phân nhóm theo trạng thái dự phòng Classic và khôi phục.
+
 ## 2 · Nhận diện có kiểm chứng · ứng viên v0.8
 
 - **Hybrid AI cho popup**. Giữ kiểm tra hình ảnh nhẹ ở luồng chính. So sánh OCR nhiều vị trí với một bộ phân loại ảnh nhỏ chạy CPU cục bộ khi dấu hiệu lớp phủ có mặt nhưng bố cục quen thuộc không khớp. Cho phép trả về “chưa biết”. Bộ phân loại chỉ đề xuất loại màn, luồng thao tác vẫn phải xác nhận trước và sau khi bấm. Chỉ cân nhắc thêm mô hình nếu có lợi trên lượt mới. Lỗi gửi lại Prepare cần kiểm soát riêng dù nhận diện đúng.

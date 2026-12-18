@@ -1,5 +1,21 @@
 # MazePilot · Changelog
 
+## v0.7.2 · Windows x64
+
+### English
+
+- Smart S2 selects **Refuse** in Barter. For unfamiliar Events, recovery or Classic fallback prioritizes exact Leave, Refuse and Decline labels.
+- **Review Classic fallback after upgrading.** Off by default. When enabled it can choose the first row in a confirmed two or three choice Event even with recovery off. This can cost HP, Ore or Relics. The session log records ON or OFF. Classic mode and Shop permissions are unchanged.
+- With recovery on, Smart retries unreadable Relics and can pick from readable cards after 3 seconds. If no route labels match, it can follow a confirmed SELECT tile after 5 seconds.
+- [Upgrade guide](README.md#english) · [Tests and limits](docs/PROJECT_STATE.md#stable072)
+
+### Tiếng Việt
+
+- Smart S2 chọn **Refuse** trong Barter. Ở Event lạ, khi bật khôi phục hoặc dự phòng Classic, app ưu tiên nhãn khớp chính xác Leave, Refuse và Decline.
+- **Kiểm tra dự phòng Classic khi nâng cấp.** Mặc định tắt. Khi bật, app có thể chọn hàng đầu ở Event đã nhận diện có hai hoặc ba lựa chọn kể cả khi tắt khôi phục. Bạn có thể mất HP, Ore hoặc Relic. Nhật ký ghi ON hoặc OFF. Giữ nguyên chế độ Classic và quyền mua ở Shop.
+- Khi bật khôi phục, Smart đọc lại Relic và có thể chọn trong số thẻ đọc được sau 3 giây. Nếu không đọc được tên Route, app có thể đi theo ô SELECT đã xác nhận sau 5 giây.
+- [Hướng dẫn nâng cấp](README.md#chuyen) · [Kiểm thử và giới hạn](docs/PROJECT_STATE.md#stable072)
+
 ## v0.7.1 · Windows x64
 
 ### English

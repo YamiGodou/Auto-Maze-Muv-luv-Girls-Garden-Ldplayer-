@@ -284,6 +284,9 @@ class Session:
             self.log(
                 f"Smart {RULESET} · {pilot.smart.mode} · HP {pilot.smart.hp_floor}% · Ore {pilot.smart.reserve}"
             )
+            self.log(
+                "Smart · Classic fallback " + ("ON" if cfg["smart_fallback"] else "OFF")
+            )
         if overnight:
             self.log("Smart · Overnight")
         self.stats["state"] = "Quan sát" if dry else "Đang chạy"
