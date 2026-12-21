@@ -79,3 +79,9 @@ Dựa trên quản lý hồ sơ và khóa thiết bị hiện có. Thử nhiều
 Xem xét nhập/xuất cấu hình có kiểm tra, hỗ trợ nâng cấp, thông báo cập nhật tùy chọn và hoàn thiện giao diện song ngữ. Không nhập kèm quyền lưu ảnh. Kiểm tra bản portable mới trong thư mục sạch, nâng cấp từ bản cũ và khả năng quay lại. Cập nhật hướng dẫn Anh trước, Việt sau, changelog, tải ZIP và SHA-256 khi phát hành.
 
 **Mục tiêu nghiệm thu đề xuất**. Thử dài hạn 100 lượt không can thiệp, công bố điều kiện thử, số lượt thực tế, lỗi, tỷ lệ kết quả và chi phí tài nguyên. Đây là mục tiêu kiểm chứng độ ổn định, chưa phải cam kết 100 lượt thắng hoặc kết quả đã đạt.
+
+## Bản kế tiếp sau v0.8 · Biểu tượng ứng dụng
+
+Người dùng đã chọn ảnh chibi tóc vàng cầm bản đồ, viền xanh và chữ MGG. Ảnh chỉ hiển thị trong hội thoại, cần PNG gốc trước khi đóng gói. Dùng ảnh này cho `app.ico` nhúng vào EXE và biểu tượng mặc định của cửa sổ, khay hệ thống.
+
+Đề xuất cho phép thay `config/icon.png` rồi mở lại app. Nếu ảnh thiếu hoặc lỗi thì dùng mặc định. Viết hướng dẫn README tiếng Anh trước, tiếng Việt sau, gồm cách khôi phục và đổi biểu tượng shortcut Windows. Tệp tùy chỉnh không thay đổi icon nhúng trong EXE. Chưa triển khai trong v0.8.
