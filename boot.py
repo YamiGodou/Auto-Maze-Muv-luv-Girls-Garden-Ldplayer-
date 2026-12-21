@@ -34,7 +34,7 @@ try:
                 assert not win.grab().isNull()
             win.close()
         Path("check.txt").write_text(
-            "OK: MazePilot 0.7.4, Qt Widgets, OpenCV, OCR, 44 items", "utf-8"
+            "OK: MazePilot 0.7.5, Qt Widgets, OpenCV, OCR, 44 items", "utf-8"
         )
     else:
         run()

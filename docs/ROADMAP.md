@@ -48,6 +48,8 @@ Xem [phạm vi đã thử](PROJECT_STATE.md#checks052). Theo [D09](DECISIONS.md)
 
 ## 2 · Nhận diện có kiểm chứng · ứng viên v0.8
 
+Rà soát v0.7.5 trên tám nhóm ảnh đã chia sẻ cho 169 PNG khác nhau theo SHA-256, gồm 10 Event, 1 Unknown. Đây là nhóm nguồn, chưa phải nhãn popup được kiểm chứng. Không đưa ảnh hay chỉ mục cá nhân lên GitHub. Cần phân biệt khung gần trùng và bổ sung phiên độc lập trước khi so sánh mô hình với OCR. Chưa huấn luyện mô hình mới.
+
 - **Hybrid AI cho popup**. Giữ kiểm tra hình ảnh nhẹ ở luồng chính. So sánh OCR nhiều vị trí với một bộ phân loại ảnh nhỏ chạy CPU cục bộ khi dấu hiệu lớp phủ có mặt nhưng bố cục quen thuộc không khớp. Cho phép trả về “chưa biết”. Bộ phân loại chỉ đề xuất loại màn, luồng thao tác vẫn phải xác nhận trước và sau khi bấm. Chỉ cân nhắc thêm mô hình nếu có lợi trên lượt mới. Lỗi gửi lại Prepare cần kiểm soát riêng dù nhận diện đúng.
 - Đo riêng số popup bị bỏ sót, đóng nhầm, đã gửi đóng nhưng lớp phủ còn hiện và thời gian tới Next hợp lệ. Chia theo bố cục và phiên, kiểm tra thêm khi đổi phiên bản game. Không dùng lại ba ảnh đã chọn vùng OCR để ước lượng kết quả trên lượt mới.
 - Ưu tiên cải thiện vùng đọc, chữ số, thời gian chờ và xác nhận trạng thái. Lập bộ đối chứng bằng mẫu được chia sẻ tự nguyện, gồm nút sáng, mờ, bị che, popup và màn chuyển tiếp. Tách theo phiên hoặc lượt để các ảnh gần trùng không lọt giữa tập hiệu chỉnh và tập đánh giá.

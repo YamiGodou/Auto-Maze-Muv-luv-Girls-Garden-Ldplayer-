@@ -924,6 +924,39 @@ class Screen:
                 return 910, int((group[0] + group[-1]) // 2 + 280)
         return None
 
+    def run_result(self, banner):
+        pair = self.run_progress()
+        if pair:
+            current, total = pair
+            defeat = banner is not None and self.defeat_banner(banner)
+            if current == total and not defeat:
+                return "clear"
+            if current < total and defeat:
+                return "defeat"
+        return "unknown"
+
+    def run_progress(self):
+        # Confirmed Search Results only. Require both OCR segmentation modes.
+        patch = 255 - self.gray[184:249, 630:784]
+        labels = {self.ocr.read(patch, mode, "0123456789/").strip() for mode in (7, 13)}
+        if len(labels) == 1:
+            match = re.fullmatch(r"(\d{1,3})/([1-9]\d{0,2})", labels.pop())
+            if match:
+                current, total = map(int, match.groups())
+                if current <= total:
+                    return current, total
+        return None
+
+    def defeat_banner(self, crop):
+        for patch in (
+            255 - crop,
+            cv.threshold(crop, 150, 255, cv.THRESH_BINARY_INV)[1],
+        ):
+            text = self.ocr.read(patch, 7, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", scale=1)
+            if text.strip() != "DEFEAT":
+                return False
+        return True
+
     def total(self):
         digits = np.where(self.im[352:410, 570:780, 2] < 170, 255, 0).astype("uint8")
         return self.ocr.number(digits)

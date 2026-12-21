@@ -317,6 +317,40 @@ class RunHistory(unittest.TestCase):
         self.assertNotIn("LDPlayer", path.read_text("utf-8-sig"))
         self.assertNotIn("\ufeff", path.read_text("utf-8-sig"))
 
+    def test_cache_boundaries(self):
+        p = Pilot(DEFAULT)
+        self.assertEqual(self.s.load_maxed("A"), {})
+        for key in ("100", "202", "020"):
+            p.commit(Action("skip_item", "LvMAX · test", value=key))
+        p.commit(Action("skip_item", "disabled", value="101"))
+        p.commit(Action("complete", ""))
+        self.s.save_maxed(p)
+        self.assertEqual(set(self.s.load_maxed("A")), {"100", "202"})
+        self.assertEqual(self.s.load_maxed("B"), {})
+        self.assertEqual(Session("player-abcdef01", root=self.root).load_maxed("A"), {})
+        scene = Mock()
+        scene.ore.return_value = 50
+        self.assertEqual(p.tune(scene).code, "done")
+        scene.tab.assert_not_called()
+        for _ in range(10):
+            p.commit(Action("complete", ""))
+        self.assertEqual(p.maxed, {})
+
+    def test_previous_history(self):
+        self.s.save_run({"status": "complete"})
+        self.s.save_run({"status": "complete", "result": "clear"})
+        self.assertEqual(
+            [r["result"] for r in recent_runs(self.s.logs_dir / "runs.csv")],
+            ["clear", "unknown"],
+        )
+
+    def test_capacity_alerts(self):
+        for usage in (79, 80, 90, 95, 96):
+            self.s.dataset.used = usage * 1024**2
+            self.s.check_capacity({"limit_mb": 100})
+        self.assertEqual(self.s.capacity_alert, 95)
+        self.assertEqual(sum("Data Collection ≥" in line for line in self.s.logs), 2)
+
     def test_history_missing_and_invalid_file(self):
         p = Pilot(DEFAULT)
         m = Metrics(self.s.save_run)

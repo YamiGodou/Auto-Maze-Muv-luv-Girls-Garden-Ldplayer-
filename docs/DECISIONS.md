@@ -22,6 +22,7 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 | D16 | Chốt phát hành v0.7.2 để giảm kẹt khi Smart chưa quyết định được ở Event, Relic và Route. Giữ Classic riêng, chặn bấm lặp, giữ quyền mua theo D05. | S1 có thể bỏ qua cả Refuse và dự phòng ở Barter. [S2](MAZE_FARM_STRATEGY.md#smart-s2) ưu tiên từ chối ở Barter. Dự phòng Classic chỉ áp dụng cho lựa chọn Event, mặc định tắt. Bật có thể tốn tài nguyên trong lượt kể cả khi tắt khôi phục. |
 | D17 | Chốt cải thiện Smart khi kẹt và phân nhóm danh mục Tune-up, bổ sung Disk và Unit. | Giữ thứ tự ưu tiên đã lưu và quyền mua thêm. Tách việc đọc lại Event khỏi việc cho phép chọn dòng đầu. |
 | D18 | Chốt v0.7.4 xử lý chuyển màn chậm và dừng sau Tune-up. Dùng lại nhận diện Event dự phòng trong Classic. | Giữ cách chọn hàng đầu, giới hạn thao tác và kiểm tra giao dịch. |
+| D19 | Chốt v0.7.5 tối ưu Tune-up, thống kê kết quả, dung lượng ảnh và SKIP. | Giữ ưu tiên mua. Bộ nhớ có giới hạn và có thể xóa. Chỉ tính tỷ lệ khi có bằng chứng. Hybrid AI vẫn cần đánh giá riêng. |
 
 ## Chưa có quyết định thay thế
 

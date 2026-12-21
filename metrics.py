@@ -3,10 +3,27 @@
 import csv
 from collections import deque
 from datetime import datetime
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 def append_run(path, row):
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and "result" in row:
+        with path.open(encoding="utf-8-sig", newline="") as source:
+            reader = csv.reader(source)
+            header = next(reader, None)
+            if header and header + ["result"] == list(row):
+                with NamedTemporaryFile(
+                    "w", dir=path.parent, delete=False, encoding="utf-8", newline=""
+                ) as tmp:
+                    writer = csv.writer(tmp)
+                    writer.writerow(list(row))
+                    for record in reader:
+                        writer.writerow(record + ["unknown"])
+                source.close()
+
+                Path(tmp.name).replace(path)
     with path.open("a+", encoding="utf-8", newline="") as stream:
         stream.seek(0)
         header = next(csv.reader(stream), None)
@@ -101,7 +118,7 @@ class Metrics:
             self.tune_start = None
             self.waiting = False
             self.active = {
-                "version": "0.7.4",
+                "version": "0.7.5",
                 "started": datetime.now().isoformat(timespec="seconds"),
                 "area": pilot.cfg["area"],
                 "mode": pilot.cfg["performance"],
@@ -123,6 +140,7 @@ class Metrics:
                 "recoveries": self.pending_entry,
                 "skip_taps": 0,
                 "quick_results": 0,
+                "result": "unknown",
             }
             self.pending_entry = 0
         self.observe(now, None)

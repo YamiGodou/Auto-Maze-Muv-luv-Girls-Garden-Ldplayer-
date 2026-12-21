@@ -1,4 +1,4 @@
-"""MazePilot 0.7.4 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.7.5 desktop application. All widget updates happen on the Qt thread."""
 
 import csv
 import ctypes
@@ -251,7 +251,7 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.7.4  ·  Maze Dive")
+        self.setWindowTitle("MazePilot 0.7.5  ·  Maze Dive")
         self.setWindowIcon(glyph("logo"))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
@@ -364,7 +364,7 @@ class Window(QMainWindow):
         layout.addWidget(row(self.theme_btn, self.language_btn, gap=2))
         self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
         layout.addWidget(self.tray_btn)
-        layout.addWidget(label("  v0.7.4     •     F10 dừng tất cả", "meta"))
+        layout.addWidget(label("  v0.7.5     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):
@@ -670,13 +670,24 @@ class Window(QMainWindow):
         dlg.exec()
         dlg.deleteLater()
 
+    def reset_maxed(self):
+        if self.current.active():
+            return
+        try:
+            self.current.cache_path.unlink(missing_ok=True)
+            self.current.log("Đã xóa nhớ LvMAX")
+        except OSError as exc:
+            self.warn(exc)
+
     def store(self):
         w, layout = self.page()
         card, cl = box(role="card", padding=18)
         self.spend, buy = toggle("Tự mua trong Tune-up cuối lượt")
         self.extra, extra = toggle("Mua thêm ngoài danh sách nếu còn Ore")
         self.more = extra
-        cl.addWidget(buy)
+        cl.addWidget(
+            row(buy, None, button("Xóa nhớ LvMAX", self.reset_maxed, "compact"))
+        )
         cl.addWidget(extra)
         self.ore_info = label("", "muted", True)
         cl.addWidget(self.ore_info)
@@ -915,10 +926,23 @@ class Window(QMainWindow):
                 True,
             )
         )
+        finished = [r for r in data if r.get("status") == "complete"]
+        wins = sum(r.get("result") == "clear" for r in finished)
+        losses = sum(r.get("result") == "defeat" for r in finished)
+        known = wins + losses
+        summary = (
+            f"Clear {wins} · Defeat {losses} · "
+            + self.t("Chưa rõ")
+            + f" {len(finished) - known}"
+        )
+        if known:
+            summary += f"   |   Clear {wins / known:.1%} · Defeat {losses / known:.1%}  (n={known})"
+        layout.addWidget(label(summary, "muted", True))
         columns = [
             ("started", "Bắt đầu"),
             ("area", "Area"),
             ("status", "Trạng thái"),
+            ("result", "Kết quả"),
             ("wall_s", "Tổng (s)"),
             ("settled_ore", "Ore"),
             ("ore_min", "Ore/phút"),
@@ -947,6 +971,10 @@ class Window(QMainWindow):
         for i, record in enumerate(data):
             for j, (key, _) in enumerate(columns):
                 value = record.get(key) or "—"
+                if key == "result":
+                    value = {"clear": "Clear", "defeat": "Defeat"}.get(
+                        value, self.t("Chưa rõ")
+                    )
                 if key == "status":
                     value = self.t(states.get(value, value))
                 if key == "started":
@@ -1462,7 +1490,16 @@ class Window(QMainWindow):
         self.collect.setChecked(collecting)
         self.collect.parentWidget().setEnabled(collecting or not active)
         self.export_btn.setEnabled(not active and not self.exporting)
-        self.saved_count.setText(self.t("Ảnh trong phiên") + " · " + str(snap["saved"]))
+        self.saved_count.setText(
+            self.t("Ảnh trong phiên")
+            + " · "
+            + str(snap["saved"])
+            + (
+                f"  ⚠ ≥ {self.current.capacity_alert}%"
+                if self.current.capacity_alert
+                else ""
+            )
+        )
         self.sample_status.setText(
             self.t("Chỉ lưu trong phiên này" if collecting else "Đã tắt lưu ảnh")
         )

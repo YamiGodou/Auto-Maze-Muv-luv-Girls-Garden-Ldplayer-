@@ -1,5 +1,19 @@
 # MazePilot · Changelog
 
+## v0.7.5 · Windows x64
+
+### English
+
+- Classic and Smart remember LvMAX per profile and device for up to ten more runs or 24 hours. Reset in Spend Ore after switching accounts.
+- Added estimated run outcomes, rates for known completed results and backward-compatible CSV migration. Unknown results are excluded from rates.
+- Added 80% and 95% sample storage alerts and faster initial SKIP polling in Performance. No new AI model or paid API.
+
+### Tiếng Việt
+
+- Classic và Smart nhớ LvMAX theo hồ sơ và thiết bị tối đa 10 lượt tiếp theo hoặc 24 giờ. Xóa bộ nhớ trong Tiêu Ore khi đổi tài khoản.
+- Thêm kết quả ước tính, tỷ lệ trên các lượt hoàn tất đã phân loại và chuyển đổi CSV cũ. Loại lượt chưa rõ khỏi mẫu tính tỷ lệ.
+- Cảnh báo ảnh mẫu ở 80% và 95%, tăng nhịp tìm SKIP đầu trận trong Performance. Chưa thêm mô hình AI hay API trả phí.
+
 ## v0.7.4 · Windows x64
 
 ### English

@@ -176,6 +176,7 @@ class Pilot:
         self.runs = self.earned = self.purchases = 0
         self.verified = self.finishing = self.pending_quit = False
         self.reward = self.last_purchase = None
+        self.maxed = {}
         self.skipped = set()
         self.skip_count = 0
         self.last_skip = 0.0
@@ -572,6 +573,8 @@ class Pilot:
             return Action(
                 "done", f"Hoàn tất Tune-up · còn {ore} Ore", (1164, 664), ore, 2
             )
+        if self.maxed and all(k in self.maxed or k in self.skipped for k in self.queue):
+            return Action("done", f"Hết lựa chọn · còn {ore} Ore", (1164, 664), ore, 2)
         if not s.multiplier_ready():
             return Action("max", "Đổi hệ số mua sang MAX", (1242, 124))
         group = s.tab(SIDE)
@@ -582,7 +585,7 @@ class Pilot:
             return Action("wait", "Tune-up · chưa rõ tab")
         s.details.update(group=GROUPS[group], tab=tab)
         for key in self.queue:
-            if key in self.skipped:
+            if key in self.skipped or key in self.maxed:
                 continue
             section, sub, slot = map(int, key)
             if group != section:
@@ -722,6 +725,12 @@ class Pilot:
             self.last_purchase = a.value[1]
         if a.code == "skip_item":
             self.skipped.add(a.value)
+            if (
+                a.value in ITEMS
+                and a.value[0] != "0"
+                and a.title.startswith("LvMAX · ")
+            ):
+                self.maxed[a.value] = [11, time.time() + 86400]
         if a.code in ("complete", "discard", "start"):
             self.pending_quit = False
         if a.code == "done":
@@ -734,3 +743,8 @@ class Pilot:
             self.verified = True
             self.finishing = False
             self.skipped.clear()
+            self.maxed = {
+                k: [ttl - 1, expiry]
+                for k, (ttl, expiry) in self.maxed.items()
+                if ttl > 1 and expiry > time.time()
+            }

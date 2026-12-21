@@ -1,6 +1,7 @@
 """Portable automation sessions. Each session owns a worker, reader and ADB target."""
 
 import csv
+import hashlib
 import json
 import re
 import subprocess
@@ -20,7 +21,7 @@ from device import Device
 from language import translate
 from metrics import Metrics, append_run
 from smart import RULESET
-from strategy import DEFAULT, INTERVALS, Action, Pilot, next_delay, validate
+from strategy import DEFAULT, INTERVALS, ITEMS, Action, Pilot, next_delay, validate
 from vision import ROOT, Reader, Screen
 from watchdog import LAUNCHERS, TransitionGuard, Watchdog, backoff
 
@@ -88,6 +89,8 @@ class Session:
         self.slots = slots
         self.lock = threading.RLock()
         # Consent never enters a settings file, cloned profile or session log.
+        self.capacity_alert = 0
+        self.cache_path = self.pref.with_suffix(".lvmax.json")
         self.consent = threading.Event()
         self.dataset = Dataset(self.root, key)
         self.stop = threading.Event()
@@ -142,6 +145,43 @@ class Session:
                 with path.open("a", encoding="utf-8") as f:
                     f.write(stamp + translate(msg, self.language) + "\n")
 
+    def load_maxed(self, serial):
+        self.cache_target = hashlib.sha256(target_key(serial).encode()).hexdigest()
+        try:
+            data = json.loads(self.cache_path.read_text("utf-8"))
+            if data["device"] == self.cache_target:
+                now = time.time()
+                return {
+                    key: [ttl, end]
+                    for key, (ttl, end) in data["items"].items()
+                    if key in ITEMS
+                    and key[0] != "0"
+                    and type(ttl) is int
+                    and 1 <= ttl <= 11
+                    and now < end <= now + 86400
+                }
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            pass
+        return {}
+
+    def save_maxed(self, pilot):
+        try:
+            save_json(
+                self.cache_path, {"device": self.cache_target, "items": pilot.maxed}
+            )
+        except OSError:
+            self.log("LvMAX · Cache I/O error")
+
+    def check_capacity(self, cfg):
+        used = self.dataset.used
+        if not isinstance(used, int):
+            return
+        level = int(100 * used / (cfg["limit_mb"] * 1024**2))
+        for mark in (80, 95):
+            if self.capacity_alert < mark <= level:
+                self.capacity_alert = mark
+                self.log(f"Data Collection ≥ {mark}%")
+
     def sample(self, kind, frame, now, device, game, cfg, verified=None):
         """A collection error must never cause an input retry or change the plan."""
         if (
@@ -161,6 +201,7 @@ class Session:
                 self.log("Đã đạt giới hạn ảnh. Dừng lưu mẫu.")
             elif result == "saved":
                 self.stats["saved"] += 1
+                self.check_capacity(cfg)
         except (OSError, cv2.error, subprocess.TimeoutExpired):
             self.consent.clear()
             self.log("Không lưu được ảnh mẫu. Đã tắt lưu ảnh.")
@@ -277,6 +318,10 @@ class Session:
         else:
             return
         dry = cfg["dry"]
+        self.capacity_alert = 0
+        if not dry and cfg["spend"]:
+            pilot.maxed = self.load_maxed(serial)
+            self.log(f"LvMAX · Cache · {len(pilot.maxed)}")
         self.log(
             "Chỉ quan sát · không gửi thao tác" if dry else "Tự động · F10 để dừng"
         )
@@ -311,6 +356,7 @@ class Session:
         last_launcher = None
         restarting = False
         candidate_sample = None
+        banner = None
         transition = TransitionGuard()
 
         def fail(msg):
@@ -659,7 +705,13 @@ class Session:
                     # extended loading and long battles, even in Performance mode.
                     if a.code == "battle" and cfg["skip"] and pilot.skip_count < 3:
                         delay = (
-                            max(active_delay, 0.25)
+                            max(
+                                active_delay,
+                                0.15
+                                if cfg["performance"] == "performance"
+                                and not pilot.skip_count
+                                else 0.25,
+                            )
                             if now - progress < 6
                             else battle_delay
                         )
@@ -826,6 +878,21 @@ class Session:
                     self.log("Smart · đã nhận diện lại, tiếp tục")
                     watching = False
                 progress = time.monotonic()
+                if a.code in ("route", "start", "complete"):
+                    banner = None
+                elif a.code == "battle_end":
+                    banner = (
+                        s.gray[:200, :].copy()
+                        if hasattr(s.gray, "shape") and isinstance(s.gray.shape, tuple)
+                        else None
+                    )
+                elif a.code == "results" and metrics.active is not None:
+                    # Optional statistics must never interrupt a committed tap.
+                    with suppress(RuntimeError, cv2.error, ValueError):
+                        result = s.run_result(banner)
+                        if result in ("clear", "defeat"):
+                            metrics.active["result"] = result
+                    self.log("Search Results · " + metrics.active["result"])
                 outcome = metrics.record(
                     pilot, a, progress, balance, s.details.get("relic_method")
                 )
@@ -842,6 +909,11 @@ class Session:
                 if a.code == "start" and (pilot.home_used or pilot.auto_used):
                     self.log("Phục hồi thành công · đã gửi Explore")
                 pilot.commit(a, s)
+                if cfg["spend"] and (
+                    a.code == "complete"
+                    or (a.code == "skip_item" and a.value in pilot.maxed)
+                ):
+                    self.save_maxed(pilot)
                 preview = None
                 self.log(a.title)
                 if outcome == "quick":

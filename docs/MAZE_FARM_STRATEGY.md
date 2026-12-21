@@ -45,6 +45,12 @@ Tune-up phân biệt nhóm và tab theo món đang xét để tránh khóa nhầ
 - Ghép hành động với loại màn đã nhận diện. Cùng nút Leave trên màn chọn hỗ trợ, danh sách hỗ trợ và [Shop giữa lượt](GAME_KNOWLEDGE.md#core) là ba hành động khác nhau. Đối chiếu bố cục, Status và Leave đang sáng, dùng OCR cục bộ khi nhãn không khớp mẫu. Hai khung liên tiếp phải khớp loại, điểm chạm và nội dung vùng bảng. Khi thấy màn kế tiếp, kiểm tra hành động mới theo quy tắc của màn đó.
 - Nếu vẫn là hành động vừa gửi, chỉ thử lại Leave khi bật khôi phục, đã qua ít nhất 4 giây và bảng vẫn khớp ảnh thu nhỏ trước lần chạm. Ghi một lần thử phục hồi, tối đa một lần thử lại. Không mở lại chuỗi A → B → A khi chưa có mốc tiến triển. Nếu vẫn kẹt, theo dõi theo giới hạn ở trên. Không dùng ngoại lệ này cho Leave của Event, Prepare, Purchase hoặc Tune-up.
 
+### Đo và tối ưu v0.7.5
+
+Hai khung thống nhất LvMAX trước khi nhớ món ngoài Daily. Lưu theo hồ sơ và mã băm thiết bị. Kiểm tra lại sau 10 lượt tiếp theo hoặc 24 giờ. Không tự sắp xếp lại hàng mua. Theo dõi first_buy_s, tune_to_end_s, ore_min và số dư cuối. Đối chiếu các nhóm cùng Area, đội và danh sách mua.
+
+Kết quả là ước tính. Hai chế độ đọc Progress phải trùng nhau. Đủ tiến độ và không phát hiện DEFEAT cho Clear. Thiếu tiến độ kèm DEFEAT đọc trùng hai lần cho Defeat. Còn lại unknown. Tỷ lệ trong lịch sử tính riêng trên complete có kết quả rõ. Kiểm tra cả số unknown để tránh diễn giải sai.
+
 ## 1. Mục tiêu và phạm vi
 
 Tối đa hóa lượng Tatsumiya Ore thực nhận và có thể sử dụng mỗi phút khi farm Area đã clear. Duy trì khả năng chạy liên tiếp, đo cả thời gian và phần Ore bỏ phí. Giữ chức năng đã có, tôn trọng Area và danh sách mua của người chơi. Chỉ dùng cách tương tác được game cho phép, không sửa dữ liệu game, vượt cơ chế chống tự động hóa hoặc tự mua bằng tiền tệ cao cấp.

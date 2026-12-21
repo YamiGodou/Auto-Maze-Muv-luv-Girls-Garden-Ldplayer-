@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**v0.7.4 Windows x64** · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D18](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
+**v0.7.5 Windows x64** · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
 
 Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
@@ -58,6 +58,16 @@ Bảng phản ánh **v0.6 và chế độ Classic**, chưa hàm ý đã thử th
 | Phát lại bản đồ bằng v0.5.1 | 33 ảnh từ hai ZIP Route và 9 bản đồ từ hai ZIP Boss. 78/78 nhãn ô, vị trí SELECT và hành động trên 42/42 ảnh đều khớp. Thử lại trên bản thu nhỏ 720p cho cùng kết quả. Xem [bằng chứng D2](GAME_KNOWLEDGE.md#routes). | Có ảnh cho 39/42 bước chọn đường trong log, ba bước có cả ảnh chọn và ảnh vào. Thiếu ảnh ở lượt 1 bước 1 và 3, lượt 2 bước 1. Chưa có Unknown, Random hoặc Craft trong cột SELECT. Đây là kiểm tra tĩnh trên mẫu do app lưu, chưa chứng minh độ chính xác khi chạy thật hoặc hiệu quả farm. |
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
+
+<a id="stable075"></a>
+
+### v0.7.5 · LvMAX và kết quả
+
+- Linux đạt 140/140. Windows qua Wine đạt 139/140, bỏ qua test_redirected_category vì môi trường không tạo được liên kết thư mục.
+
+- Đã triển khai [D19](DECISIONS.md). Bộ nhớ trong config theo hồ sơ, cột result trong logs/runs.csv, cảnh báo dung lượng và nhịp kiểm tra SKIP đầu trận Performance từ 250 xuống 150 ms trong cửa sổ 6 giây trước lần bấm đầu. Không thay khoảng cách thử lại hay giới hạn số lần.
+- Đối chứng trước nâng cấp, 9 lượt Area 100 trong phiên 18:48:20. Từ số dư đầu tới về sảnh mất 632 giây trên 3121,7 giây. Phát lại chuỗi LvMAX bằng Pilot bỏ qua 119/139 lần kiểm tra trùng. Chưa đo thời gian tiết kiệm trên máy thật.
+- Phát lại Search Results đủ tiến độ đọc đúng 15/15. Đã thử chữ DEFEAT tổng hợp, kiểm tra tín hiệu mâu thuẫn, hồ sơ khác, hết hạn lượt và CSV cũ. Cần đối chiếu ảnh thua thật và xác minh hiệu quả qua đêm, nhất là tỷ lệ chưa rõ. Không suy ra xác suất thắng từ số lần về sảnh.
 
 <a id="stable074"></a>
 

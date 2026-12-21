@@ -26,6 +26,10 @@ SMART_HELP = [
     ],
 ]
 EN = {
+    "Xóa nhớ LvMAX": "Reset LvMAX cache",
+    "Đã xóa nhớ LvMAX": "LvMAX cache cleared",
+    "Kết quả": "Result",
+    "Chưa rõ": "Unknown",
     "Treo máy qua đêm": "Overnight Mode",
     "Dùng mục tiêu An toàn. Bật khôi phục để tự nối lại ADB khi mất kết nối lâu.": "Uses Safe. Enable recovery to reconnect ADB after long outages.",
     "Qua đêm ưu tiên An toàn. Tắt để dùng lại mục tiêu đã chọn.": "Overnight uses Safe. Turn it off to restore your selected goal.",
@@ -158,7 +162,7 @@ EN = {
     "Giao diện tối": "Dark mode",
     "Giao diện đen": "Night mode",
     "Xuống khay": "Minimize to tray",
-    "v0.7.4     •     F10 dừng tất cả": "v0.7.4     •     F10 stops all",
+    "v0.7.5     •     F10 dừng tất cả": "v0.7.5     •     F10 stops all",
     "Lưu thiết lập": "Save settings",
     "Chỉ quan sát": "Observe only",
     "Chỉ đọc màn hình và ghi thao tác dự kiến. Không gửi lệnh chạm.": "Read the screen and log proposed actions without tapping.",

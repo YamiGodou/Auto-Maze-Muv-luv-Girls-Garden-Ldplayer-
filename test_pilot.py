@@ -33,6 +33,19 @@ def reward_overlay():
 
 
 class Policy(unittest.TestCase):
+    def test_run_result_needs_evidence(self):
+        r = Mock()
+        s = Screen(np.zeros((720, 1280, 3), np.uint8), r)
+        banner = s.gray[:200]
+        for reads, expected in [
+            (["0/15", "0/15", "DEFEAT", "DEFEAT"], "defeat"),
+            (["0/15", "0/15", "VICTORY"], "unknown"),
+            (["15/15", "15/15", "DEFEAT", "DEFEAT"], "unknown"),
+            (["15/15", "1/15"], "unknown"),
+        ]:
+            r.read.side_effect = reads
+            self.assertEqual(s.run_result(banner), expected)
+
     def test_daily_disk_unit(self):
         for key, x in [("020", 552), ("030", 706)]:
             p = Pilot({"items": [key]})
@@ -1056,6 +1069,7 @@ class Replay(unittest.TestCase):
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0]["status"], "complete")
         self.assertEqual(history[0]["results_ore"], "1118")
+        self.assertEqual(history[0]["result"], "clear")
         self.assertEqual(history[0]["purchases"], "3")
         self.assertEqual(session.stats["earned"], int(history[0]["settled_ore"]))
         self.assertEqual(session.stats["measured"], 1)
