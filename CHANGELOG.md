@@ -1,5 +1,21 @@
 # MazePilot · Changelog
 
+## v0.8 · Windows x64
+
+### English
+
+- Classic and Smart check consecutive unavailable Daily items together on the same tab. A changed batch needs a new confirmation. Purchases keep their priority and Daily is checked again next run.
+- Offline Hybrid AI helps read RELIC OBTAINED and RELIC LOST. On an uncertain title, a small CPU classifier can request a second OCR pass. A prediction alone cannot trigger a tap. No setup, upload or paid API.
+- Unknown run results include progress and defeat-check diagnostics in the log. Zero Ore alone does not prove defeat.
+- Extract into a new folder and copy only config/ from the previous version. Back up logs separately. Live LDPlayer validation pending.
+
+### Tiếng Việt
+
+- Classic và Smart kiểm tra chung các món Daily liên tiếp chưa mua được trên cùng tab. Khi nhóm thay đổi, app xác nhận lại. Giữ thứ tự mua và kiểm tra lại Daily ở lượt kế tiếp.
+- Hybrid AI Offline hỗ trợ đọc RELIC OBTAINED và RELIC LOST. Khi tiêu đề chưa rõ, mô hình nhỏ chạy trên CPU có thể yêu cầu OCR đọc lại. App không bấm chỉ dựa vào dự đoán. Không cần thiết lập, tải ảnh lên hay trả phí API.
+- Với kết quả chưa rõ, nhật ký bổ sung tiến độ và trạng thái kiểm tra Defeat. Riêng số dư 0 Ore chưa đủ kết luận thua.
+- Giải nén vào thư mục mới và sao chép riêng config/ từ bản cũ. Sao lưu logs riêng. Chưa kiểm thử trực tiếp trên LDPlayer.
+
 ## v0.7.5 · Windows x64
 
 ### English

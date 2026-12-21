@@ -125,6 +125,29 @@ def digits(patch, threshold, height):
     return (int(text) if text else None), len(boxes)
 
 
+# Nearest-centroid model fitted to 4 cropped English title masks.
+# 32 x 6 area averages per class, no background, account or reward pixels.
+_TITLE_MEANS = tuple(
+    np.frombuffer(base64.b64decode(data), np.uint8).reshape(6, 32)
+    for data in (
+        "8/Fs+uNlAAJu6+0bOerKg+115vtz7uhwlQpu1fqY/+GfXJ5yLXwADJx2LwZkVJ52Q4g4oU5xjpSqUYCaO2lioZhOn7pUfQASpkAAAGYXfYminQZ/PmeGm4uahcSPXid9//+DulJ9ABKnQAAAZhd9hYmWBn8+//+cfZ2Sx45eJ32EoEpyJIpDHpxzIgNhUJ12QIsFfT5Jbpx9ULGdQGVkn3dOdv/pof+ndfX8Hjv30Y7/lQBhODdZgnoLmuf/nv/q",
+        "+v/wQP//xJsAAAKErv//YQCGFQAAof//TNb/9Vv///+dIIFehyAZpQAAA6KwICAKAIsaAACpIE92ryBXMCK4IKowi2bapy6lAAADoqUAAAAAixoAAJUAMHXXj4sMAKUA+fXrTMOPLqUAAAOipQAAAACLGgAAngAwdWePvjoApQCXJLs6mVA6p1BQKqKzUFAOAIthUCyhUHFyjVCZOgClAHAAkEfr/7mN//p3epvPz04Acc/PjpHPzzmxz88gAIYA",
+    )
+)
+
+
+def hybrid_title(ink):
+    """Correlation to learned class means. Abstain on weak or ambiguous matches."""
+    tile = cv.resize(ink, (32, 6), interpolation=cv.INTER_AREA)
+    scores = [
+        float(cv.matchTemplate(tile, ref, cv.TM_CCOEFF_NORMED)[0, 0])
+        for ref in _TITLE_MEANS
+    ]
+    if max(scores) < 0.90 or abs(scores[0] - scores[1]) < 0.25:
+        return None
+    return ("RELICOBTAINED", "RELICLOST")[int(scores[1] > scores[0])]
+
+
 class Reader:
     def __init__(self):
         self.api = tesserocr.PyTessBaseAPI(path=str(ROOT / "tessdata"), lang="eng")
@@ -745,23 +768,34 @@ class Screen:
             padded, mode=7, chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ", scale=3
         )
         text = "".join(text.upper().split())
-        if any(
-            k in text
-            for k in (
-                "SELECT",
-                "CHOOSE",
-                "BUY",
-                "CONFIRM",
-                "PURCHASE",
-                "DISCARD",
-                "CANCEL",
-            )
-        ):
+        controls = (
+            "SELECT",
+            "CHOOSE",
+            "BUY",
+            "CONFIRM",
+            "PURCHASE",
+            "DISCARD",
+            "CANCEL",
+        )
+        if any(k in text for k in controls):
             self.details["relic_check"] = "controls"
             return False
         if text == expected:
             self.details["relic_method"] = "ocr"
             return True
+
+        # The model can request a second OCR pass, never authorize a tap.
+        if hybrid_title(ink) == expected:
+            retry = self.ocr.read(
+                padded, mode=13, chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ", scale=2
+            )
+            retry = "".join(retry.upper().split())
+            if any(k in retry for k in controls):
+                self.details["relic_check"] = "controls"
+                return False
+            if retry == expected:
+                self.details["relic_method"] = "hybrid+ocr"
+                return True
 
         # No fuzzy matching arbitrary words. Check letter spacing and the
         # inactive layer underneath before accepting a noisy or novel heading.
@@ -926,9 +960,13 @@ class Screen:
 
     def run_result(self, banner):
         pair = self.run_progress()
+        self.details["result_progress"] = pair or "OCR?"
         if pair:
             current, total = pair
             defeat = banner is not None and self.defeat_banner(banner)
+            self.details["result_defeat"] = (
+                defeat if banner is not None else "no banner"
+            )
             if current == total and not defeat:
                 return "clear"
             if current < total and defeat:

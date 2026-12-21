@@ -893,9 +893,18 @@ class Session:
                         if result in ("clear", "defeat"):
                             metrics.active["result"] = result
                     self.log("Search Results · " + metrics.active["result"])
+                    if metrics.active["result"] == "unknown":
+                        self.log(
+                            "Progress · "
+                            + str(s.details.get("result_progress", "?"))
+                            + " · DEFEAT · "
+                            + str(s.details.get("result_defeat", "?"))
+                        )
                 outcome = metrics.record(
                     pilot, a, progress, balance, s.details.get("relic_method")
                 )
+                if len(a.daily_batch) > 1:
+                    self.log(f"Daily · {len(a.daily_batch)} × unavailable")
                 if a.code == "prepare":
                     self.log("Đã khóa Prepare · chờ Quest Preparation")
                 if a.code in ("relic_obtained", "close_result"):

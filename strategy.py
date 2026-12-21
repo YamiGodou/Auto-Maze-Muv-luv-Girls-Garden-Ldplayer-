@@ -140,6 +140,7 @@ class Action:
     point: tuple = ()
     value: object = None
     delay: float = 1.1
+    daily_batch: tuple = ()
 
 
 def next_delay(mode, action):
@@ -604,6 +605,26 @@ class Pilot:
                 return Action(
                     "buy", f"{ITEMS[key]} · có {ore} Ore", button, (key, ore), 2.2
                 )
+            # Only group consecutive, visible Daily rows. The entire action
+            # (including balance and states) must agree on two frames.
+            if section == 0 and state in ("disabled", "unavailable"):
+                batch = [(key, state)]
+                for other in self.queue[self.queue.index(key) + 1 :]:
+                    if other in self.skipped or other in self.maxed:
+                        continue
+                    if other[:2] != key[:2]:
+                        break
+                    other_state, _ = s.item_state(int(other[2]))
+                    if other_state not in ("disabled", "unavailable"):
+                        break
+                    batch.append((other, other_state))
+                return Action(
+                    "skip_item",
+                    "Không mua được · " + ITEMS[key],
+                    value=key,
+                    delay=0.05,
+                    daily_batch=tuple(batch),
+                )
             return Action(
                 "skip_item",
                 ("LvMAX · " if state == "LvMAX" else "Không mua được · ") + ITEMS[key],
@@ -725,6 +746,7 @@ class Pilot:
             self.last_purchase = a.value[1]
         if a.code == "skip_item":
             self.skipped.add(a.value)
+            self.skipped.update(key for key, _ in a.daily_batch)
             if (
                 a.value in ITEMS
                 and a.value[0] != "0"

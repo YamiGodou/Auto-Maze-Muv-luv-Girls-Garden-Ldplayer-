@@ -33,6 +33,58 @@ def reward_overlay():
 
 
 class Policy(unittest.TestCase):
+    def test_daily_batch(self):
+        for smart in (True, False):
+            p = Pilot(
+                {
+                    "smart": smart,
+                    "items": ["000", "001", "002", "003", "010"],
+                    "extra": False,
+                }
+            )
+            s = Mock()
+            s.ore.return_value = 60
+            s.tab.return_value = 0
+            states = ["disabled", "unavailable", "active", "disabled"]
+            s.item_state.side_effect = lambda slot, states=states: (
+                states[slot],
+                (594, 233),
+            )
+            a = p.tune(s)
+            self.assertEqual(
+                a.daily_batch, (("000", "disabled"), ("001", "unavailable"))
+            )
+            self.assertFalse(p.skipped)
+            states[1] = "unknown"
+            self.assertNotEqual(a, p.tune(s))
+            states[1] = "unavailable"
+            p.commit(a)
+            self.assertEqual(p.tune(s).code, "buy")
+            self.assertFalse(p.maxed)
+            p.commit(Action("complete", ""))
+            self.assertFalse(p.skipped)
+            states[2] = "disabled"
+            self.assertEqual(len(p.tune(s).daily_batch), 4)
+
+    def test_hybrid_requires_ocr(self):
+        from vision import _TITLE_MEANS, hybrid_title
+
+        for tile, name in zip(_TITLE_MEANS, ("RELICOBTAINED", "RELICLOST")):
+            self.assertEqual(hybrid_title(tile), name)
+        self.assertIsNone(hybrid_title(np.zeros((20, 235), np.uint8)))
+        with patch("vision.hybrid_title", return_value="RELICOBTAINED"):
+            for second, ok in [("RELIC OBTAINED", True), ("BUY", False)]:
+                reader = Mock()
+                reader.read.side_effect = ["OTHER", second]
+                s = Screen(reward_overlay(), reader)
+                self.assertEqual(s.relic_popup(), ok)
+                if ok:
+                    self.assertEqual(s.details["relic_method"], "hybrid+ocr")
+            reader = Mock()
+            reader.read.return_value = "SELECT"
+            self.assertFalse(Screen(reward_overlay(), reader).relic_popup())
+            self.assertEqual(reader.read.call_count, 1)
+
     def test_run_result_needs_evidence(self):
         r = Mock()
         s = Screen(np.zeros((720, 1280, 3), np.uint8), r)

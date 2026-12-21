@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**v0.7.5 Windows x64** · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
+**v0.8 Windows x64** · [Daily và Hybrid AI](#stable08) · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
 
 Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
@@ -59,9 +59,20 @@ Bảng phản ánh **v0.6 và chế độ Classic**, chưa hàm ý đã thử th
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
 
+<a id="stable08"></a>
+
+### v0.8 · Daily và Hybrid AI
+- Kiểm thử tự động Linux đạt 142/142, gồm kiểm tra nhóm Daily, phủ quyết nút giao dịch và xác minh lại bằng OCR.
+
+- Xem D20 và CHANGELOG. Kiểm tra lại thời gian Tune-up khi đã hết Daily trên cùng hồ sơ. Hai lượt cuối bản trước mất 38,95 và 36,64 giây. Chưa đo v0.8 trên LDPlayer.
+- Mô hình tâm lớp dùng 4 vùng tiêu đề từ 3 ảnh. Ba vùng từ 3 ảnh khác đều được phân lớp đúng. Phát lại 6 ảnh gốc thành công, một lần đọc lại khớp chữ thay cho suy luận qua khoảng cách. Không tăng số ảnh xử lý được trên bộ này. Từ chối 240 tiêu đề âm tính tổng hợp. Riêng phân lớp 900 lần trên Linux có trung vị 0,041 ms và P95 0,121 ms, chưa gồm OCR.
+- Cần ảnh thực tế khi thua. Giữ unknown nếu thiếu bằng chứng, không thay đổi CSV cũ.
+
 <a id="stable075"></a>
 
 ### v0.7.5 · LvMAX và kết quả
+
+- LDPlayer, log và CSV v0.7.5 ngày 21/12/2026 từ 09:34, Performance. Mỗi Area có thêm một lượt stopped do người dùng bấm dừng để chuyển Area và xuất log, loại khỏi phép tính. Area 200 có 6 lượt complete đều unknown, 0 Ore, không có thao tác SKIP. Cần ảnh trận và Search Results để đối chứng. Area 100 Smart có 6 lượt complete được app đọc Clear, 7.632 Ore đầu Tune-up trong 2.038,64 giây, 224,62 Ore/phút. Ba lượt cuối ghi xác nhận bỏ tổng 3.162 Ore. Người dùng xác nhận đã mua hết Daily và nâng tối đa cả ba nhóm còn lại. Xem K23 trong GAME_KNOWLEDGE.md.
 
 - Linux đạt 140/140. Windows qua Wine đạt 139/140, bỏ qua test_redirected_category vì môi trường không tạo được liên kết thư mục.
 

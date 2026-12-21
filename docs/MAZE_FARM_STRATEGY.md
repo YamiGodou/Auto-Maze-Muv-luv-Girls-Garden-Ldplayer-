@@ -232,3 +232,7 @@ Danh sách **chưa nghiệm thu** cho chiến thuật mới. Dùng trạng thái
 2. Thử quy tắc và cấu hình độc lập, dùng lại bộ nhận diện, giữ trạng thái thiếu dữ liệu và chạy quan sát khi chưa đủ bằng chứng.
 3. Tích hợp lần lượt Event, Relic, Shop, thống kê và kiểm tra kết quả. Auto Area và thay đổi Tune-up cần phạm vi được duyệt riêng.
 4. Báo tệp thay đổi, mức xác minh, kết quả kiểm thử và danh sách thử thật. Xem [lộ trình](ROADMAP.md) để biết điều kiện chuyển giai đoạn.
+
+### Daily v0.8
+
+Chỉ gom các món liên tiếp cùng tab có trạng thái disabled hoặc unavailable trên hai khung nhất quán. Gặp món có thể mua, trạng thái chưa rõ hoặc tab khác thì kết thúc nhóm. Không đảo thứ tự, không ghi LvMAX từ Daily. Đối chiếu thời gian Tune-up và số lượt mua theo cùng điều kiện trước khi mở rộng.

@@ -148,3 +148,8 @@ Các liên kết được chuyển từ tài liệu v1.0 người dùng cung c�
 ## Tune-up · Daily bổ sung
 
 **VERIFIED** · Hai ảnh kèm báo cáo vòng lặp v0.7.2, 1920 × 1080. Ở ×1 với 40 Ore, Disk hiển thị Update Disc giá 40, Purchase sáng và giới hạn 2/2. Unit hiển thị Update Unit giá 50, Purchase tối và giới hạn 1/1. Chưa xác minh giá MAX, kết quả mua hoặc điều kiện mở khóa. Không dùng giá trên ảnh làm ngưỡng cố định.
+
+### K23 · LDPlayer ngày 21/12/2026, v0.7.5 từ 09:34
+
+- VERIFIED trong phiên theo xác nhận của người chơi đối chiếu log và CSV. Cố ý thua ngay trận đầu ở Area 200 chưa Clear, SKIP tối. Sáu lượt hoàn tất đều không gửi SKIP và ghi 0 Ore. Người chơi xác nhận ở cuối phiên Area 100 đã nâng tối đa Type Gear, Mining, Artifacts và mua hết Daily.
+- HYPOTHESIS nếu suy rộng thành quy luật cho mọi Area. Chưa có ảnh xác minh vị trí chữ DEFEAT. Không dùng riêng trạng thái SKIP hay số Ore để gán kết quả.

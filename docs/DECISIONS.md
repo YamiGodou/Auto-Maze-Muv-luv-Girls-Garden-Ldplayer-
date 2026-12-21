@@ -23,10 +23,11 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 | D17 | Chốt cải thiện Smart khi kẹt và phân nhóm danh mục Tune-up, bổ sung Disk và Unit. | Giữ thứ tự ưu tiên đã lưu và quyền mua thêm. Tách việc đọc lại Event khỏi việc cho phép chọn dòng đầu. |
 | D18 | Chốt v0.7.4 xử lý chuyển màn chậm và dừng sau Tune-up. Dùng lại nhận diện Event dự phòng trong Classic. | Giữ cách chọn hàng đầu, giới hạn thao tác và kiểm tra giao dịch. |
 | D19 | Chốt v0.7.5 tối ưu Tune-up, thống kê kết quả, dung lượng ảnh và SKIP. | Giữ ưu tiên mua. Bộ nhớ có giới hạn và có thể xóa. Chỉ tính tỷ lệ khi có bằng chứng. Hybrid AI vẫn cần đánh giá riêng. |
+| D20 | Chốt v0.8 cho Hybrid AI Offline và tối ưu Tune-up. Dùng bộ phân loại tiêu đề cục bộ để yêu cầu OCR kiểm tra lại. | Không cấp quyền bấm cho dự đoán đơn lẻ. Không nhớ Daily qua lượt vì nút tối có thể do thiếu Ore. |
 
 ## Chưa có quyết định thay thế
 
 - Mô hình bổ sung cho popup vẫn ở mức đề xuất theo D03 và D08.
 - Khi tắt tự mua, có dừng hẳn ở Tune-up như đề xuất hay giữ luồng Done hiện tại. Cách xử lý số dư khi đã hết danh sách cũng cần quyết định riêng.
 - Chưa duyệt tự đổi Area, tự bỏ lượt, thay cách chọn của Classic, mua trong Shop giữa lượt hoặc dùng Craft. Cũng chưa duyệt bật mặc định bất kỳ chế độ thử nào.
-- Chưa chọn mô hình mới, ngưỡng hiệu năng bắt buộc hay lịch phát hành. Các mốc [lộ trình](ROADMAP.md) là đề xuất.
+- Ngoài D20, chưa chọn mô hình khác, ngưỡng hiệu năng bắt buộc hay lịch phát hành. Các mốc [lộ trình](ROADMAP.md) là đề xuất.
