@@ -151,8 +151,8 @@ def next_delay(mode, action):
     quick = {
         "start": 0.35,
         "skip": 0.30,
-        "route": 0.30,
-        "battle_end": 0.30,
+        "route": 0.22,
+        "battle_end": 0.22,
         "buy": 0.50,
         "max": 0.35,
         "done": 0.50,

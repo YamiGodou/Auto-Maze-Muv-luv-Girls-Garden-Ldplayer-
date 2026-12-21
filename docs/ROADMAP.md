@@ -80,8 +80,6 @@ Xem xét nhập/xuất cấu hình có kiểm tra, hỗ trợ nâng cấp, thôn
 
 **Mục tiêu nghiệm thu đề xuất**. Thử dài hạn 100 lượt không can thiệp, công bố điều kiện thử, số lượt thực tế, lỗi, tỷ lệ kết quả và chi phí tài nguyên. Đây là mục tiêu kiểm chứng độ ổn định, chưa phải cam kết 100 lượt thắng hoặc kết quả đã đạt.
 
-## Bản kế tiếp sau v0.8 · Biểu tượng ứng dụng
+## Sau v0.8.1
 
-Người dùng đã chọn ảnh chibi tóc vàng cầm bản đồ, viền xanh và chữ MGG. Ảnh chỉ hiển thị trong hội thoại, cần PNG gốc trước khi đóng gói. Dùng ảnh này cho `app.ico` nhúng vào EXE và biểu tượng mặc định của cửa sổ, khay hệ thống.
-
-Đề xuất cho phép thay `config/icon.png` rồi mở lại app. Nếu ảnh thiếu hoặc lỗi thì dùng mặc định. Viết hướng dẫn README tiếng Anh trước, tiếng Việt sau, gồm cách khôi phục và đổi biểu tượng shortcut Windows. Tệp tùy chỉnh không thay đổi icon nhúng trong EXE. Chưa triển khai trong v0.8.
+Đã tích hợp [icon tùy chỉnh và hỗ trợ TURN](PROJECT_STATE.md#stable081). Đo tỷ lệ cần bấm SKIP lần hai trên LDPlayer cùng Area, đội và chế độ. Đối chiếu các dòng Hybrid · TURN với ảnh thực tế nếu có. Tiếp tục kiểm tra các trường hợp nút tối trước khi cân nhắc điều chỉnh ngưỡng.

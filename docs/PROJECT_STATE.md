@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**v0.8 Windows x64** · [Daily và Hybrid AI](#stable08) · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
+**v0.8.1 Windows x64** · [TURN và icon](#stable081) · [Daily và Hybrid AI](#stable08) · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
 
 Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
@@ -59,9 +59,17 @@ Bảng phản ánh **v0.6 và chế độ Classic**, chưa hàm ý đã thử th
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
 
+<a id="stable081"></a>
+
+### v0.8.1 · TURN và icon
+
+- Mẫu một lớp từ 22 ảnh Battle và Boss Battle. Giữ bước kiểm tra nút SKIP, chỉ xét thêm chữ TURN trong phạm vi 8 px sau khi cách cũ thất bại. Bộ đối chiếu 21 ảnh khác có 21/21 nhận đúng trên ảnh gốc. Mô phỏng nền sáng dịch chữ 5 px được 19/21, từ chối 21/21 khi làm tối nút. Chưa kiểm thử trên LDPlayer.
+- Sau Route và Battle End giảm khoảng chờ trước khi kiểm tra từ 300 xuống 220 ms ở Performance và từ 480 xuống 352 ms ở Balanced. Giữ xác nhận hai ảnh. Xem README về icon và CHANGELOG về đọc lại Achievements.
+
 <a id="stable08"></a>
 
 ### v0.8 · Daily và Hybrid AI
+- Thử độ ổn định khi đã mua hết (D21), LDPlayer 21/12/2026 23:23:28 đến 22/12 00:15:54, Smart S2 Balanced Area 100. CSV ghi 10/10 hoàn tất, ước tính Clear, 12.407 Ore đầu Tune-up, 10 xác nhận bỏ dư, không mua. Cache trống, lượt đầu kiểm tra 30 LvMAX mất 107,56 giây cho Tune-up, 9 lượt sau trung bình 29,73 giây. Log có 20 nhóm Daily 5 món, không ghi hybrid+ocr. Khóa bấm lặp khi vào Maze tự hết sau 5 giây.
 - Kiểm thử tự động Linux đạt 142/142, gồm kiểm tra nhóm Daily, phủ quyết nút giao dịch và xác minh lại bằng OCR.
 
 - Xem D20 và CHANGELOG. Kiểm tra lại thời gian Tune-up khi đã hết Daily trên cùng hồ sơ. Hai lượt cuối bản trước mất 38,95 và 36,64 giây. Chưa đo v0.8 trên LDPlayer.

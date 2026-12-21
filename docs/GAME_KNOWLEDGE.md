@@ -153,3 +153,7 @@ Các liên kết được chuyển từ tài liệu v1.0 người dùng cung c�
 
 - VERIFIED trong phiên theo xác nhận của người chơi đối chiếu log và CSV. Cố ý thua ngay trận đầu ở Area 200 chưa Clear, SKIP tối. Sáu lượt hoàn tất đều không gửi SKIP và ghi 0 Ore. Người chơi xác nhận ở cuối phiên Area 100 đã nâng tối đa Type Gear, Mining, Artifacts và mua hết Daily.
 - HYPOTHESIS nếu suy rộng thành quy luật cho mọi Area. Chưa có ảnh xác minh vị trí chữ DEFEAT. Không dùng riêng trạng thái SKIP hay số Ore để gán kết quả.
+
+### K24 · Daily đã hết lượt mua
+
+VERIFIED qua bốn ảnh Tune-up tiếng Anh do người chơi cung cấp sau phiên thử v0.8. Với 40 Ore và ×1, Today's Limit hiển thị Skill Report I 0/20, Skill Report II 0/10, Disk 0/2 và Unit 0/1. Các nút Purchase đều tối. Ảnh Unit trước đó với 40 Ore cũng có nút tối dù còn 1/1 vì giá là 50. Không suy ra hết hạn mức từ màu nút hoặc cố định mẫu số. Chưa xác minh giờ làm mới.

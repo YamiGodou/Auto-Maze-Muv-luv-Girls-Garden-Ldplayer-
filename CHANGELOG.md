@@ -1,5 +1,19 @@
 # MazePilot · Changelog
 
+## v0.8.1 · Windows x64
+
+### English
+
+- New Nanairo Narutaki icon. For the window, sidebar and tray, put a square PNG (recommended 512 × 512, maximum 4096 × 4096) at `config/icon.png` beside the app's other settings. Fully quit and reopen. Remove the PNG to reset. The EXE keeps its embedded icon. To change a Windows shortcut, open Properties → Shortcut → Change Icon and select an ICO file.
+- Offline Hybrid AI checks shifted TURN text when normal checks fail on a bright SKIP button. Earlier checks after route selection and battle completion in Balanced and Performance. One extra OCR read for blank text in the Achievements dialog. Tune-up and continuous runs unchanged.
+- Extract into a new folder and copy your previous `config/`. Live LDPlayer verification pending.
+
+### Tiếng Việt
+
+- Biểu tượng mới Nanairo Narutaki. Muốn đổi icon cửa sổ, thanh bên và khay hệ thống, lưu PNG vuông (nên dùng 512 × 512, tối đa 4096 × 4096) thành `config/icon.png`. Thoát hẳn app rồi mở lại. Xóa PNG để khôi phục mặc định. EXE giữ icon nhúng. Để đổi icon lối tắt Windows, vào Properties → Shortcut → Change Icon và chọn tệp ICO.
+- Hybrid AI Offline kiểm tra chữ TURN bị lệch khi nút SKIP sáng và cách đọc thường thất bại. Balanced và Performance kiểm tra sớm hơn sau khi chọn đường và kết thúc trận. Đọc lại một lần nếu OCR trả về chữ trống trên bảng Achievements. Giữ nguyên Tune-up và farm liên tục.
+- Giải nén vào thư mục mới và chép `config/` từ bản đang dùng. Chưa kiểm thử trực tiếp trên LDPlayer.
+
 ## v0.8 · Windows x64
 
 ### English

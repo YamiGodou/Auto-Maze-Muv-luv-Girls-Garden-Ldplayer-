@@ -1,4 +1,4 @@
-"""MazePilot 0.8 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.8.1 desktop application. All widget updates happen on the Qt thread."""
 
 import csv
 import ctypes
@@ -15,7 +15,15 @@ from pathlib import Path
 from uuid import uuid4
 
 from PySide6.QtCore import QIODevice, QSaveFile, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QFont, QKeySequence, QShortcut
+from PySide6.QtGui import (
+    QDesktopServices,
+    QFont,
+    QIcon,
+    QImageReader,
+    QKeySequence,
+    QPixmap,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QAbstractSpinBox,
@@ -95,10 +103,25 @@ def row(*widgets, gap=9):
     return w
 
 
-def icon_label(name, color="#009e8a", size=20):
+def app_icon(root):
+    path = root / "config" / "icon.png"
+    if path.is_file():
+        reader = QImageReader(str(path), b"png")
+        reader.setAutoDetectImageFormat(False)
+        size = reader.size()
+        if 1 <= size.width() == size.height() <= 4096:
+            reader.setScaledSize(QSize(256, 256))
+            image = reader.read()
+            if not image.isNull():
+                return QIcon(QPixmap.fromImage(image))
+    default = QIcon(str(ROOT / "app.ico"))
+    return default if not default.pixmap(32, 32).isNull() else glyph("logo")
+
+
+def icon_label(name, color="#009e8a", size=20, icon=None):
     v = label()
     v.setFixedSize(size, size)
-    v.setPixmap(glyph(name, color).pixmap(size, size))
+    v.setPixmap((icon or glyph(name, color)).pixmap(size, size))
     return v
 
 
@@ -251,8 +274,8 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.8  ·  Maze Dive")
-        self.setWindowIcon(glyph("logo"))
+        self.setWindowTitle("MazePilot 0.8.1  ·  Maze Dive")
+        self.setWindowIcon(app_icon(root))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
             min(1060, available.width() - 30), min(696, available.height() - 55)
@@ -326,7 +349,11 @@ class Window(QMainWindow):
         panel.setFixedWidth(216)
         layout.addSpacing(10)
         layout.addWidget(
-            row(icon_label("logo", size=34), label("MazePilot", "brand"), None)
+            row(
+                icon_label("logo", size=34, icon=self.windowIcon()),
+                label("MazePilot", "brand"),
+                None,
+            )
         )
         layout.addSpacing(8)
         self.profiles = Choice()
@@ -364,7 +391,7 @@ class Window(QMainWindow):
         layout.addWidget(row(self.theme_btn, self.language_btn, gap=2))
         self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
         layout.addWidget(self.tray_btn)
-        layout.addWidget(label("  v0.8     •     F10 dừng tất cả", "meta"))
+        layout.addWidget(label("  v0.8.1     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):

@@ -33,6 +33,21 @@ def reward_overlay():
 
 
 class Policy(unittest.TestCase):
+    def test_shifted_turn_hybrid(self):
+        x, y, w, h, ref = FEATURES["turn"]
+        im = np.full((720, 1280, 3), 180, np.uint8)
+        im[y + 5 : y + 5 + h, x + 5 : x + 5 + w] = np.where(ref > 200, 255, 180)[
+            :, :, None
+        ]
+        im[51:82, 1152:1250] = (210, 120, 10)
+        im[58:64, 1160:1215] = 255
+        for enabled in [True, False]:
+            s = Screen(im, None)
+            s.scores["skip"] = 0.91
+            self.assertEqual(s.can_skip(), enabled)
+            self.assertEqual("turn_hybrid" in s.details, enabled)
+            im[51:82, 1152:1250] //= 2
+
     def test_daily_batch(self):
         for smart in (True, False):
             p = Pilot(
@@ -136,6 +151,8 @@ class Policy(unittest.TestCase):
         p.commit(action)
         self.assertEqual(p.runs, 0)
         self.assertTrue(p.finishing)
+        reader.read.side_effect = ["", "Achievements Unlocked", "", "Close"]
+        self.assertTrue(Screen(frame, reader).achievements_unlocked())
         reader.read.reset_mock()
         self.assertFalse(Screen(frame // 2, reader).achievements_unlocked())
         reader.read.assert_not_called()

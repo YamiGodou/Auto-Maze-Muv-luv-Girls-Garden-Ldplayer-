@@ -283,6 +283,24 @@ class Desktop(unittest.TestCase):
         self.win = Window(self.root)
         self.assertEqual(self.win.read()["area"], 1001)
 
+    def test_app_icon(self):
+        from PySide6.QtGui import QPixmap
+
+        from desktop import app_icon
+
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            path = root / "config" / "icon.png"
+            path.parent.mkdir()
+            original = app_icon(root).pixmap(32, 32).toImage()
+            self.assertFalse(original.isNull())
+            pic = QPixmap(64, 64)
+            pic.fill()
+            self.assertTrue(pic.save(str(path)))
+            self.assertNotEqual(app_icon(root).pixmap(32, 32).toImage(), original)
+            path.write_bytes(b"bad")
+            self.assertEqual(app_icon(root).pixmap(32, 32).toImage(), original)
+
     def test_portable(self):
         w = self.win
         w.area.setValue(198)

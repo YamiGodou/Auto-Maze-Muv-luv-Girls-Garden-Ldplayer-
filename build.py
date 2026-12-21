@@ -116,6 +116,7 @@ def main():
     shutil.copy(model, OUT / "tessdata")
     shutil.copytree(ROOT / "docs", OUT / "docs")
     for filename in (
+        "app.ico",
         "app.py",
         "boot.py",
         "device.py",
@@ -162,7 +163,7 @@ def main():
         ],
         check=True,
     )
-    shutil.make_archive(str(OUT) + "-0.8-win64", "zip", OUT.parent, OUT.name)
+    shutil.make_archive(str(OUT) + "-0.8.1-win64", "zip", OUT.parent, OUT.name)
 
 
 if __name__ == "__main__":

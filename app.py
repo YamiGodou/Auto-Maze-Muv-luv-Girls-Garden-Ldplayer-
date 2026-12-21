@@ -903,6 +903,8 @@ class Session:
                 outcome = metrics.record(
                     pilot, a, progress, balance, s.details.get("relic_method")
                 )
+                if a.code == "skip" and "turn_hybrid" in s.details:
+                    self.log(f"Hybrid · TURN · {s.details['turn_hybrid']}")
                 if len(a.daily_batch) > 1:
                     self.log(f"Daily · {len(a.daily_batch)} × unavailable")
                 if a.code == "prepare":

@@ -148,6 +148,15 @@ def hybrid_title(ink):
     return ("RELICOBTAINED", "RELICLOST")[int(scores[1] > scores[0])]
 
 
+# One-class TURN centroid from 22 active Battle/Boss Battle captures.
+_TURN_MEAN = np.frombuffer(
+    base64.b64decode(
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAJksq9d3YIAEg3sbKrnEKWBBFdAAIIdUEApgwAZU3CLCvAWbWLHJoBAAh1QQCmDABlTeOk63dZWW64mgUAAFEvAFuoqqsofwAwdkE6AG9UAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    ),
+    np.uint8,
+).reshape(6, 20)
+
+
 class Reader:
     def __init__(self):
         self.api = tesserocr.PyTessBaseAPI(path=str(ROOT / "tessdata"), lang="eng")
@@ -275,7 +284,24 @@ class Screen:
         strokes = cv.inRange(ref, 201, 255)
         score = float(cv.matchTemplate(mask, strokes, cv.TM_CCOEFF_NORMED)[0, 0])
         self.details["turn_strokes"] = round(score, 3)
-        return score > 0.50
+        if score > 0.50:
+            return True
+        # Bright effects and small shifts can defeat both fixed-position checks.
+        # Require a stroke match and independent low-resolution class agreement.
+        around = cv.inRange(self.gray[y - 8 : y + h + 8, x - 8 : x + w + 8], 201, 255)
+        _, peak, _, (i, j) = cv.minMaxLoc(
+            cv.matchTemplate(around, strokes, cv.TM_CCOEFF_NORMED)
+        )
+        if peak < 0.62:
+            return False
+        tile = cv.resize(
+            around[j : j + h, i : i + w], (20, 6), interpolation=cv.INTER_AREA
+        )
+        confidence = float(
+            cv.matchTemplate(tile, _TURN_MEAN, cv.TM_CCOEFF_NORMED)[0, 0]
+        )
+        self.details["turn_hybrid"] = round(confidence, 3)
+        return confidence >= 0.84
 
     def can_skip(self):
         if not self.has("skip", threshold=0.72):
@@ -302,9 +328,13 @@ class Screen:
         ):
             return False
         heading = self.ocr.read(255 - self.im[39:82, 430:847], scale=2)
+        if not heading.strip():
+            heading = self.ocr.read(255 - self.gray[39:82, 430:847], mode=13, scale=3)
         if "".join(heading.lower().split()) != "achievementsunlocked":
             return False
         button = self.ocr.read(self.im[630:667, 580:699], scale=2)
+        if not button.strip():
+            button = self.ocr.read(self.gray[630:667, 580:699], mode=13, scale=3)
         return button.strip().lower() == "close"
 
     def lobby_area(self):
@@ -887,8 +917,10 @@ class Screen:
     def _event_header(self):
         # Anchor the content to the actual cyan bar, including short results
         # with a lower header. A post-battle Next has no such panel.
-        b, g, r = cv.split(self.im[80:400, 620:1230])
-        rows = np.flatnonzero(((b > 195) & (g > 104) & (r < 92)).sum(axis=1) > 460)
+        cyan = cv.inRange(self.im[80:400, 620:1230], (196, 105, 0), (255, 255, 91))
+        rows = np.flatnonzero(
+            cv.reduce(cyan, 1, cv.REDUCE_SUM, dtype=cv.CV_32S)[:, 0] > 460 * 255
+        )
         for bar in np.split(rows, np.flatnonzero(np.diff(rows) > 1) + 1):
             if 22 <= len(bar) <= 60:
                 end = 80 + int(bar[-1])

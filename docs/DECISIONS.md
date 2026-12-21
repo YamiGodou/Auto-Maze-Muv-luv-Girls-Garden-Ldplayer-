@@ -24,6 +24,8 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 | D18 | Chốt v0.7.4 xử lý chuyển màn chậm và dừng sau Tune-up. Dùng lại nhận diện Event dự phòng trong Classic. | Giữ cách chọn hàng đầu, giới hạn thao tác và kiểm tra giao dịch. |
 | D19 | Chốt v0.7.5 tối ưu Tune-up, thống kê kết quả, dung lượng ảnh và SKIP. | Giữ ưu tiên mua. Bộ nhớ có giới hạn và có thể xóa. Chỉ tính tỷ lệ khi có bằng chứng. Hybrid AI vẫn cần đánh giá riêng. |
 | D20 | Chốt v0.8 cho Hybrid AI Offline và tối ưu Tune-up. Dùng bộ phân loại tiêu đề cục bộ để yêu cầu OCR kiểm tra lại. | Không cấp quyền bấm cho dự đoán đơn lẻ. Không nhớ Daily qua lượt vì nút tối có thể do thiếu Ore. |
+| D21 | Giữ farm liên tục theo cấu hình kể cả khi đã mua hết Daily và nâng tối đa. Không thêm bộ hẹn giờ kiểm tra Daily hay tự dừng khi hết món. | Giữ luồng Tune-up hiện tại. Phiên 10 lượt dùng để thử độ ổn định. Xem K24 trong GAME_KNOWLEDGE.md. |
+| D22 | v0.8.1 mở rộng nhận diện cục bộ, tăng tốc kiểm tra chuyển màn, phục hồi Achievements và hỗ trợ icon Nanairo do người dùng cung cấp. | Giữ D21, không hạ điều kiện nút SKIP sáng, chỉ đọc lại OCR trống khi đã có đủ dấu hiệu của hộp thoại. |
 
 ## Chưa có quyết định thay thế
 
