@@ -112,6 +112,7 @@ def main():
     unpack(runtime)
     for folder in ("config", "logs", "screenshots"):
         (OUT / folder).mkdir()
+    shutil.copy(ROOT / "assets" / "icon.png", OUT / "config" / "icon.png")
     (OUT / "tessdata").mkdir()
     shutil.copy(model, OUT / "tessdata")
     shutil.copytree(ROOT / "docs", OUT / "docs")

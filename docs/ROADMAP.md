@@ -83,3 +83,7 @@ Xem xét nhập/xuất cấu hình có kiểm tra, hỗ trợ nâng cấp, thôn
 ## Sau v0.8.1
 
 Đã tích hợp [icon tùy chỉnh và hỗ trợ TURN](PROJECT_STATE.md#stable081). Đo tỷ lệ cần bấm SKIP lần hai trên LDPlayer cùng Area, đội và chế độ. Đối chiếu các dòng Hybrid · TURN với ảnh thực tế nếu có. Tiếp tục kiểm tra các trường hợp nút tối trước khi cân nhắc điều chỉnh ngưỡng.
+
+## Đóng gói sau v0.9
+
+Gói mới kèm sẵn Nanairo tại `config/icon.png` từ `assets/icon.png`. Không thêm nút vào app. Cập nhật hướng dẫn song ngữ khi phát hành và nhắc người dùng giữ PNG tùy chỉnh khi nâng cấp.
