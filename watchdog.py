@@ -20,6 +20,7 @@ class Watchdog:
     def __init__(self):
         self.history = deque(maxlen=64)
         self.step = -1
+        self.next_sent = None
         self.retries = 0
         self.next_retry = 0
         self.popup = None
@@ -60,6 +61,23 @@ class Watchdog:
             return True
         key = self.key(action)
         history = list(self.history)
+        if key == ("event", "next") and key in history:
+            if not (
+                recover
+                and history[-1] == key
+                and history.count(key) == 1
+                and self.next_sent
+                and screen is not None
+            ):
+                return False
+            when, point, sample = self.next_sent
+            return (
+                now - when >= 15
+                and action.point == point
+                and screen.same_panel(sample)
+                and screen.details.get("event_pink", 0) > 0.55
+                and screen.details.get("event_next", 0) >= 0.85
+            )
         if action.code == "leave" and key in history:
             # Never reopen A → B → A. A missed exit may be retried once,
             # after two fresh matching frames and a check against the tap.
@@ -92,6 +110,8 @@ class Watchdog:
                 10 if self.retries == 1 else 60 if self.retries == 2 else 300
             )
             return
+        if action.code == "event" and action.value == "next":
+            self.next_sent = (now, action.point, screen.panel_sample())
         if action.code == "dismiss_notice":
             self.popup = screen.panel_sample(popup=True)
             self.popup_time = now

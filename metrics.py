@@ -130,7 +130,7 @@ class Metrics:
             self.tune_start = None
             self.waiting = False
             self.active = {
-                "version": "0.9.1",
+                "version": "0.10",
                 "started": datetime.now().isoformat(timespec="seconds"),
                 "area": pilot.cfg["area"],
                 "mode": pilot.cfg["performance"],

@@ -89,3 +89,7 @@ Xem xét nhập/xuất cấu hình có kiểm tra, hỗ trợ nâng cấp, thôn
 So sánh phiên cùng Area, đội và chế độ. Tách Tune-up lần đầu và lần sau khi đã nhớ hết Daily. Kiểm tra lượt chơi dở, hạn mức vừa làm mới, nhật ký Hybrid và khả năng chạy dài.
 
 Gói mới kèm sẵn Nanairo tại `config/icon.png` từ `assets/icon.png`. Không thêm nút vào app. Cập nhật hướng dẫn song ngữ khi phát hành và nhắc người dùng giữ PNG tùy chỉnh khi nâng cấp.
+
+## v0.10 · Gộp theo D26
+
+Đo số lần thử lại Next, tình trạng kẹt ở Shop, Support và thông báo lạ trên phiên dài. Kiểm tra thông báo khi có bản chính thức kế tiếp. Tiếp tục đánh giá Ore/phút cùng điều kiện trước khi đổi trọng số Smart.

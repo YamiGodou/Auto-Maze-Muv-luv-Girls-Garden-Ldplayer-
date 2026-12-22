@@ -411,16 +411,17 @@ class Screen:
         self.details["hybrid_button"] = name
         return True
 
-    def maze_exit(self):
+    def maze_exit(self, *, rescue=False):
         """Identify the panel independently of the shared Status / Leave footer."""
         g = self.gray
         # Cheap rejection on unrelated frames. Anchor both labels to the
         # bright button, so small layout shifts do not change its identity.
-        if cv.mean(g[659:680, 1070:1225])[0] < 175:
+        if not rescue and cv.mean(g[659:680, 1070:1225])[0] < 175:
             return None
-        mask = cv.inRange(g[620:718, 1020:1280], 186, 255)
+        top, left = (546, 980) if rescue else (620, 1020)
+        mask = cv.inRange(g[top:718, left:1280], 186, 255)
         boxes = [
-            (int(x + w // 2) + 1020, int(y + h // 2) + 620)
+            (int(x + w // 2) + left, int(y + h // 2) + top)
             for x, y, w, h, area in cv.connectedComponentsWithStats(mask)[2][1:]
             if 175 <= w <= 224 and 38 <= h <= 58 and area > 0.72 * w * h
         ]
@@ -428,7 +429,9 @@ class Screen:
             return None
         cx, cy = boxes[0]
         dx, dy = cx - 1150, cy - 669
-        if abs(dx) > 20 or abs(dy) > 16:
+        if not (-32 <= dx <= 20 and -85 <= dy <= 16) or (
+            not rescue and (abs(dx) > 20 or abs(dy) > 16)
+        ):
             return None
 
         def bright(x, y, w, h):
@@ -469,7 +472,10 @@ class Screen:
             x, y, w, h, ref = FEATURES[name]
             crop = g[y + dy : y + dy + h, x + dx : x + dx + w]
             small = cv.resize(crop, ref.shape[::-1], interpolation=cv.INTER_AREA)
-            if cv.matchTemplate(small, ref, cv.TM_CCOEFF_NORMED)[0, 0] > threshold:
+            if (
+                not rescue
+                and cv.matchTemplate(small, ref, cv.TM_CCOEFF_NORMED)[0, 0] > threshold
+            ):
                 continue
             label = g[cy - 15 : cy + 16, start + dx : end + dx]
             if self.ocr.read(label).strip().lower() != name and not self.hybrid_button(
@@ -994,6 +1000,40 @@ class Screen:
                     return end
         return None
 
+    def _moved_next(self):
+        # A shifted control needs a unique active silhouette, class match and
+        # exact OCR within an already anchored Event panel.
+        roi = self.im[425:717, 650:1279]
+        mask = cv.inRange(roi, (74, 15, 195), (220, 150, 255))
+        contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
+        boxes = [cv.boundingRect(c) for c in contours if cv.contourArea(c) > 1800]
+        if len(boxes) != 1:
+            return None
+        x, y, w, h = boxes[0]
+        if not (
+            175 <= w <= 240
+            and 38 <= h <= 63
+            and x >= 135
+            and y > 0
+            and x + w < mask.shape[1]
+            and y + h < mask.shape[0]
+        ):
+            return None
+        if np.mean(mask[y : y + h, x : x + w] > 0) < 0.60:
+            return None
+        # Reject screens with selectable wide rows above or beside the button.
+        if (
+            np.count_nonzero((self.gray[300:710, 660:1200] > 165).sum(axis=1) > 340)
+            > 12
+        ):
+            return None
+        cx, cy = 650 + x + w // 2, 425 + y + h // 2
+        label = 255 - self.gray[cy - 17 : cy + 15, cx - 43 : cx + 48]
+        if not self.hybrid_button(label, "next"):
+            return None
+        self.details.update(event_check="next", shifted=True)
+        return cx, cy
+
     def _next_button(self):
         score = self.score("eventNext")
         dx, dy = self.offsets.get("eventNext", (0, 0))
@@ -1017,7 +1057,7 @@ class Screen:
                 score = peak
         self.details["event_next"] = round(score, 3)
         if score < 0.60:
-            return None
+            return self._moved_next()
         pink = cv.inRange(
             self.im[653 + dy : 682 + dy, 1060 + dx : 1240 + dx],
             (74, 15, 195),
@@ -1291,7 +1331,7 @@ class Screen:
         if not (
             480 <= w <= 860
             and h >= 200
-            and abs(x + w / 2 - 640) < 25
+            and abs(x + w / 2 - 640) < 60
             and 30 < y
             and y + h < 714
         ):
@@ -1313,7 +1353,26 @@ class Screen:
         # one neutral label, no adjacent labels and no text below it.
         if np.count_nonzero(cv.inRange(region, (55, 0, 190), (220, 155, 255))) > 800:
             return None
+        # Taller footers sometimes place the only caption above the usual row.
+        # Require two independent Close reads and a blank strip below it.
         row = gray[y + h - 84 : y + h - 6, x + 12 : x + w - 12]
+        if text.endswith(" close") and np.min(row) > 160 and h >= 300:
+            upper = gray[y + h - 150 : y + h - 84, x + 12 : x + w - 12]
+            if np.mean(upper > 170) < 0.9:
+                return None
+            left, top, width, height = cv.boundingRect(cv.inRange(upper, 0, 110))
+            if not (
+                35 <= width <= 150
+                and 15 <= height <= 38
+                and abs(left + width / 2 - upper.shape[1] / 2) < 18
+            ):
+                return None
+            if self.ocr.read(upper, scale=2).lower().strip() == "close":
+                return "close", (
+                    x + 12 + left + width // 2,
+                    y + h - 150 + top + height // 2,
+                )
+            return None
         if np.mean(row > 170) < 0.86:
             return None
         ink = cv.inRange(row, 0, 110)

@@ -29,6 +29,7 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 | D23 | v0.9 mở rộng Hybrid Offline và phục hồi, điều chỉnh chờ theo thời gian chụp, bổ sung dữ liệu chiến thuật. | Giữ D21 và trọng số hiện tại đến khi có nhóm lượt thực tế so sánh được. |
 | D24 | Từ bản sau v0.9, mặc định tắt Chỉ quan sát cho hồ sơ mới và khi mở lại. Giữ chế độ quan sát khi phải phục hồi cấu hình lỗi. | Người dùng muốn giảm thao tác trước khi farm. Vẫn phải bấm Bắt đầu và cấp phép lưu ảnh riêng. |
 | D25 | v0.9.1 giữ D21, bỏ hạn 10 lượt LvMAX, tách lượt chơi dở khỏi chỉ tiêu, đo Hybrid và mở rộng chờ thích ứng. | Chốt theo phiên 22/12. Hạn 24 giờ vẫn áp dụng với LvMAX. Daily không lưu ra đĩa vì chưa xác minh giờ làm mới. |
+| D26 | Gộp v0.9.2, v0.9.3 và v0.10 vào v0.10. Chọn phương án A, chỉ đọc GitHub Releases, tải thủ công. Mở rộng nhận diện cục bộ và phục hồi có giới hạn. | Không nhúng token, không tải hay chạy mã tự động. Giữ chính sách chọn Route và chi Ore. |
 
 ## Chưa có quyết định thay thế
 

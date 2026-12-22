@@ -202,6 +202,8 @@ class Pilot:
         self.team = self.visible_team = None
         self.home_used = self.auto_used = self.reward_closed = False
         self.dismissed_panel = self.next_panel = None
+        self.next_point = None
+        self.next_retried = False
         self.close_retried = False
         self.reset_area_search()
 
@@ -446,6 +448,8 @@ class Pilot:
             return WAIT if self.exploring else self.preparation(s)
         if self.smart:
             exit_info = s.maze_exit()
+            if not exit_info and self.cfg["recover"] and elapsed >= 5:
+                exit_info = s.maze_exit(rescue=True)
             if exit_info:
                 panel, point = exit_info
                 title = {
@@ -494,6 +498,16 @@ class Pilot:
         if event:
             if s.details.get("event_check") == "next":
                 if s.same_panel(self.next_panel):
+                    if (
+                        self.smart
+                        and self.cfg["recover"]
+                        and elapsed >= 15
+                        and not self.next_retried
+                        and event == self.next_point
+                        and s.details.get("event_pink", 0) > 0.55
+                        and s.details.get("event_next", 0) >= 0.85
+                    ):
+                        return Action("event", "Smart · Next 1/1", event, "next")
                     s.details["event_check"] = "unchanged"
                     return Action("wait", "Đã bấm Next · chờ chuyển màn")
                 return Action("event", "Event · Next", event, "next")
@@ -720,6 +734,12 @@ class Pilot:
             if screen is not None and a.code == "relic_obtained"
             else None
         )
+        if a.code == "event" and a.value == "next":
+            self.next_retried = self.next_point is not None
+            self.next_point = a.point
+        else:
+            self.next_point = None
+            self.next_retried = False
         self.next_panel = (
             screen.panel_sample()
             if screen is not None and a.code == "event" and a.value == "next"

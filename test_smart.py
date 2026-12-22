@@ -294,6 +294,28 @@ class Decisions(unittest.TestCase):
 
 
 class Overnight(unittest.TestCase):
+    def test_next_retries_once_only_when_bright(self):
+        for pink, expected in ((0.92, 2), (0.45, 1)):
+            result = screen()
+
+            def read_result():
+                result.details.update(
+                    event_check="next",
+                    event_header=194,
+                    event_next=0.97,
+                    event_pink=pink,
+                )
+                return (1153, 667)
+
+            result.event.side_effect = read_result
+            result.same_panel.side_effect = lambda sample, popup=False: (
+                sample is not None
+            )
+            self.device.input.reset_mock()
+            self.elapsed = 0
+            self.play(SMART | {"recover": True}, lambda *_: result, limit=60)
+            self.assertEqual(self.device.input.call_count, expected)
+
     def test_barter_is_sent_once_then_next(self):
         first = event("barter", ("trade relics", "refuse"))
         result = screen()
@@ -303,7 +325,7 @@ class Overnight(unittest.TestCase):
             return (1153, 667)
 
         result.event.side_effect = read_result
-        result.same_panel.side_effect = lambda sample: sample is not None
+        result.same_panel.side_effect = lambda sample, popup=False: sample is not None
         self.play(
             SMART | {"smart_fallback": True},
             lambda *_: first if self.elapsed < 9 else result,

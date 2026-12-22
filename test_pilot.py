@@ -1075,6 +1075,18 @@ class Replay(unittest.TestCase):
             shifted[round(580 * k) :] //= 3
             self.assertIsNone(Screen(shifted, reader).event(next_only=True))
 
+    def test_far_next(self):
+        reader = Reader()
+        s = Screen(self.frame(303), reader)
+        frame = s.im.copy()
+        frame[530:, 810:] = 0
+        frame[530:605, 940:1185] = s.im[630:705, 1030:1275]
+        shifted = Screen(frame, reader)
+        self.assertIsNotNone(shifted.event(next_only=True))
+        self.assertEqual(shifted.details.get("hybrid_button"), "next")
+        frame[530:605] //= 3
+        self.assertIsNone(Screen(frame, reader).event(next_only=True))
+
     def test_resume_barter(self):
         # A new session can start on the overlay with no previous action.
         overlay = reward_overlay()

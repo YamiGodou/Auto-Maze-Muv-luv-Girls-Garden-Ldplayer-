@@ -1,5 +1,7 @@
-"""MazePilot 0.9.1 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.10 desktop application. All widget updates happen on the Qt thread."""
 
+import updates
+import time
 import csv
 import ctypes
 import json
@@ -274,7 +276,7 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.9.1  ·  Maze Dive")
+        self.setWindowTitle("MazePilot 0.10  ·  Maze Dive")
         self.setWindowIcon(app_icon(root))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
@@ -344,6 +346,94 @@ class Window(QMainWindow):
         self.stop_key.activated.connect(self.stop_all)
         self.poll()
 
+    def check_updates(self, manual=True):
+        if self.update_pending:
+            return
+        path = self.root / "config" / "updates.json"
+        try:
+            state = json.loads(path.read_text("utf-8"))
+            if not isinstance(state, dict):
+                state = {}
+        except (OSError, ValueError):
+            state = {}
+        if not manual and not updates.due(state):
+            return
+        self.update_pending = True
+        self.update_btn.setEnabled(False)
+        results = queue.Queue()
+
+        def work():
+            try:
+                results.put(updates.fetch())
+            except Exception:
+                results.put(False)
+
+        def save():
+            try:
+                save_json(path, state)
+            except OSError:
+                pass
+
+        def finish():
+            if results.empty():
+                QTimer.singleShot(800, self, finish)
+                return
+            data = results.get()
+            if (manual or (data and data[0] != state.get("ignore"))) and any(
+                s.active() for s in self.sessions
+            ):
+                results.put(data)
+                QTimer.singleShot(3000, self, finish)
+                return
+            self.update_pending = False
+            self.update_btn.setEnabled(True)
+            vi = self.lang == "vi"
+            tr = lambda en, vn: vn if vi else en
+            if not data:
+                if manual:
+                    QMessageBox.information(
+                        self,
+                        "MazePilot",
+                        tr(
+                            "Could not check GitHub. Try again later.",
+                            "Không kết nối được GitHub. Hãy thử lại sau.",
+                        )
+                        if data is False
+                        else tr("You are up to date.", "Bạn đang dùng bản mới nhất."),
+                    )
+                return
+            tag, body = data
+            if not manual and tag == state.get("ignore"):
+                return
+            dialog = QMessageBox(self)
+            dialog.setWindowTitle(tr("Update available", "Có bản cập nhật"))
+            dialog.setTextFormat(Qt.TextFormat.PlainText)
+            dialog.setText(f"MazePilot v{updates.VERSION} → {tag}")
+            dialog.setInformativeText(updates.notes(body, vi)[:850])
+            if len(updates.notes(body, vi)) > 850:
+                dialog.setDetailedText(updates.notes(body, vi))
+            go = dialog.addButton(
+                tr("Open GitHub", "Mở GitHub"), QMessageBox.ButtonRole.AcceptRole
+            )
+            skip = dialog.addButton(
+                tr("Skip version", "Bỏ qua bản này"), QMessageBox.ButtonRole.ActionRole
+            )
+            later = dialog.addButton(
+                tr("Later", "Để sau"), QMessageBox.ButtonRole.RejectRole
+            )
+            dialog.setDefaultButton(later)
+            dialog.exec()
+            if dialog.clickedButton() == go:
+                QDesktopServices.openUrl(QUrl(updates.BASE + tag))
+            elif dialog.clickedButton() == skip:
+                state["ignore"] = tag
+                save()
+
+        state["checked"] = time.time()
+        save()
+        threading.Thread(target=work, daemon=True).start()
+        QTimer.singleShot(150, self, finish)
+
     def sidebar(self):
         panel, layout = box(role="rail", padding=15, gap=6)
         panel.setFixedWidth(216)
@@ -391,7 +481,12 @@ class Window(QMainWindow):
         layout.addWidget(row(self.theme_btn, self.language_btn, gap=2))
         self.tray_btn = button("   Xuống khay", self.to_tray, "side", "tray", "#b8cadc")
         layout.addWidget(self.tray_btn)
-        layout.addWidget(label("  v0.9.1     •     F10 dừng tất cả", "meta"))
+        self.update_pending = False
+        self.update_btn = button(
+            "Kiểm tra cập nhật", lambda: self.check_updates(), "side"
+        )
+        layout.addWidget(self.update_btn)
+        layout.addWidget(label("  v0.10     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):
@@ -1648,6 +1743,7 @@ def run():
         qt.setFont(QFont("Segoe UI", 10))
     win = Window()
     win.show()
+    QTimer.singleShot(1500, win, lambda: win.check_updates(False))
     qt.exec()
     win.stop_all()
     for s in win.sessions:

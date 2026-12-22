@@ -1,5 +1,21 @@
 # MazePilot · Changelog
 
+## v0.10 · Windows x64
+
+### English
+
+- Check for updates in the sidebar. At startup MazePilot checks GitHub for a stable release at most once per 24 hours. Notices wait until all profiles are idle. Choose Open GitHub, Later or Skip version. A manual check also shows skipped versions.
+- Smart recovery rechecks moved Shop and Support controls after five seconds. It can retry a missed Next once after 15 seconds on the same unchanged panel. It never retries the Event choice.
+- Offline Hybrid locates shifted Event Next buttons and checks the label with the existing classifier and OCR. Smart also recognizes more reward dialogs with a single Close button. Ambiguous prompts can still require your help.
+- Upgrade manually from v0.9.1 or earlier. Extract to a new folder and copy your old config folder. Check the device, Ore preferences and Observe only before starting.
+
+### Tiếng Việt
+
+- Chọn Kiểm tra cập nhật ở thanh bên. Khi mở app, MazePilot kiểm tra bản chính thức trên GitHub tối đa một lần mỗi 24 giờ. Thông báo đợi tất cả hồ sơ ngừng chạy. Chọn Mở GitHub, Để sau hoặc Bỏ qua bản này. Kiểm tra thủ công vẫn thấy bản đã bỏ qua.
+- Smart tìm lại nút bị dịch chuyển trong Shop và Support sau 5 giây. Nếu vẫn thấy đúng màn hình và nút Next sáng rõ ở cùng vị trí, app có thể thử lại một lần sau 15 giây. Không bấm lại lựa chọn Event.
+- Hybrid Offline tìm nút Next bị lệch trong Event rồi kiểm tra nhãn bằng bộ phân loại hiện có và OCR. Smart nhận thêm bố cục thông báo thưởng có một nút Close. Màn hình chưa rõ vẫn có thể cần bạn xử lý.
+- Từ v0.9.1 trở về trước, tải thủ công, giải nén vào thư mục mới rồi chép thư mục config cũ sang. Kiểm tra thiết bị, Tiêu Ore và Chỉ quan sát trước khi chạy.
+
 ## v0.9.1 · Windows x64
 
 ### English

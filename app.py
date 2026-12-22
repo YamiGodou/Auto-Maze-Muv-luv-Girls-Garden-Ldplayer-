@@ -765,6 +765,7 @@ class Session:
                 check_panel = (
                     transition.pending(a)
                     or notice
+                    or (a.code == "event" and a.value == "next" and guard is not None)
                     or (guard is not None and a.code == "leave")
                 )
                 if (a, balance, event_key) != candidate or (
@@ -870,6 +871,12 @@ class Session:
                 transition.sent(a, time.monotonic(), s)
                 if guard:
                     guard.sent(a, time.monotonic(), s)
+                    if (
+                        a.code == "event"
+                        and a.value == "next"
+                        and pilot.next_point is not None
+                    ):
+                        metrics.recovered()
                     if exit_retry:
                         self.log("Smart · thử lại Leave 1/1")
                         metrics.recovered()

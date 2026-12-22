@@ -119,6 +119,8 @@ def main():
     for filename in (
         "app.ico",
         "app.py",
+        "updates.py",
+        "test_updates.py",
         "boot.py",
         "device.py",
         "strategy.py",
@@ -164,7 +166,7 @@ def main():
         ],
         check=True,
     )
-    shutil.make_archive(str(OUT) + "-0.9.1-win64", "zip", OUT.parent, OUT.name)
+    shutil.make_archive(str(OUT) + "-0.10-win64", "zip", OUT.parent, OUT.name)
 
 
 if __name__ == "__main__":

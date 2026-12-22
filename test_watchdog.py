@@ -43,6 +43,20 @@ class GuardTests(unittest.TestCase):
         frame[145:465] = 0
         self.assertIsNone(Screen(frame, reader).maze_exit())
 
+    def test_moved_shop_requires_both_labels(self):
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        frame[145:465, 330:1226] = 235
+        frame[490:540, 35:280] = 235
+        frame[650:689, 876:1035] = 235
+        frame[645:694, 1049:1252] = 235
+        frame = np.roll(frame, -60, axis=0)
+        for label, expected in [("Status", ("shop", (1150, 610))), ("Purchase", None)]:
+            reader = Mock()
+            reader.read.side_effect = ["Leave", label]
+            s = Screen(frame, reader)
+            self.assertIsNone(s.maze_exit())
+            self.assertEqual(s.maze_exit(rescue=True), expected)
+
     def test_long_cycle_and_distinct_tune_targets(self):
         w = Watchdog()
         for i in range(18):
@@ -96,6 +110,32 @@ class GuardTests(unittest.TestCase):
         reader.read.return_value = "OTHER RESULT"
         self.assertFalse(s.relic_popup())
         self.assertIsNone(s.recovery_prompt())
+
+    def test_next_budget(self):
+        g = Watchdog()
+        s = Mock()
+        s.details = dict(event_pink=0.8, event_next=0.94)
+        s.same_panel.return_value = True
+        a = Action("event", "", (1153, 667), "next")
+        g.sent(a, 0, s)
+        self.assertFalse(g.allows(a, 14, s, True))
+        self.assertFalse(g.allows(a, 16, s, False))
+        self.assertTrue(g.allows(a, 16, s, True))
+        s.details["event_pink"] = 0.4
+        self.assertFalse(g.allows(a, 17, s, True))
+        s.details["event_pink"] = 0.8
+        g.sent(a, 18, s)
+        self.assertFalse(g.allows(a, 99, s, True))
+
+    def test_shifted_popup(self):
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        frame[160:600, 330:1010] = 230
+        cv.putText(frame, "Close", (630, 495), cv.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 0), 2)
+        reader = Mock()
+        reader.read.side_effect = ["Bonus received Close", "Close"]
+        self.assertEqual(Screen(frame, reader).recovery_prompt()[0], "close")
+        reader.read.side_effect = ["Buy rewards Close"]
+        self.assertIsNone(Screen(frame, reader).recovery_prompt())
 
     def test_one_information_button(self):
         frame = np.zeros((720, 1280, 3), np.uint8)
