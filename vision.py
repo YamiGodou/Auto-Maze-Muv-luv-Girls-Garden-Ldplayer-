@@ -157,6 +157,18 @@ _TURN_MEAN = np.frombuffer(
 ).reshape(6, 20)
 
 
+# Three aligned captures per label. Require both a clear class margin
+# and an exact OCR read on a separate binarization.
+_BUTTON_MEANS = {
+    name: np.frombuffer(base64.b64decode(data), np.uint8).reshape(6, 24)
+    for name, data in {
+        "leave": "+fr59uXy9vX19vXz8/Px8fHt7O/t7O7q+vr5+orj9/bv9Pbx8fPw8fDt6fDu7O3s+vr6+ILc+cSNh9OTd8OWubSLibjx8O3t+vr5+YDS942TmcCTac98dc9nnLTx8O/t+vr5+ZR4jcqSmMeKgcCvkPOYlsPv8PDu+vr6+vXz9Pf2+fn29vf39vf18/Tx8PDu",
+        "status": "9PP18/T19vT39vP29Pb29vTz9vf29vX16MS73d3V0d3p297r6+nj7Orp6+vs7Ozs1Zi40aGOsKewiZGwuripqarT1tDO3uPk0LmmpKmpn4SLmJ6TjZOfmn24wsK8y9nazKqmwL+eoZmosqCrl6CyqJi1xsXDztfY39/e3t/f3d3c3N7e39/e3t/f4ODh4uTn",
+        "next": "aWptb3JzdHR0dHV1dnd3eHl6e3t8fn9/dHJyVyNhajZ0d3h5e3p8fX5abYGDg4SFdXV1TxQhYiB2Ujw+bkhmRmQaMn+HiIiJeHl6UDA1LBxoGEMxU2wMQ4YtWYmKioqKfX1/WDp6Ixt6MkJAZzpFJXI/NoCKioqJgoODgX2HgXyIiIGDh4CKhISFeYeLioqK",
+    }.items()
+}
+
+
 class Reader:
     def __init__(self):
         self.api = tesserocr.PyTessBaseAPI(path=str(ROOT / "tessdata"), lang="eng")
@@ -357,6 +369,28 @@ class Screen:
     def has(self, *names, threshold=0.78):
         return all(self.score(k) > threshold for k in names)
 
+    def hybrid_button(self, label, name):
+        tile = cv.resize(label, (24, 6), interpolation=cv.INTER_AREA)
+        scores = {
+            k: float(cv.matchTemplate(tile, ref, cv.TM_CCOEFF_NORMED)[0, 0])
+            for k, ref in _BUTTON_MEANS.items()
+        }
+        if (
+            scores[name] < 0.90
+            or scores[name] - max(v for k, v in scores.items() if k != name) < 0.16
+        ):
+            return False
+        binary = cv.threshold(
+            label, 65 if name == "next" else 137, 255, cv.THRESH_BINARY
+        )[1]
+        text = self.ocr.read(
+            binary, 7, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+        )
+        if text.strip().lower() != name:
+            return False
+        self.details["hybrid_button"] = name
+        return True
+
     def maze_exit(self):
         """Identify the panel independently of the shared Status / Leave footer."""
         g = self.gray
@@ -364,7 +398,7 @@ class Screen:
         # bright button, so small layout shifts do not change its identity.
         if cv.mean(g[659:680, 1070:1225])[0] < 175:
             return None
-        mask = (g[620:718, 1020:1280] > 185).astype(np.uint8)
+        mask = cv.inRange(g[620:718, 1020:1280], 186, 255)
         boxes = [
             (int(x + w // 2) + 1020, int(y + h // 2) + 620)
             for x, y, w, h, area in cv.connectedComponentsWithStats(mask)[2][1:]
@@ -418,7 +452,9 @@ class Screen:
             if cv.matchTemplate(small, ref, cv.TM_CCOEFF_NORMED)[0, 0] > threshold:
                 continue
             label = g[cy - 15 : cy + 16, start + dx : end + dx]
-            if self.ocr.read(label).strip().lower() != name:
+            if self.ocr.read(label).strip().lower() != name and not self.hybrid_button(
+                label, name
+            ):
                 return None
         self.details["exit_panel"] = panel
         return panel, (cx, cy + 1)
@@ -951,7 +987,7 @@ class Screen:
                 dy = 590 + round(j * h / ref.shape[0]) - y
                 score = peak
         self.details["event_next"] = round(score, 3)
-        if score <= 0.78:
+        if score < 0.60:
             return None
         pink = cv.inRange(
             self.im[653 + dy : 682 + dy, 1060 + dx : 1240 + dx],
@@ -963,6 +999,10 @@ class Screen:
         if ratio <= 0.38:
             self.details["event_check"] = "dim"
             return None
+        if score <= 0.78:
+            label = 255 - self.gray[652 + dy : 684 + dy, 1106 + dx : 1197 + dx]
+            if not self.hybrid_button(label, "next"):
+                return None
         self.details["event_check"] = "next"
         return 1153 + dx, 667 + dy
 
@@ -1009,6 +1049,16 @@ class Screen:
         # Confirmed Search Results only. Require both OCR segmentation modes.
         patch = 255 - self.gray[184:249, 630:784]
         labels = {self.ocr.read(patch, mode, "0123456789/").strip() for mode in (7, 13)}
+        if "" in labels:
+            # Retry only missing evidence, never override conflicting readings.
+            alt = cv.threshold(patch, 0, 255, cv.THRESH_BINARY | cv.THRESH_OTSU)[1]
+            retry = {
+                self.ocr.read(alt, mode, "0123456789/", scale=2).strip()
+                for mode in (7, 13)
+            }
+            if len(retry) != 1 or "" in retry or labels - {""} - retry:
+                return None
+            labels = retry
         if len(labels) == 1:
             match = re.fullmatch(r"(\d{1,3})/([1-9]\d{0,2})", labels.pop())
             if match:
@@ -1232,6 +1282,9 @@ class Screen:
         ):
             return None
         caption = self.ocr.read(row, scale=2).lower().strip()
+        if not caption:
+            crop = row[max(0, t - 5) : t + bh + 5, max(0, l - 8) : l + bw + 8]
+            caption = self.ocr.read(crop, mode=7, scale=3).lower().strip()
         if caption not in ("close", "ok", "continue", "next") or not text.endswith(
             " " + caption
         ):
@@ -1253,6 +1306,11 @@ class Screen:
         if cv.mean(box)[0] < 165 or np.count_nonzero(box < 120) < 100:
             return None
         body = self.ocr.read(self.im[232:460, 342:938], 6, scale=1).lower()
+        body = " ".join(body.split())
+        if re.search(
+            r"\b(password|captcha|purchase|payment|spend|delete|verify)\b", body
+        ):
+            return None
         if not re.search(
             "network error|connection failed|connection error|failed to connect", body
         ):

@@ -356,6 +356,7 @@ class Session:
         last_launcher = None
         restarting = False
         candidate_sample = None
+        capture_s = 0.0
         banner = None
         transition = TransitionGuard()
 
@@ -432,7 +433,10 @@ class Session:
                             )
                 # Drop the previous full-size buffers before starting another capture.
                 im = s = None
+                snap_start = time.monotonic()
                 im = device.snap()
+                cost = min(1.0, max(0.0, time.monotonic() - snap_start))
+                capture_s = cost if not capture_s else 0.8 * capture_s + 0.2 * cost
                 try:
                     s = Screen(im, reader)
                 except ValueError as exc:
@@ -903,6 +907,10 @@ class Session:
                 outcome = metrics.record(
                     pilot, a, progress, balance, s.details.get("relic_method")
                 )
+                if a.code in ("event", "leave") and s.details.get("hybrid_button"):
+                    self.log("Hybrid · button · " + s.details["hybrid_button"])
+                    if metrics.active is not None:
+                        metrics.active["hybrid_buttons"] += 1
                 if a.code == "skip" and "turn_hybrid" in s.details:
                     self.log(f"Hybrid · TURN · {s.details['turn_hybrid']}")
                 if len(a.daily_batch) > 1:
@@ -956,7 +964,7 @@ class Session:
                 if streak > 460:
                     fail("Chưa kết thúc lượt sau 460 bước, hãy kiểm tra màn hình.")
                 failures = 0
-                delay = next_delay(cfg["performance"], a)
+                delay = next_delay(cfg["performance"], a, capture_s)
             except (ConnectionError, subprocess.TimeoutExpired) as e:
                 failures += 1
                 candidate = None

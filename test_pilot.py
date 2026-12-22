@@ -33,6 +33,26 @@ def reward_overlay():
 
 
 class Policy(unittest.TestCase):
+    def test_hybrid_button(self):
+        from vision import _BUTTON_MEANS
+
+        reader = Mock()
+        s = Screen(np.zeros((720, 1280, 3), np.uint8), reader)
+        for key, tile in _BUTTON_MEANS.items():
+            reader.read.return_value = "Buy"
+            self.assertFalse(s.hybrid_button(tile, key))
+            reader.read.return_value = key
+            self.assertTrue(s.hybrid_button(tile, key))
+            self.assertFalse(s.hybrid_button(np.zeros_like(tile), key))
+
+    def test_progress_blank_only(self):
+        reader = Mock()
+        s = Screen(np.zeros((720, 1280, 3), np.uint8), reader)
+        reader.read.side_effect = ["", "15/15", "15/15", "15/15"]
+        self.assertEqual(s.run_progress(), (15, 15))
+        reader.read.side_effect = ["", "1/15", "15/15", "15/15"]
+        self.assertIsNone(s.run_progress())
+
     def test_shifted_turn_hybrid(self):
         x, y, w, h, ref = FEATURES["turn"]
         im = np.full((720, 1280, 3), 180, np.uint8)

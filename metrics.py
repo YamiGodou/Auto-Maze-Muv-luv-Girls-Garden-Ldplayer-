@@ -6,6 +6,8 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+EXTRA_FIELDS = ["strategy", "routes", "relics", "hybrid_buttons"]
+
 
 def append_run(path, row):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -13,14 +15,24 @@ def append_run(path, row):
         with path.open(encoding="utf-8-sig", newline="") as source:
             reader = csv.reader(source)
             header = next(reader, None)
-            if header and header + ["result"] == list(row):
+            missing = list(row)[len(header or []) :]
+            if (
+                header
+                and header + missing == list(row)
+                and missing in (["result"], EXTRA_FIELDS, ["result", *EXTRA_FIELDS])
+            ):
                 with NamedTemporaryFile(
                     "w", dir=path.parent, delete=False, encoding="utf-8", newline=""
                 ) as tmp:
                     writer = csv.writer(tmp)
                     writer.writerow(list(row))
                     for record in reader:
-                        writer.writerow(record + ["unknown"])
+                        if len(record) != len(header):
+                            raise ValueError("Incomplete run history")
+                        writer.writerow(
+                            record
+                            + ["unknown" if key == "result" else "" for key in missing]
+                        )
                 source.close()
 
                 Path(tmp.name).replace(path)
@@ -118,7 +130,7 @@ class Metrics:
             self.tune_start = None
             self.waiting = False
             self.active = {
-                "version": "0.8.1",
+                "version": "0.9",
                 "started": datetime.now().isoformat(timespec="seconds"),
                 "area": pilot.cfg["area"],
                 "mode": pilot.cfg["performance"],
@@ -141,6 +153,12 @@ class Metrics:
                 "skip_taps": 0,
                 "quick_results": 0,
                 "result": "unknown",
+                "strategy": "smart-" + pilot.cfg["smart_mode"]
+                if pilot.smart
+                else "classic",
+                "routes": "",
+                "relics": "",
+                "hybrid_buttons": 0,
             }
             self.pending_entry = 0
         self.observe(now, None)
@@ -155,6 +173,10 @@ class Metrics:
             self.recovered()
         row = self.active
         if row is not None:
+            if code in ("route", "buff"):
+                key = "routes" if code == "route" else "relics"
+                tag = str(action.value or "unknown")
+                row[key] = (row[key] + " " + tag).strip()
             # The caller only supplies balances after two consistent frames.
             if balance is not None and code in (
                 "section",

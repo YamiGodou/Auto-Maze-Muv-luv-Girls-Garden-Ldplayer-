@@ -143,11 +143,15 @@ class Action:
     daily_batch: tuple = ()
 
 
-def next_delay(mode, action):
+def next_delay(mode, action, capture_s=0):
     """Check the next state earlier. Keep the scroll, network and login waits."""
     active = INTERVALS[mode][0]
     if mode == "eco" or action.code in ("scroll", "retry", "login"):
         return max(active, action.delay)
+    # Account for capture time only on navigation, never shorten input guards.
+    if action.code in ("route", "battle_end", "results") and capture_s > 0:
+        base = next_delay(mode, action)
+        return max(active, base - min(base * 0.25, capture_s / 2))
     quick = {
         "start": 0.35,
         "skip": 0.30,
@@ -372,7 +376,10 @@ class Pilot:
                 if partial:
                     title += " · OCR?"
                 return Action(
-                    "buff", f"Smart · Relic {i + 1} · {title}", (280 + 360 * i, 405)
+                    "buff",
+                    f"Smart · Relic {i + 1} · {title}",
+                    (280 + 360 * i, 405),
+                    tag or "unknown",
                 )
             if self.choice is None:
                 cards = s.relics()
@@ -384,6 +391,7 @@ class Pilot:
                     "buff",
                     f"Relic {i + 1} · " + LABEL.get(tags[i], "Ngẫu nhiên"),
                     (280 + 360 * i, 405),
+                    tags[i] or "unknown",
                 )
             return self.choice
         if s.has("choose", "confirm"):

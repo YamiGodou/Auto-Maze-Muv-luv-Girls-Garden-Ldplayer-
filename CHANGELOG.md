@@ -1,5 +1,23 @@
 # MazePilot · Changelog
 
+## v0.9 · Windows x64
+
+### English
+
+- Offline Hybrid AI checks uncertain Event Next and Shop/Support Leave and Status labels. It requires an exact OCR match and existing screen checks. A prediction alone cannot trigger a tap.
+- Balanced and Performance account for capture time after Route, Battle End and Search Results. The first wait can shrink by up to 25%. Eco, SKIP limits, purchases and Prepare locks remain unchanged.
+- Smart recovery retries blank captions on eligible reward notices. Run statistics retry missing progress text and retain Unknown when reads disagree.
+- Export run history to compare strategy, routes, relics and hybrid_buttons. Routes and Relics record attempted taps in order, including retries. Older CSV rows have blank new fields. No automatic changes to priorities or continuous farming.
+- Extract to a new folder, copy config/ and back up logs/ before reusing history. Live LDPlayer validation pending.
+
+### Tiếng Việt
+
+- Hybrid AI Offline kiểm tra lại Next trong Event và Leave, Status trong Shop/Support khi nhận diện chưa chắc chắn. Cần OCR khớp chính xác và đủ dấu hiệu màn hình. Dự đoán riêng lẻ không thể kích hoạt thao tác.
+- Balanced và Performance tính đến thời gian chụp ảnh sau khi chọn Route, kết thúc trận và qua Search Results. Giảm tối đa 25% khoảng chờ đầu tiên. Giữ Eco, giới hạn SKIP, thao tác mua và khóa Prepare.
+- Smart đọc lại nhãn trống trên thông báo thưởng đủ điều kiện. Thống kê đọc lại tiến độ bị thiếu và giữ Chưa rõ khi kết quả mâu thuẫn.
+- Xuất lịch sử để so sánh strategy, routes, relics và hybrid_buttons. Route và nhóm Relic ghi theo thứ tự bấm, gồm cả lần thử lại. Các dòng CSV cũ để trống trường mới. Giữ nguyên ưu tiên và farm liên tục.
+- Giải nén vào thư mục mới, chép config/ và sao lưu logs/ trước khi dùng lại lịch sử. Chưa kiểm thử trực tiếp trên LDPlayer.
+
 ## v0.8.1 · Windows x64
 
 ### English

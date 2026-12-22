@@ -236,3 +236,7 @@ Danh sách **chưa nghiệm thu** cho chiến thuật mới. Dùng trạng thái
 ### Daily v0.8
 
 Chỉ gom các món liên tiếp cùng tab có trạng thái disabled hoặc unavailable trên hai khung nhất quán. Gặp món có thể mua, trạng thái chưa rõ hoặc tab khác thì kết thúc nhóm. Không đảo thứ tự, không ghi LvMAX từ Daily. Đối chiếu thời gian Tune-up và số lượt mua theo cùng điều kiện trước khi mở rộng.
+
+### Đối chiếu lịch sử v0.9
+
+Nhóm theo strategy và mode riêng, cùng Area, đội, thiết lập mua và phiên bản. routes và relics lưu chuỗi thao tác đã gửi, không xác nhận nhận thưởng. hybrid_buttons đếm thao tác Event hoặc Leave có xác nhận bổ sung ở khung quyết định. Không suy ra tỷ lệ chính xác AI từ cột này. Đối chiếu thao tác lặp với log và ghi nhận lượt dừng riêng trước khi so Ore/phút.

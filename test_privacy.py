@@ -211,6 +211,17 @@ class Timing(unittest.TestCase):
         screen.can_skip.return_value = True
         self.assertEqual(p.decide(screen).value, 1)
 
+    def test_adaptive(self):
+        for mode in ("balanced", "performance"):
+            a = Action("route", "")
+            self.assertLess(next_delay(mode, a, 0.15), next_delay(mode, a))
+            self.assertGreaterEqual(next_delay(mode, a, 1), 0.75 * next_delay(mode, a))
+        for code in ("buy", "prepare", "skip", "done", "retry"):
+            a = Action(code, "")
+            self.assertEqual(
+                next_delay("performance", a, 1), next_delay("performance", a)
+            )
+
     def test_delays(self):
         for code in ("pick", "buy", "skip", "route", "start", "done", "buff"):
             a = Action(code, "", delay=1.8)
@@ -248,6 +259,27 @@ class Timing(unittest.TestCase):
 
 
 class RunHistory(unittest.TestCase):
+    def test_history_upgrade_strategy(self):
+        from metrics import EXTRA_FIELDS, append_run
+
+        p = Pilot(DEFAULT)
+        m = Metrics()
+        m.record(p, Action("start", ""), 1)
+        m.record(p, Action("route", "", value="boss"), 2)
+        m.record(p, Action("buff", "", value="atk"), 3)
+        with TemporaryDirectory() as d:
+            path = Path(d) / "runs.csv"
+            append_run(
+                path, {k: v for k, v in m.active.items() if k not in EXTRA_FIELDS}
+            )
+            append_run(path, m.active)
+            new, old = recent_runs(path)
+            self.assertEqual(
+                (new["routes"], new["relics"], new["strategy"]),
+                ("boss", "atk", "classic"),
+            )
+            self.assertEqual(old["routes"], "")
+
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

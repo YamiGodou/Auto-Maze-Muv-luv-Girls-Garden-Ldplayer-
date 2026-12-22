@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**v0.8.1 Windows x64** · [TURN và icon](#stable081) · [Daily và Hybrid AI](#stable08) · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
+**v0.9 Windows x64** · [Nhận diện nút](#stable09) · [TURN và icon](#stable081) · [Daily và Hybrid AI](#stable08) · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
 
 Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
@@ -58,6 +58,13 @@ Bảng phản ánh **v0.6 và chế độ Classic**, chưa hàm ý đã thử th
 | Phát lại bản đồ bằng v0.5.1 | 33 ảnh từ hai ZIP Route và 9 bản đồ từ hai ZIP Boss. 78/78 nhãn ô, vị trí SELECT và hành động trên 42/42 ảnh đều khớp. Thử lại trên bản thu nhỏ 720p cho cùng kết quả. Xem [bằng chứng D2](GAME_KNOWLEDGE.md#routes). | Có ảnh cho 39/42 bước chọn đường trong log, ba bước có cả ảnh chọn và ảnh vào. Thiếu ảnh ở lượt 1 bước 1 và 3, lượt 2 bước 1. Chưa có Unknown, Random hoặc Craft trong cột SELECT. Đây là kiểm tra tĩnh trên mẫu do app lưu, chưa chứng minh độ chính xác khi chạy thật hoặc hiệu quả farm. |
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
+
+<a id="stable09"></a>
+
+### v0.9 · Nhận diện nút và đo chiến thuật
+
+- Xem CHANGELOG và D23. Phát lại riêng bộ phân loại kết hợp OCR trên 12 vùng nút cho 4/4 Next, 4/4 Leave, 2/4 Status. Mỗi nhóm có ba vùng dùng tính tâm lớp và một vùng giữ lại. Vùng giữ lại của Status chưa xác nhận được. Mẫu quá nhỏ để ước tính hiệu quả trên lượt mới.
+- Cần kiểm tra trực tiếp LDPlayer, nhất là nhịp bắt đầu trận, màn có hai nút và thông báo thưởng. Đo thời gian cả phiên, tỷ lệ can thiệp và số lần thử lại với cùng cấu hình v0.8.1.
 
 <a id="stable081"></a>
 

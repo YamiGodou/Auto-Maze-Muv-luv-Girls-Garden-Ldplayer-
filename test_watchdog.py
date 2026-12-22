@@ -111,6 +111,9 @@ class GuardTests(unittest.TestCase):
             reader.read.side_effect = [text, "Close"]
             prompt = Screen(frame, reader).recovery_prompt()
             self.assertEqual(prompt and prompt[0], kind)
+        reader = Mock()
+        reader.read.side_effect = ["Rewards obtained Close", "", "Close"]
+        self.assertEqual(Screen(frame, reader).recovery_prompt()[0], "close")
         frame[512:557, 321:420] = 20
         reader = Mock()
         reader.read.side_effect = ["Rewards obtained Close", "Close"]
