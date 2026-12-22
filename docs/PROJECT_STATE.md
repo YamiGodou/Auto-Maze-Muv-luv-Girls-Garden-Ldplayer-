@@ -27,7 +27,7 @@ Repo [YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-](https://github.com/Yam
 | `metrics.py`, `dataset.py` | Thống kê theo phiên, lịch sử CSV theo hồ sơ. Lưu ảnh có đồng ý riêng, lọc trùng, giới hạn dung lượng, xuất ZIP thủ công. Xem [quyền riêng tư](../README.md#quyen-rieng-tu). |
 | `test_pilot.py`, `test_privacy.py`, `test_desktop.py`, `test_smart.py`, `test_watchdog.py` | Mô phỏng và phát lại, quyền riêng tư, thời gian, hồ sơ và giao diện. Xem [cách chạy](../README.md#build). |
 
-Cấu hình portable nằm trong `config/desktop.json`, `config/settings.json` và `config/player-*.json` cho hồ sơ bổ sung. `validate` chỉ lấy khóa trong `DEFAULT`, kiểm tra kiểu và yêu cầu thứ tự Route, buff là hoán vị hợp lệ. Thêm một khóa chiến thuật lạ vào JSON sẽ không kích hoạt tính năng. Khi mở lại, chế độ quan sát được bật. Chấp thuận ghi ảnh không được lưu vào cấu hình.
+Cấu hình portable nằm trong `config/desktop.json`, `config/settings.json` và `config/player-*.json` cho hồ sơ bổ sung. `validate` chỉ lấy khóa trong `DEFAULT`, kiểm tra kiểu và yêu cầu thứ tự Route, buff là hoán vị hợp lệ. Thêm một khóa chiến thuật lạ vào JSON sẽ không kích hoạt tính năng. Bản tải v0.9 bật Chỉ quan sát khi mở lại. Mã nguồn cho bản kế tiếp đã áp dụng D24, chưa thử trên LDPlayer. Chấp thuận ghi ảnh không được lưu vào cấu hình.
 
 Tra `logs/session.log`, `previous.log` sau luân chuyển, `error.log` nếu có và `screenshots/last-error.json` khi chẩn đoán. Hồ sơ phụ có thư mục con riêng. Bản này không tự tạo `last-error.png`. Ảnh mẫu nằm trong `dataset/` khi người dùng bật. Mốc chờ chưa nhận diện 8 giây khác lỗi không tiến triển quá 100 giây ở chế độ tự động. Đối chiếu theo phiên, không nhập lặp các đoạn log đã xuất nhiều lần.
 

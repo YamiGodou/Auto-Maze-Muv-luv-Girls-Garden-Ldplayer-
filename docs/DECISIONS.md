@@ -27,6 +27,7 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 | D21 | Giữ farm liên tục theo cấu hình kể cả khi đã mua hết Daily và nâng tối đa. Không thêm bộ hẹn giờ kiểm tra Daily hay tự dừng khi hết món. | Giữ luồng Tune-up hiện tại. Phiên 10 lượt dùng để thử độ ổn định. Xem K24 trong GAME_KNOWLEDGE.md. |
 | D22 | v0.8.1 mở rộng nhận diện cục bộ, tăng tốc kiểm tra chuyển màn, phục hồi Achievements và hỗ trợ icon Nanairo do người dùng cung cấp. | Giữ D21, không hạ điều kiện nút SKIP sáng, chỉ đọc lại OCR trống khi đã có đủ dấu hiệu của hộp thoại. |
 | D23 | v0.9 mở rộng Hybrid Offline và phục hồi, điều chỉnh chờ theo thời gian chụp, bổ sung dữ liệu chiến thuật. | Giữ D21 và trọng số hiện tại đến khi có nhóm lượt thực tế so sánh được. |
+| D24 | Từ bản sau v0.9, mặc định tắt Chỉ quan sát cho hồ sơ mới và khi mở lại. Giữ chế độ quan sát khi phải phục hồi cấu hình lỗi. | Người dùng muốn giảm thao tác trước khi farm. Vẫn phải bấm Bắt đầu và cấp phép lưu ảnh riêng. |
 
 ## Chưa có quyết định thay thế
 

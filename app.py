@@ -105,16 +105,18 @@ class Session:
                 data = json.loads(self.pref.read_text("utf-8"))
                 try:
                     self.cfg = validate(data)
+                    self.cfg["dry"] = DEFAULT["dry"]
                 except ValueError:
                     # A damaged Smart field must not reset a valid profile.
                     self.cfg = validate(
                         {k: v for k, v in data.items() if not k.startswith("smart")}
                     )
+                    self.cfg["dry"] = True
                     self.log("Lỗi thiết lập Smart · dùng chiến thuật cũ.")
                 self.name = str(data.get("profile", self.name))[:32]
             except (ValueError, TypeError, OSError, AttributeError):
                 self.log("Lỗi cấu hình. Đang dùng mặc định.")
-        self.cfg["dry"] = True
+                self.cfg["dry"] = True
 
     @staticmethod
     def blank_stats():

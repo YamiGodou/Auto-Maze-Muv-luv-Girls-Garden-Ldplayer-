@@ -52,7 +52,7 @@ class SessionTests(unittest.TestCase):
                 device = Mock()
                 device.connect.return_value = "emulator-5554"
                 device.snap.return_value = np.zeros((720, 1280, 3), np.uint8)
-                session.loop(dict(DEFAULT, performance=mode), device)
+                session.loop(dict(DEFAULT, dry=True, performance=mode), device)
                 delays = [call.args[0] for call in session.stop.wait.call_args_list]
                 self.assertEqual(delays[0], interval)
                 self.assertGreater(delays[1], interval)
@@ -305,6 +305,7 @@ class Desktop(unittest.TestCase):
         w = self.win
         w.area.setValue(198)
         w.runs.setValue(0)
+        self.assertFalse(w.read()["dry"])
         w.dry.click()
         w.routes.down.click()
         w.items.add.click()
@@ -314,7 +315,7 @@ class Desktop(unittest.TestCase):
         self.assertEqual(cfg["routes"][0], "event")
         self.assertEqual(len(cfg["items"]), 3)
         self.assertTrue(cfg["extra"])
-        self.assertFalse(cfg["dry"])
+        self.assertTrue(cfg["dry"])
         self.assertEqual(cfg["runs"], 0)
         self.assertEqual(cfg["area"], 198)
         w.close()
@@ -323,7 +324,7 @@ class Desktop(unittest.TestCase):
         (self.root / "config").rename(target / "config")
         self.win = Window(target)
         self.assertEqual(self.win.read()["area"], 198)
-        self.assertTrue(self.win.read()["dry"])
+        self.assertFalse(self.win.read()["dry"])
 
     @patch("desktop.Device")
     def test_scan(self, device):
@@ -359,6 +360,7 @@ class Desktop(unittest.TestCase):
             w.start.click()
             w.new_profile()
             self.assertEqual(w.current.name, "Farm 2")
+            self.assertFalse(w.dry.isChecked())
             self.assertEqual(w.serial.currentText(), "")
             w.serial.setCurrentText("emulator-5556")
             w.start.click()

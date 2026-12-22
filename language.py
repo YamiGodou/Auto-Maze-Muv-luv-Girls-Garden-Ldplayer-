@@ -184,7 +184,7 @@ EN = {
     "Nhật ký  →": "Logs  →",
     "Mở Maze Dive trên LDPlayer.": "Open Maze Dive on LDPlayer.",
     "Chọn thiết bị trong Kết nối.": "Select a device under Connection.",
-    "Bắt đầu ở chế độ quan sát.": "Start with Observe only enabled.",
+    "Kiểm tra Chỉ quan sát trước khi bắt đầu.": "Check Observe only before starting.",
     "Thiết lập kết nối": "Set up connection",
     "Kéo thả để đổi ưu tiên. App giữ đội hình hiện tại.": "Drag to reorder priorities. Your current team stays selected.",
     "Đường đi": "Routes",

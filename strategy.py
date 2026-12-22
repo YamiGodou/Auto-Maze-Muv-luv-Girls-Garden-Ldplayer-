@@ -64,7 +64,7 @@ DEFAULT = {
     "items": ["202", "100"],
     "extra": False,
     "spend": True,
-    "dry": True,
+    "dry": False,
     "recover": True,
     "serial": "",
     "adb": "",

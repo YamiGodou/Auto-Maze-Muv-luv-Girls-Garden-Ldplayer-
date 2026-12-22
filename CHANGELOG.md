@@ -1,5 +1,10 @@
 # MazePilot · Changelog
 
+## Unreleased · Chưa phát hành
+
+- Observe only defaults to off for new profiles and on restart. Check the switch before pressing Start. Profile load errors enable preview mode.
+- Chỉ quan sát mặc định tắt khi tạo hồ sơ và khi mở lại app. Kiểm tra công tắc trước khi bấm Bắt đầu. Nếu tải hồ sơ gặp lỗi, app bật Chỉ quan sát.
+
 ## v0.9 · Windows x64
 
 ### English

@@ -496,7 +496,7 @@ class Window(QMainWindow):
             [
                 "Mở Maze Dive trên LDPlayer.",
                 "Chọn thiết bị trong Kết nối.",
-                "Bắt đầu ở chế độ quan sát.",
+                "Kiểm tra Chỉ quan sát trước khi bắt đầu.",
             ],
             1,
         ):
@@ -1388,7 +1388,7 @@ class Window(QMainWindow):
         s.language = self.lang
         s.name = name.strip()[:32]
         cfg = deepcopy(self.current.cfg)
-        cfg.update(serial="", dry=True)
+        cfg.update(serial="", dry=False)
         try:
             if s.name in [x.name for x in self.sessions]:
                 raise ValueError("Tên hồ sơ đã có.")

@@ -1182,7 +1182,7 @@ class Replay(unittest.TestCase):
         d = Mock()
         d.connect.return_value = "emulator-5554"
         d.snap.return_value = self.frame(392)
-        s.loop(DEFAULT, d)
+        s.loop(dict(DEFAULT, dry=True), d)
         self.assertFalse((s.logs_dir / "runs.csv").exists())
         d.input.assert_not_called()
         d.launch.assert_not_called()

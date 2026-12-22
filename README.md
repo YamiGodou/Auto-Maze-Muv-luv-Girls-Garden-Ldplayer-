@@ -17,8 +17,10 @@ MazePilot is a portable desktop app for LDPlayer 9 and the English EroLabs game.
 3. In LDPlayer, choose **Tablet → 1920 × 1080 at 280 DPI** or **1280 × 720 at 240 DPI**. Enable **Local ADB**, save and restart the emulator.
 4. Sign into the game, prepare your team and open **Quest → Maze Dive**. Keep the game in the foreground inside Android. MazePilot sends taps through local ADB, so you can still use your Windows mouse.
 5. Open **Connection → Scan devices**. If necessary, browse to LDPlayer’s `adb.exe`. Select the correct emulator or enter its local address, for example `127.0.0.1:5555`. Click **Save settings**.
-6. In **Dashboard**, choose an unlocked Area and **1 run**. Start with **Observe only** on. Check the resolution and proposed actions in **Logs**. Advance screens manually during this check. Observe only resets to on when you reopen MazePilot.
+6. In **Dashboard**, choose an unlocked Area and **1 run**. For a preview, turn **Observe only** on and click **Start**. Check the resolution and proposed actions in **Logs**. Advance screens manually during this check.
 7. Click **Stop**. Review **Strategy** and **Spend Ore** before turning off **Observe only**. Click **Start** and watch the first run. Set runs to **0** for continuous play.
+
+> **Observe only** logs proposed actions without tapping or swiping. The v0.9 download turns it **on** at startup. In the next build it starts **off** for new profiles and on every restart, even if you saved it on. If profile loading fails, it turns on for safety. With it off, **Start** lets MazePilot control the game and spend Ore according to your settings. Screenshot collection has its own switch.
 
 **Press F10 while MazePilot has focus to stop all profiles.** Pause, Resume and Stop affect the selected profile. An input already sent can finish. The tray menu also has a stop-all command. Closing the window stops the sessions and exits.
 
@@ -187,7 +189,9 @@ Tải và giải nén toàn bộ **MazePilot-0.9-win64.zip**, mở **MazePilot.e
 3. Đăng nhập game EroLabs, dùng giao diện tiếng Anh, chuẩn bị đội hình rồi mở **Quest → Maze Dive**. Giữ game ở phía trước bên trong Android. Bạn vẫn dùng được chuột Windows khi app chạy.
 4. Mở **MazePilot.exe → Kết nối → Quét thiết bị**. Nếu app chưa tìm được ADB, bấm **Chọn tệp** và chọn `adb.exe` trong thư mục cài LDPlayer. Chọn mã máy hoặc nhập địa chỉ cục bộ phù hợp, ví dụ `127.0.0.1:5555`, rồi **Lưu thiết lập**.
 5. Ở **Nhiệm vụ**, bật **Chỉ quan sát** và bấm **Bắt đầu**. Kiểm tra độ phân giải hiện trên thẻ Maze Dive và xem **Nhật ký**. Ở sảnh Maze, nếu nhận ra đúng Area, app dự kiến vào Prepare. Nếu khác hoặc chưa đọc được, app dự kiến mở danh sách Area. Ở chế độ này bạn tự bấm để chuyển các màn hình cần kiểm tra.
-6. Bấm **Dừng**. Kiểm tra **Chiến thuật** và **Tiêu Ore**, chọn Area đã mở khóa, đặt **1 lượt**, tắt **Chỉ quan sát** rồi **Bắt đầu**. Theo dõi lượt đầu. Mỗi lần khởi động lại, app mặc định bật chế độ quan sát.
+6. Bấm **Dừng**. Kiểm tra **Chiến thuật** và **Tiêu Ore**, chọn Area đã mở khóa, đặt **1 lượt**, tắt **Chỉ quan sát** rồi **Bắt đầu**. Theo dõi lượt đầu.
+
+> **Chỉ quan sát** ghi thao tác dự kiến vào Nhật ký và không chạm hay vuốt trong game. Bản tải v0.9 mặc định **bật** khi mở app. Từ bản kế tiếp, chế độ này mặc định **tắt** khi tạo hồ sơ và mỗi lần mở lại app, kể cả khi bạn đã lưu ở trạng thái bật. Nếu tải hồ sơ gặp lỗi, app sẽ bật Chỉ quan sát để phòng thao tác nhầm. Khi chế độ này tắt, bấm **Bắt đầu** sẽ cho phép app điều khiển game và tiêu Ore theo thiết lập. Tính năng lưu ảnh mẫu có công tắc riêng.
 
 > **Nhấn F10 khi cửa sổ MazePilot đang được chọn để dừng tất cả hồ sơ.** Nút Dừng, Tạm dừng và Tiếp tục chỉ tác động lên hồ sơ đang chọn. Lệnh chạm đã gửi có thể vẫn hoàn tất. App tự tiêu Ore và có thể bỏ Ore dư theo cấu hình. Tự động hóa có thể vi phạm quy định game.
 
