@@ -47,7 +47,7 @@ Tune-up phân biệt nhóm và tab theo món đang xét để tránh khóa nhầ
 
 ### Đo và tối ưu v0.7.5
 
-Hai khung thống nhất LvMAX trước khi nhớ món ngoài Daily. Lưu theo hồ sơ và mã băm thiết bị. Kiểm tra lại sau 10 lượt tiếp theo hoặc 24 giờ. Không tự sắp xếp lại hàng mua. Theo dõi first_buy_s, tune_to_end_s, ore_min và số dư cuối. Đối chiếu các nhóm cùng Area, đội và danh sách mua.
+Hai khung thống nhất LvMAX trước khi nhớ món ngoài Daily. Lưu theo hồ sơ và mã băm thiết bị. Từ v0.9.1 giữ hạn 24 giờ và bỏ bộ đếm 10 lượt. Daily chỉ nhớ trong phiên khi hai khung cùng xác nhận hạn mức còn 0 và toàn tab không mua được. Không suy từ thiếu Ore. Không tự sắp xếp lại hàng mua. Theo dõi first_buy_s, tune_to_end_s, ore_min và số dư cuối. Đối chiếu các nhóm cùng Area, đội và danh sách mua.
 
 Kết quả là ước tính. Hai chế độ đọc Progress phải trùng nhau. Đủ tiến độ và không phát hiện DEFEAT cho Clear. Thiếu tiến độ kèm DEFEAT đọc trùng hai lần cho Defeat. Còn lại unknown. Tỷ lệ trong lịch sử tính riêng trên complete có kết quả rõ. Kiểm tra cả số unknown để tránh diễn giải sai.
 

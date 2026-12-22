@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**v0.9 Windows x64** · [Nhận diện nút](#stable09) · [TURN và icon](#stable081) · [Daily và Hybrid AI](#stable08) · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
+**v0.9.1 Windows x64** · [Nhận diện nút](#stable09) · [TURN và icon](#stable081) · [Daily và Hybrid AI](#stable08) · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
 
 Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
@@ -27,7 +27,7 @@ Repo [YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-](https://github.com/Yam
 | `metrics.py`, `dataset.py` | Thống kê theo phiên, lịch sử CSV theo hồ sơ. Lưu ảnh có đồng ý riêng, lọc trùng, giới hạn dung lượng, xuất ZIP thủ công. Xem [quyền riêng tư](../README.md#quyen-rieng-tu). |
 | `test_pilot.py`, `test_privacy.py`, `test_desktop.py`, `test_smart.py`, `test_watchdog.py` | Mô phỏng và phát lại, quyền riêng tư, thời gian, hồ sơ và giao diện. Xem [cách chạy](../README.md#build). |
 
-Cấu hình portable nằm trong `config/desktop.json`, `config/settings.json` và `config/player-*.json` cho hồ sơ bổ sung. `validate` chỉ lấy khóa trong `DEFAULT`, kiểm tra kiểu và yêu cầu thứ tự Route, buff là hoán vị hợp lệ. Thêm một khóa chiến thuật lạ vào JSON sẽ không kích hoạt tính năng. Bản tải v0.9 bật Chỉ quan sát khi mở lại. Mã nguồn cho bản kế tiếp đã áp dụng D24, chưa thử trên LDPlayer. Chấp thuận ghi ảnh không được lưu vào cấu hình.
+Cấu hình portable nằm trong `config/desktop.json`, `config/settings.json` và `config/player-*.json` cho hồ sơ bổ sung. `validate` chỉ lấy khóa trong `DEFAULT`, kiểm tra kiểu và yêu cầu thứ tự Route, buff là hoán vị hợp lệ. Thêm một khóa chiến thuật lạ vào JSON sẽ không kích hoạt tính năng. Từ v0.9.1 áp dụng D24 khi mở lại. Chấp thuận ghi ảnh không được lưu vào cấu hình.
 
 Tra `logs/session.log`, `previous.log` sau luân chuyển, `error.log` nếu có và `screenshots/last-error.json` khi chẩn đoán. Hồ sơ phụ có thư mục con riêng. Bản này không tự tạo `last-error.png`. Ảnh mẫu nằm trong `dataset/` khi người dùng bật. Mốc chờ chưa nhận diện 8 giây khác lỗi không tiến triển quá 100 giây ở chế độ tự động. Đối chiếu theo phiên, không nhập lặp các đoạn log đã xuất nhiều lần.
 
@@ -61,7 +61,12 @@ Bảng phản ánh **v0.6 và chế độ Classic**, chưa hàm ý đã thử th
 
 <a id="stable09"></a>
 
+### v0.9.1 · Tune-up và thống kê
+
+Xem D24–D25 và CHANGELOG. Windows x64 qua Wine đạt 150/151, bỏ qua test_redirected_category do không tạo được liên kết thư mục. MazePilot.exe --check đạt. Linux đạt 151/151 bài với ảnh 720p và phóng lên 1080p, ADB mô phỏng. Phát lại sáu ảnh Daily tại hai mức 0/14 và 0/5 đều nhận đúng hạn mức đã hết. Chưa đo trên LDPlayer thật, chưa xác minh mục tiêu 5–10 giây. Cần kiểm tra chuyển ngày bằng cách dừng và chạy lại phiên.
+
 ### v0.9 · Nhận diện nút và đo chiến thuật
+- 22/12/2026 22:11–23:04 · Area 100 Smart Balanced. Phiên mở vào Tune-up còn 40 Ore, trở về sảnh được tính một lượt. CSV chỉ có 9 lượt mới (Run 2–10), đều Clear, 11.883 Ore trước chi tiêu, 129 lần SKIP cho 129 trận, 128 kết quả trong 8 giây. Cần kiểm thử cách tính lượt khi tiếp tục phiên dở và đối chiếu bộ đếm với CSV. Chưa sửa logic.
 
 - Xem CHANGELOG và D23. Phát lại riêng bộ phân loại kết hợp OCR trên 12 vùng nút cho 4/4 Next, 4/4 Leave, 2/4 Status. Mỗi nhóm có ba vùng dùng tính tâm lớp và một vùng giữ lại. Vùng giữ lại của Status chưa xác nhận được. Mẫu quá nhỏ để ước tính hiệu quả trên lượt mới.
 - Cần kiểm tra trực tiếp LDPlayer, nhất là nhịp bắt đầu trận, màn có hai nút và thông báo thưởng. Đo thời gian cả phiên, tỷ lệ can thiệp và số lần thử lại với cùng cấu hình v0.8.1.

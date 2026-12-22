@@ -366,6 +366,10 @@ class RunHistory(unittest.TestCase):
         scene.tab.assert_not_called()
         for _ in range(10):
             p.commit(Action("complete", ""))
+        self.assertEqual(set(p.maxed), {"100", "202"})
+        for entry in p.maxed.values():
+            entry[1] = 0
+        p.commit(Action("complete", ""))
         self.assertEqual(p.maxed, {})
 
     def test_previous_history(self):

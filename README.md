@@ -1,8 +1,8 @@
-# MazePilot 0.9 · Maze Dive for Muv-Luv Girls Garden X
+# MazePilot 0.9.1 · Maze Dive for Muv-Luv Girls Garden X
 
-## [Download MazePilot 0.9 for Windows x64](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.9-win64.zip)
+## [Download MazePilot 0.9.1 for Windows x64](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.9.1-win64.zip)
 
-[English](#english) · [Tiếng Việt](#tieng-viet) · [Privacy](#privacy) · [Quyền riêng tư](#quyen-rieng-tu) · [Changelog](CHANGELOG.md) · [Release & SHA-256](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.9)
+[English](#english) · [Tiếng Việt](#tieng-viet) · [Privacy](#privacy) · [Quyền riêng tư](#quyen-rieng-tu) · [Changelog](CHANGELOG.md) · [Release & SHA-256](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.9.1)
 
 <a id="english"></a>
 
@@ -12,7 +12,7 @@ MazePilot is a portable desktop app for LDPlayer 9 and the English EroLabs game.
 
 ## First run
 
-1. Extract the **entire** `MazePilot-0.9-win64.zip` into a writable local folder. Open **MazePilot.exe** inside the extracted folder. Keep the other files beside it. If you used GitHub’s **Code → Download ZIP**, also extract `downloads/MazePilot-0.9-win64.zip` inside that archive.
+1. Extract the **entire** `MazePilot-0.9.1-win64.zip` into a writable local folder. Open **MazePilot.exe** inside the extracted folder. Keep the other files beside it. If you used **Code → Download ZIP**, extract `downloads/MazePilot-0.9.1-win64.zip` inside the archive.
 2. Click **EN** in the sidebar for English. The theme button cycles through Light, Dark and black Night mode.
 3. In LDPlayer, choose **Tablet → 1920 × 1080 at 280 DPI** or **1280 × 720 at 240 DPI**. Enable **Local ADB**, save and restart the emulator.
 4. Sign into the game, prepare your team and open **Quest → Maze Dive**. Keep the game in the foreground inside Android. MazePilot sends taps through local ADB, so you can still use your Windows mouse.
@@ -20,7 +20,7 @@ MazePilot is a portable desktop app for LDPlayer 9 and the English EroLabs game.
 6. In **Dashboard**, choose an unlocked Area and **1 run**. For a preview, turn **Observe only** on and click **Start**. Check the resolution and proposed actions in **Logs**. Advance screens manually during this check.
 7. Click **Stop**. Review **Strategy** and **Spend Ore** before turning off **Observe only**. Click **Start** and watch the first run. Set runs to **0** for continuous play.
 
-> **Observe only** logs proposed actions without tapping or swiping. The v0.9 download turns it **on** at startup. In the next build it starts **off** for new profiles and on every restart, even if you saved it on. If profile loading fails, it turns on for safety. With it off, **Start** lets MazePilot control the game and spend Ore according to your settings. Screenshot collection has its own switch.
+> **Observe only** logs proposed actions without tapping or swiping. It starts **off** for new profiles and on every restart, even if you saved it on. If profile loading fails, it turns on for safety. With it off, **Start** lets MazePilot control the game and spend Ore according to your settings. Screenshot collection has its own switch.
 
 **Press F10 while MazePilot has focus to stop all profiles.** Pause, Resume and Stop affect the selected profile. An input already sent can finish. The tray menu also has a stop-all command. Closing the window stops the sessions and exits.
 
@@ -71,6 +71,14 @@ With recovery enabled, after 3 seconds without progress Smart can choose among r
 
 **Monitoring** can last indefinitely if an unknown prompt stays on screen. **Needs attention** means the session ended. Check Logs for the reason, such as an uncertain purchase or a different app. Do not assume uninterrupted play. The Smart summary in the session log includes waiting and pauses in elapsed time. [Test scope](docs/PROJECT_STATE.md#stable072).
 
+## What's new in 0.9.1
+
+- A resumed run finishes separately. Only runs started with Explore in this session count toward Runs and timed CSV history. Look for `Resumed Run` in Logs.
+- After two matching readings of zero remaining purchases and inactive buttons, MazePilot skips that Daily tab until you stop. Restart the session after the game resets Daily limits. There is no periodic check. When everything is complete, MazePilot can go straight to Done and discard surplus Ore.
+- Balanced and Performance also adapt the first wait after changing a Tune-up tab, section or route selection. No change to SKIP or purchase guards.
+- The session log reports frames sent to Hybrid, calls by type, confirmations, rejections and average milliseconds per call. Multiple checks can occur in one frame. Confirmations are recognition results, not verified taps.
+- The ZIP includes `config/icon.png`. Keep your custom PNG when upgrading. Replacing it changes the window and tray icons after restart. The EXE icon stays embedded.
+
 ## What's new in 0.9
 
 - Offline Hybrid AI checks uncertain Event Next and Shop/Support Leave and Status labels. It requires an exact OCR match and existing screen checks. A prediction alone cannot trigger a tap.
@@ -87,14 +95,14 @@ With recovery enabled, after 3 seconds without progress Smart can choose among r
 
 ## What's new in 0.8
 
-- Classic and Smart check consecutive unavailable Daily items together on the same tab. A changed batch needs a new confirmation. Purchases keep their priority and Daily is checked again next run.
+- Classic and Smart check consecutive unavailable Daily items together on the same tab. A changed batch needs a new confirmation. Purchases keep their priority and tabs with unconfirmed limits are checked next run.
 - Offline Hybrid AI helps read RELIC OBTAINED and RELIC LOST. On an uncertain title, a small CPU classifier can request a second OCR pass. A prediction alone cannot trigger a tap. No setup, upload or paid API.
 - Unknown run results include progress and defeat-check diagnostics in the log. Zero Ore alone does not prove defeat.
 - Extract into a new folder and copy only config/ from the previous version. Back up logs separately. Live LDPlayer validation pending.
 
 ## What's new in 0.7.5
 
-- **Spend Ore → Reset LvMAX cache** clears remembered upgrades for this profile. Stop before resetting. Reset after changing game accounts on the same device or after a game update. Both strategies skip confirmed LvMAX items for up to ten subsequent runs or 24 hours. Daily purchases, locked tabs and unaffordable items are excluded. Check your priority list and extra purchases before running.
+- **Spend Ore → Reset LvMAX cache** clears remembered upgrades for this profile. Stop before resetting. Reset after changing game accounts on the same device or after a game update. Both strategies skip confirmed LvMAX items for up to 24 hours. This file excludes Daily, locked tabs and unaffordable items. Check your priority list and extra purchases before running.
 - **Run history** shows estimated Clear and Defeat rates among classified completed runs in the latest 200 records. Unknown includes older rows and uncertain results. The CSV gains a result column on the next save. Keep a backup of logs if moving to a new folder. Close spreadsheets before running.
 - Data Collection warns at 80% and 95% of the profile limit and stops saving at the cap. Performance checks for the first SKIP more frequently during the initial battle window. Collection remains optional and local.
 
@@ -138,7 +146,7 @@ Open **Logs → Run history** for the latest 200 runs of the selected profile. *
 ## Profiles, upgrades and troubleshooting
 
 - Use **+** to copy saved preferences. Assign each profile a different LDPlayer device in **Connection**. Start each separately. **Minimize to tray** keeps sessions running. Click the tray icon to restore the window.
-- Close the old version and extract v0.9 into a **new** folder. From v0.3 through v0.8.1, copy only `config/` beside the new executable. From v0.2, copy `%LOCALAPPDATA%\MazePilot\settings.json` into `config/`. Back up existing settings before replacing them. Check ADB, the device and Ore priorities again.
+- Close the old version and extract v0.9.1 into a **new** folder. From v0.3 through v0.9, copy only `config/` beside the new executable. From v0.2, copy `%LOCALAPPDATA%\MazePilot\settings.json` into `config/`. Back up existing settings before replacing them. Check ADB, the device and Ore priorities again.
 - `config/` contains profiles and display preferences. `logs/` contains local session and error logs. **Logs → Diagnostics** opens `screenshots/` for `last-error.json` when available. Older versions may have left a `last-error.png` in their own folder. v0.6 no longer creates this file.
 - For **Area 70**, try one run in Observe only. Check that the log shows target 70 and read 70 in Maze Dive and Quest Preparation. In Select Area the logged number is the first visible row. A question mark means the reading was uncertain. If the search stops, check the unlocked Areas and keep the log for diagnosis.
 - Do not change resolution during a run. If recovery is enabled, the app can retry ADB and reopen the game from a recognized Android launcher. It does not enter passwords. If startup fails, run `MazePilot.exe --check` from the extracted folder and read `check.txt`.
@@ -162,7 +170,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-To build the Windows ZIP, install Zig 0.13.0 on PATH or set `ZIG` to `zig.exe`. Run `python build.py` to produce `dist/MazePilot-0.9-win64.zip`. Move an existing `dist/MazePilot` directory before rebuilding. See [NOTICE.txt](NOTICE.txt), [LGPL-3](LGPL-3) and [GPL-3](GPL-3) for bundled components.
+To build the Windows ZIP, install Zig 0.13.0 on PATH or set `ZIG` to `zig.exe`. Run `python build.py` to produce `dist/MazePilot-0.9.1-win64.zip`. Move an existing `dist/MazePilot` directory before rebuilding. See [NOTICE.txt](NOTICE.txt), [LGPL-3](LGPL-3) and [GPL-3](GPL-3) for bundled components.
 
 The optional replay suites use local 1280 × 720 frames named `720_<time in tenths of a second>.png` under `MAZE_FRAMES`. They skip when the directory is unset. The repository does not include gameplay footage or user profiles. This independent project takes inspiration from [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) and [MaaFramework](https://github.com/MaaXYZ/MaaFramework). Neither is required.
 
@@ -170,17 +178,17 @@ The optional replay suites use local 1280 × 720 frames named `720_<time in tent
 
 <a id="tieng-viet"></a>
 
-# MazePilot 0.9 · Tự động chạy Maze Dive
+# MazePilot 0.9.1 · Tự động chạy Maze Dive
 
-## [Tải MazePilot 0.9 cho Windows 64-bit](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.9-win64.zip)
+## [Tải MazePilot 0.9.1 cho Windows 64-bit](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/raw/refs/heads/main/downloads/MazePilot-0.9.1-win64.zip)
 
-[Hướng dẫn tiếng Anh](#english) · [Thay đổi phiên bản](CHANGELOG.md) · [Bản phát hành và mã SHA-256](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.9) · [Nâng cấp](#chuyen)
+[Hướng dẫn tiếng Anh](#english) · [Thay đổi phiên bản](CHANGELOG.md) · [Bản phát hành và mã SHA-256](https://github.com/YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-/releases/tag/v0.9.1) · [Nâng cấp](#chuyen)
 
 **Lưu ảnh mẫu mặc định tắt.** MazePilot đọc hình ảnh LDPlayer trong RAM để nhận diện game. App chỉ lưu ảnh khi bạn đồng ý cho một phiên. MazePilot không tự gửi ảnh, nhật ký hay cấu hình cho tác giả. Bạn dùng được đầy đủ chức năng tự động khi tắt tính năng này.
 
 Đây là ứng dụng desktop portable cho LDPlayer 9 và game EroLabs giao diện tiếng Anh. App nhận diện trên CPU bằng OpenCV, bộ phân loại chữ số và Tesseract OCR. Bạn không cần tài khoản AI, API trả phí, GPU riêng hay cài thêm Python. Game vẫn cần Internet.
 
-Tải và giải nén toàn bộ **MazePilot-0.9-win64.zip**, mở **MazePilot.exe**. Nếu đã tải cả repo bằng **Code → Download ZIP**, hãy giải nén tiếp `downloads/MazePilot-0.9-win64.zip` bên trong. Bấm **VI** để chuyển về tiếng Việt. Nút chủ đề chuyển lần lượt giữa giao diện sáng, tối và đen.
+Tải và giải nén toàn bộ **MazePilot-0.9.1-win64.zip**, mở **MazePilot.exe**. Nếu đã tải cả repo bằng **Code → Download ZIP**, hãy giải nén tiếp `downloads/MazePilot-0.9.1-win64.zip` bên trong. Bấm **VI** để chuyển về tiếng Việt. Nút chủ đề chuyển lần lượt giữa giao diện sáng, tối và đen.
 
 ## Bắt đầu với một tài khoản
 
@@ -191,7 +199,7 @@ Tải và giải nén toàn bộ **MazePilot-0.9-win64.zip**, mở **MazePilot.e
 5. Ở **Nhiệm vụ**, bật **Chỉ quan sát** và bấm **Bắt đầu**. Kiểm tra độ phân giải hiện trên thẻ Maze Dive và xem **Nhật ký**. Ở sảnh Maze, nếu nhận ra đúng Area, app dự kiến vào Prepare. Nếu khác hoặc chưa đọc được, app dự kiến mở danh sách Area. Ở chế độ này bạn tự bấm để chuyển các màn hình cần kiểm tra.
 6. Bấm **Dừng**. Kiểm tra **Chiến thuật** và **Tiêu Ore**, chọn Area đã mở khóa, đặt **1 lượt**, tắt **Chỉ quan sát** rồi **Bắt đầu**. Theo dõi lượt đầu.
 
-> **Chỉ quan sát** ghi thao tác dự kiến vào Nhật ký và không chạm hay vuốt trong game. Bản tải v0.9 mặc định **bật** khi mở app. Từ bản kế tiếp, chế độ này mặc định **tắt** khi tạo hồ sơ và mỗi lần mở lại app, kể cả khi bạn đã lưu ở trạng thái bật. Nếu tải hồ sơ gặp lỗi, app sẽ bật Chỉ quan sát để phòng thao tác nhầm. Khi chế độ này tắt, bấm **Bắt đầu** sẽ cho phép app điều khiển game và tiêu Ore theo thiết lập. Tính năng lưu ảnh mẫu có công tắc riêng.
+> **Chỉ quan sát** ghi thao tác dự kiến vào Nhật ký và không chạm hay vuốt trong game. Chế độ này mặc định **tắt** khi tạo hồ sơ và mỗi lần mở lại app, kể cả khi bạn đã lưu ở trạng thái bật. Nếu tải hồ sơ gặp lỗi, app sẽ bật Chỉ quan sát để phòng thao tác nhầm. Khi chế độ này tắt, bấm **Bắt đầu** sẽ cho phép app điều khiển game và tiêu Ore theo thiết lập. Tính năng lưu ảnh mẫu có công tắc riêng.
 
 > **Nhấn F10 khi cửa sổ MazePilot đang được chọn để dừng tất cả hồ sơ.** Nút Dừng, Tạm dừng và Tiếp tục chỉ tác động lên hồ sơ đang chọn. Lệnh chạm đã gửi có thể vẫn hoàn tất. App tự tiêu Ore và có thể bỏ Ore dư theo cấu hình. Tự động hóa có thể vi phạm quy định game.
 
@@ -242,6 +250,14 @@ Khi bật khôi phục, sau 3 giây chưa tiến triển, Smart có thể chọn
 
 **Đang theo dõi** có thể kéo dài nếu hộp thoại lạ đứng yên. **Cần kiểm tra** nghĩa là phiên đã dừng. Xem Nhật ký để biết nguyên nhân, ví dụ chưa xác nhận được giao dịch hoặc ứng dụng đã thay đổi. Chưa có bảo đảm chạy xuyên đêm. Dòng tổng kết Smart cuối nhật ký phiên tính cả thời gian chờ và tạm dừng. [Phạm vi thử](docs/PROJECT_STATE.md#stable072).
 
+## Điểm mới trong 0.9.1
+
+- Lượt chơi dở được ghi riêng trong Nhật ký bằng `Resumed Run`. Chỉ lượt app bấm Explore trong phiên mới tính vào Số lượt và lịch sử CSV đo thời gian.
+- Khi hai khung hình cùng xác nhận hạn mức còn 0 và các nút mua đều bị vô hiệu hóa, app bỏ qua tab Daily đó đến khi dừng. Sau khi game làm mới Daily, dừng rồi bắt đầu lại để kiểm tra. Không quét lại định kỳ. Khi hết mục mua, app có thể bấm Done ngay và bỏ Ore dư.
+- Balanced và Performance điều chỉnh thời gian chờ sau khi chuyển tab, nhóm Tune-up hoặc chọn Route. Giữ các điều kiện bảo vệ khi SKIP và mua hàng.
+- Cuối phiên, nhật ký thống kê số khung hình cần Hybrid, số lần gọi theo loại, số lần xác nhận, từ chối và thời gian trung bình mỗi lần gọi (ms). Một khung có thể cần nhiều lần kiểm tra. Số lần xác nhận không đo độ chính xác thao tác.
+- ZIP có sẵn `config/icon.png`. Khi nâng cấp, giữ lại PNG riêng của bạn. Thay ảnh rồi mở lại app để đổi icon cửa sổ và khay hệ thống. Icon EXE vẫn được nhúng khi đóng gói.
+
 ## Điểm mới trong 0.9
 
 - Hybrid AI Offline kiểm tra lại Next trong Event và Leave, Status trong Shop/Support khi nhận diện chưa chắc chắn. Cần OCR khớp chính xác và đủ dấu hiệu màn hình. Dự đoán riêng lẻ không thể kích hoạt thao tác.
@@ -258,14 +274,14 @@ Khi bật khôi phục, sau 3 giây chưa tiến triển, Smart có thể chọn
 
 ## Điểm mới trong 0.8
 
-- Classic và Smart kiểm tra chung các món Daily liên tiếp chưa mua được trên cùng tab. Khi nhóm thay đổi, app xác nhận lại. Giữ thứ tự mua và kiểm tra lại Daily ở lượt kế tiếp.
+- Classic và Smart kiểm tra chung các món Daily liên tiếp chưa mua được trên cùng tab. Khi nhóm thay đổi, app xác nhận lại. Giữ thứ tự mua và kiểm tra lại tab chưa xác nhận hết hạn mức ở lượt kế tiếp.
 - Hybrid AI Offline hỗ trợ đọc RELIC OBTAINED và RELIC LOST. Khi tiêu đề chưa rõ, mô hình nhỏ chạy trên CPU có thể yêu cầu OCR đọc lại. App không bấm chỉ dựa vào dự đoán. Không cần thiết lập, tải ảnh lên hay trả phí API.
 - Với kết quả chưa rõ, nhật ký bổ sung tiến độ và trạng thái kiểm tra Defeat. Riêng số dư 0 Ore chưa đủ kết luận thua.
 - Giải nén vào thư mục mới và sao chép riêng config/ từ bản cũ. Sao lưu logs riêng. Chưa kiểm thử trực tiếp trên LDPlayer.
 
 ## Điểm mới trong 0.7.5
 
-- **Tiêu Ore → Xóa nhớ LvMAX** xóa bộ nhớ của hồ sơ đang chọn. Dừng trước khi xóa. Nên xóa khi đổi tài khoản trên cùng thiết bị hoặc khi game cập nhật. Cả hai chiến thuật bỏ qua món đã xác nhận LvMAX tối đa 10 lượt tiếp theo hoặc 24 giờ. Không ghi nhớ Daily, tab khóa hay món thiếu Ore. Kiểm tra thứ tự ưu tiên và quyền mua ngoài danh sách.
+- **Tiêu Ore → Xóa nhớ LvMAX** xóa bộ nhớ của hồ sơ đang chọn. Dừng trước khi xóa. Nên xóa khi đổi tài khoản trên cùng thiết bị hoặc khi game cập nhật. Cả hai chiến thuật bỏ qua món đã xác nhận LvMAX tối đa 24 giờ. Tệp này không lưu Daily, tab khóa hay món thiếu Ore. Kiểm tra thứ tự ưu tiên và quyền mua ngoài danh sách.
 - **Lịch sử lượt** hiển thị tỷ lệ Clear và Defeat ước tính trên các lượt hoàn tất phân loại được trong 200 bản ghi gần nhất. Các dòng cũ hoặc thiếu bằng chứng hiện Chưa rõ. CSV được thêm cột result trong lần lưu kế. Sao lưu logs nếu chuyển thư mục. Đóng bảng tính trước khi chạy.
 - Ảnh mẫu cảnh báo khi đạt 80% và 95% hạn mức hồ sơ và ngừng lưu khi đầy. Performance kiểm tra nút SKIP đầu tiên thường xuyên hơn lúc mới vào trận. Lưu ảnh vẫn là tùy chọn cục bộ.
 
@@ -318,7 +334,7 @@ Mở **Nhật ký → Lịch sử lượt** để xem 200 lượt gần nhất c
 
 ## Nâng cấp và xử lý lỗi
 
-- Đóng bản cũ và giải nén v0.9 vào **thư mục mới**. Với các bản từ v0.3 đến v0.8.1, sao chép riêng thư mục `config` sang cạnh MazePilot.exe mới. Từ v0.2, sao chép `%LOCALAPPDATA%\MazePilot\settings.json` vào `config`. Sao lưu thiết lập trước khi ghi đè. Kiểm tra lại ADB, mã giả lập và danh sách mua.
+- Đóng bản cũ và giải nén v0.9.1 vào **thư mục mới**. Với các bản từ v0.3 đến v0.9, sao chép riêng thư mục `config` sang cạnh MazePilot.exe mới. Từ v0.2, sao chép `%LOCALAPPDATA%\MazePilot\settings.json` vào `config`. Sao lưu thiết lập trước khi ghi đè. Kiểm tra lại ADB, mã giả lập và danh sách mua.
 - `config/` chứa hồ sơ và thiết lập giao diện. `logs/` chứa nhật ký phiên và lỗi. **Nhật ký → Chẩn đoán** mở `screenshots/` để xem `last-error.json` nếu có. Bản cũ có thể còn `last-error.png` trong thư mục riêng. v0.6 không tạo tệp ảnh này nữa.
 - Khi thử **Area 70**, chọn một lượt ở chế độ Chỉ quan sát. Kiểm tra nhật ký ở Maze Dive và Quest Preparation đều ghi mục tiêu 70 và đọc 70. Trong Select Area, số app ghi là hàng đầu đang hiển thị. Dấu hỏi cho biết app chưa đọc chắc chắn. Nếu app dừng tìm, kiểm tra tầng đã mở khóa và giữ nhật ký để đối chiếu.
 - Nếu bật khôi phục, app có thể kết nối lại ADB và mở lại game từ một số launcher Android quen thuộc. App không tự nhập mật khẩu. Nếu không mở được giao diện, chạy `MazePilot.exe --check` trong thư mục đã giải nén rồi xem `check.txt`.
@@ -338,7 +354,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-Để build Windows portable, cài Zig 0.13.0 trong PATH hoặc trỏ biến ZIG tới zig.exe. Chạy `python build.py` để nhận `dist/MazePilot-0.9-win64.zip`. Khi build lại hãy đổi tên thư mục dist/MazePilot cũ. Tệp ZIP chứa các thư viện nhị phân. Xem NOTICE.txt, LGPL-3 và GPL-3 về thành phần Qt.
+Để build Windows portable, cài Zig 0.13.0 trong PATH hoặc trỏ biến ZIG tới zig.exe. Chạy `python build.py` để nhận `dist/MazePilot-0.9.1-win64.zip`. Khi build lại hãy đổi tên thư mục dist/MazePilot cũ. Tệp ZIP chứa các thư viện nhị phân. Xem NOTICE.txt, LGPL-3 và GPL-3 về thành phần Qt.
 
 Bộ Replay cần `MAZE_FRAMES` trỏ đến thư mục ảnh cục bộ 1280 × 720, tên `720_<thời điểm tính bằng 1/10 giây>.png`. Bài Replay1080 dùng cùng khung hình để kiểm tra quy đổi. Các bài này tự bỏ qua khi thiếu bộ ảnh. Repo không chứa video, ảnh gameplay đầy đủ hay hồ sơ thiết bị.
 

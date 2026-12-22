@@ -1,8 +1,24 @@
 # MazePilot · Changelog
 
-## Unreleased · Chưa phát hành
+## v0.9.1 · Windows x64
+
+### English
+
+- A resumed run finishes separately. Only runs started with Explore in this session count toward Runs and timed CSV history. Look for `Resumed Run` in Logs.
+- After two matching readings of zero remaining purchases and inactive buttons, MazePilot skips that Daily tab until you stop. Restart the session after the game resets Daily limits. There is no periodic check. When everything is complete, MazePilot can go straight to Done and discard surplus Ore.
+- Balanced and Performance also adapt the first wait after changing a Tune-up tab, section or route selection. No change to SKIP or purchase guards.
+- The session log reports frames sent to Hybrid, calls by type, confirmations, rejections and average milliseconds per call. Multiple checks can occur in one frame. Confirmations are recognition results, not verified taps.
+- The ZIP includes `config/icon.png`. Keep your custom PNG when upgrading. Replacing it changes the window and tray icons after restart. The EXE icon stays embedded.
 
 - Observe only defaults to off for new profiles and on restart. Check the switch before pressing Start. Profile load errors enable preview mode.
+
+### Tiếng Việt
+
+- Lượt chơi dở được ghi riêng trong Nhật ký bằng `Resumed Run`. Chỉ lượt app bấm Explore trong phiên mới tính vào Số lượt và lịch sử CSV đo thời gian.
+- Khi hai khung hình cùng xác nhận hạn mức còn 0 và các nút mua đều bị vô hiệu hóa, app bỏ qua tab Daily đó đến khi dừng. Sau khi game làm mới Daily, dừng rồi bắt đầu lại để kiểm tra. Không quét lại định kỳ. Khi hết mục mua, app có thể bấm Done ngay và bỏ Ore dư.
+- Balanced và Performance điều chỉnh thời gian chờ sau khi chuyển tab, nhóm Tune-up hoặc chọn Route. Giữ các điều kiện bảo vệ khi SKIP và mua hàng.
+- Cuối phiên, nhật ký thống kê số khung hình cần Hybrid, số lần gọi theo loại, số lần xác nhận, từ chối và thời gian trung bình mỗi lần gọi (ms). Một khung có thể cần nhiều lần kiểm tra. Số lần xác nhận không đo độ chính xác thao tác.
+- ZIP có sẵn `config/icon.png`. Khi nâng cấp, giữ lại PNG riêng của bạn. Thay ảnh rồi mở lại app để đổi icon cửa sổ và khay hệ thống. Icon EXE vẫn được nhúng khi đóng gói.
 - Chỉ quan sát mặc định tắt khi tạo hồ sơ và khi mở lại app. Kiểm tra công tắc trước khi bấm Bắt đầu. Nếu tải hồ sơ gặp lỗi, app bật Chỉ quan sát.
 
 ## v0.9 · Windows x64

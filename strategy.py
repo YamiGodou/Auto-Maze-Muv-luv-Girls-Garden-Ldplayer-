@@ -141,6 +141,7 @@ class Action:
     value: object = None
     delay: float = 1.1
     daily_batch: tuple = ()
+    exhausted_tab: str = ""
 
 
 def next_delay(mode, action, capture_s=0):
@@ -149,7 +150,10 @@ def next_delay(mode, action, capture_s=0):
     if mode == "eco" or action.code in ("scroll", "retry", "login"):
         return max(active, action.delay)
     # Account for capture time only on navigation, never shorten input guards.
-    if action.code in ("route", "battle_end", "results") and capture_s > 0:
+    if (
+        action.code in ("route", "battle_end", "results", "tab", "section", "pick")
+        and capture_s > 0
+    ):
         base = next_delay(mode, action)
         return max(active, base - min(base * 0.25, capture_s / 2))
     quick = {
@@ -182,6 +186,9 @@ class Pilot:
         self.verified = self.finishing = self.pending_quit = False
         self.reward = self.last_purchase = None
         self.maxed = {}
+        self.daily_empty = set()
+        self.started_here = False
+        self.resumed = 0
         self.skipped = set()
         self.skip_count = 0
         self.last_skip = 0.0
@@ -582,7 +589,15 @@ class Pilot:
             return Action(
                 "done", f"Hoàn tất Tune-up · còn {ore} Ore", (1164, 664), ore, 2
             )
-        if self.maxed and all(k in self.maxed or k in self.skipped for k in self.queue):
+        # Daily limits are shared within each tab. Never persist them across sessions.
+        pending = [
+            k
+            for k in self.queue
+            if k not in self.maxed
+            and k not in self.skipped
+            and k[:2] not in self.daily_empty
+        ]
+        if not pending:
             return Action("done", f"Hết lựa chọn · còn {ore} Ore", (1164, 664), ore, 2)
         if not s.multiplier_ready():
             return Action("max", "Đổi hệ số mua sang MAX", (1242, 124))
@@ -593,9 +608,7 @@ class Pilot:
         if tab is None:
             return Action("wait", "Tune-up · chưa rõ tab")
         s.details.update(group=GROUPS[group], tab=tab)
-        for key in self.queue:
-            if key in self.skipped or key in self.maxed:
-                continue
+        for key in pending:
             section, sub, slot = map(int, key)
             if group != section:
                 return Action("section", "Mở " + GROUPS[section], SIDE[section], key)
@@ -626,9 +639,14 @@ class Pilot:
                     if other_state not in ("disabled", "unavailable"):
                         break
                     batch.append((other, other_state))
+                exhausted = s.daily_exhausted() is True and all(
+                    s.item_state(i)[0] in ("disabled", "unavailable")
+                    for i in range(6 if sub < 2 else 1)
+                )
                 return Action(
                     "skip_item",
                     "Không mua được · " + ITEMS[key],
+                    exhausted_tab=key[:2] if exhausted else "",
                     value=key,
                     delay=0.05,
                     daily_batch=tuple(batch),
@@ -753,6 +771,8 @@ class Pilot:
         if a.code == "buy":
             self.last_purchase = a.value[1]
         if a.code == "skip_item":
+            if a.exhausted_tab:
+                self.daily_empty.add(a.exhausted_tab)
             self.skipped.add(a.value)
             self.skipped.update(key for key, _ in a.daily_batch)
             if (
@@ -766,15 +786,21 @@ class Pilot:
         if a.code == "done":
             self.pending_quit = True
             self.finishing = True
+        if a.code == "start":
+            self.started_here = True
         if a.code == "complete":
-            self.runs += 1
-            self.earned += self.reward or 0
+            if self.started_here:
+                self.runs += 1
+                self.earned += self.reward or 0
+            else:
+                self.resumed += 1
+            self.started_here = False
             self.reward = self.last_purchase = self.choice = None
             self.verified = True
             self.finishing = False
             self.skipped.clear()
             self.maxed = {
-                k: [ttl - 1, expiry]
+                k: [ttl, expiry]
                 for k, (ttl, expiry) in self.maxed.items()
-                if ttl > 1 and expiry > time.time()
+                if expiry > time.time()
             }

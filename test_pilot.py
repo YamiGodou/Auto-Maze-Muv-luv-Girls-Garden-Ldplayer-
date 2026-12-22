@@ -33,17 +33,70 @@ def reward_overlay():
 
 
 class Policy(unittest.TestCase):
+    def test_resumed_does_not_use_run_budget(self):
+        for smart in (False, True):
+            p = Pilot(dict(DEFAULT, smart=smart))
+            p.commit(Action("done", ""))
+            p.commit(Action("complete", ""))
+            self.assertEqual((p.runs, p.resumed), (0, 1))
+            p.commit(Action("start", ""))
+            p.commit(Action("complete", ""))
+            self.assertEqual((p.runs, p.resumed), (1, 1))
+
+    def test_daily_limit_reader(self):
+        reader = Mock()
+        s = Screen(np.zeros((720, 1280, 3), np.uint8), reader)
+        for val in ["1/1", "10/20", "0/0", "0/", "O/2", "0/2?"]:
+            reader.read.return_value = "Today's Limit: " + val
+            self.assertFalse(s.daily_exhausted())
+        reader.read.side_effect = ["Today's Limit: 0/2", "Today's Limit: 2/2"]
+        self.assertFalse(s.daily_exhausted())
+        reader.read.side_effect = ["Today's Limit: 0/24"] * 2
+        self.assertTrue(s.daily_exhausted())
+
+    def test_daily_memory(self):
+        for smart in (False, True):
+            cfg = dict(DEFAULT, smart=smart, items=["030"], extra=False, spend=True)
+            s = Mock()
+            s.tab.side_effect = lambda coords: 0 if coords[0][0] < 200 else 3
+            s.item_state.return_value = ("disabled", None)
+            s.ore.return_value = 40
+            s.daily_exhausted.return_value = False
+            p = Pilot(cfg)
+            blocked = p.tune(s)
+            self.assertEqual(blocked.code, "skip_item")
+            p.commit(blocked)
+            p.commit(Action("complete", ""))
+            s.daily_exhausted.return_value = True
+            exhausted = p.tune(s)
+            self.assertNotEqual(blocked, exhausted)
+            self.assertEqual(exhausted.exhausted_tab, "03")
+            p.commit(exhausted)
+            p.commit(Action("complete", ""))
+            s.multiplier_ready.return_value = False
+            self.assertEqual(p.tune(s).code, "done")
+            self.assertEqual(Pilot(cfg).tune(s).code, "max")
+            p.last_purchase = 40
+            self.assertEqual(p.tune(s).code, "blocked")
+
     def test_hybrid_button(self):
         from vision import _BUTTON_MEANS
 
         reader = Mock()
         s = Screen(np.zeros((720, 1280, 3), np.uint8), reader)
+        from collections import Counter
+
+        s.hybrid_stats = Counter()
         for key, tile in _BUTTON_MEANS.items():
             reader.read.return_value = "Buy"
             self.assertFalse(s.hybrid_button(tile, key))
             reader.read.return_value = key
             self.assertTrue(s.hybrid_button(tile, key))
             self.assertFalse(s.hybrid_button(np.zeros_like(tile), key))
+
+        self.assertEqual(s.hybrid_stats["accepted"], len(_BUTTON_MEANS))
+        self.assertEqual(s.hybrid_stats["button"], 3 * len(_BUTTON_MEANS))
+        self.assertEqual(s.hybrid_stats["uncertain_frames"], 1)
 
     def test_progress_blank_only(self):
         reader = Mock()
@@ -715,6 +768,7 @@ class Policy(unittest.TestCase):
 
     def test_loss(self):
         p = Pilot(DEFAULT)
+        p.commit(Action("start", ""))
         p.commit(Action("battle_end", ""))
         p.commit(Action("results", "", value=0))
         self.assertTrue(p.finishing)

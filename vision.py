@@ -4,6 +4,7 @@ import base64
 import json
 import re
 import zlib
+from time import perf_counter
 from collections import Counter
 from pathlib import Path
 
@@ -200,6 +201,7 @@ class Screen:
         self.scores = {}
         self.offsets = {}
         self.details = {}
+        self.hybrid_stats = None
         if self.size == (1920, 1080):
             im = cv.resize(im, (1280, 720), interpolation=cv.INTER_LINEAR)
         self.im, self.ocr = im, reader
@@ -300,6 +302,21 @@ class Screen:
             return True
         # Bright effects and small shifts can defeat both fixed-position checks.
         # Require a stroke match and independent low-resolution class agreement.
+        return self._hybrid("turn", self._turn_retry, x, y, h, w, strokes)
+
+    def _hybrid(self, kind, classify, *args):
+        if self.hybrid_stats is not None and not self.details.get("hybrid_attempt"):
+            self.hybrid_stats["uncertain_frames"] += 1
+            self.details["hybrid_attempt"] = True
+        start = perf_counter()
+        accepted = classify(*args)
+        if self.hybrid_stats is not None:
+            self.hybrid_stats[kind] += 1
+            self.hybrid_stats["accepted"] += int(accepted)
+            self.hybrid_stats["ms"] += (perf_counter() - start) * 1000
+        return accepted
+
+    def _turn_retry(self, x, y, h, w, strokes):
         around = cv.inRange(self.gray[y - 8 : y + h + 8, x - 8 : x + w + 8], 201, 255)
         _, peak, _, (i, j) = cv.minMaxLoc(
             cv.matchTemplate(around, strokes, cv.TM_CCOEFF_NORMED)
@@ -370,6 +387,9 @@ class Screen:
         return all(self.score(k) > threshold for k in names)
 
     def hybrid_button(self, label, name):
+        return self._hybrid("button", self._button_retry, label, name)
+
+    def _button_retry(self, label, name):
         tile = cv.resize(label, (24, 6), interpolation=cv.INTER_AREA)
         scores = {
             k: float(cv.matchTemplate(tile, ref, cv.TM_CCOEFF_NORMED)[0, 0])
@@ -851,7 +871,9 @@ class Screen:
             return True
 
         # The model can request a second OCR pass, never authorize a tap.
-        if hybrid_title(ink) == expected:
+        def confirm_title():
+            if hybrid_title(ink) != expected:
+                return False
             retry = self.ocr.read(
                 padded, mode=13, chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ", scale=2
             )
@@ -862,6 +884,13 @@ class Screen:
             if retry == expected:
                 self.details["relic_method"] = "hybrid+ocr"
                 return True
+
+            return False
+
+        if self._hybrid("title", confirm_title):
+            return True
+        if self.details.get("relic_check") == "controls":
+            return False
 
         # No fuzzy matching arbitrary words. Check letter spacing and the
         # inactive layer underneath before accepting a noisy or novel heading.
@@ -1138,6 +1167,20 @@ class Screen:
 
     def multiplier_ready(self):
         return self.score("maxText") > 0.77
+
+    def daily_exhausted(self):
+        # English Daily footer, normalized to 720p. Never infer from Stock or price.
+        strip = self.gray[585:614, 173:411]
+        if np.mean(strip < 170) < 0.5:
+            return False
+        for threshold in (175, 205):
+            mask = cv.threshold(strip, threshold, 255, cv.THRESH_BINARY_INV)[1]
+            text = self.ocr.read(mask)
+            if not re.fullmatch(
+                r"today['’]?slimit:0/[1-9][0-9]*", "".join(text.lower().split())
+            ):
+                return False
+        return True
 
     def daily_locked(self, point):
         # Disabled tab is dark across its entire face, including both margins.

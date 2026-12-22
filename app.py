@@ -8,7 +8,7 @@ import subprocess
 import threading
 import time
 import traceback
-from collections import deque
+from collections import Counter, deque
 from contextlib import suppress
 from copy import deepcopy
 from pathlib import Path
@@ -276,12 +276,20 @@ class Session:
 
     def loop(self, cfg, device):
         metrics = Metrics(self.save_run)
+        self.hybrid_stats = Counter()
         status = "error"
         wall_start = time.monotonic() if cfg.get("smart") else None
         try:
             self._play(cfg, device, metrics)
             status = "stopped"
         finally:
+            h = self.hybrid_stats
+            calls = h["turn"] + h["button"] + h["title"]
+            self.log(
+                f"Hybrid · uncertain_frames={h['uncertain_frames']} calls={calls} accepted={h['accepted']} "
+                f"rejected={calls - h['accepted']} avg_ms={h['ms'] / max(1, calls):.2f} "
+                f"turn={h['turn']} button={h['button']} title={h['title']}"
+            )
             if metrics.active is not None:
                 metrics.finish(time.monotonic(), status)
                 self.stats.update(**metrics.snapshot())
@@ -441,6 +449,7 @@ class Session:
                 capture_s = cost if not capture_s else 0.8 * capture_s + 0.2 * cost
                 try:
                     s = Screen(im, reader)
+                    s.hybrid_stats = self.hybrid_stats
                 except ValueError as exc:
                     fail(str(exc))
                 if size is None:
@@ -929,6 +938,9 @@ class Session:
                     )
                 if a.code == "start" and (pilot.home_used or pilot.auto_used):
                     self.log("Phục hồi thành công · đã gửi Explore")
+                if a.exhausted_tab:
+                    self.log("Daily · limit 0 · " + a.title.split(" · ")[1])
+                resumed = a.code == "complete" and not pilot.started_here
                 pilot.commit(a, s)
                 if cfg["spend"] and (
                     a.code == "complete"
@@ -947,7 +959,9 @@ class Session:
                         self.sample(kind, im, now, device, game, cfg, pkg)
                 if a.code in ("start", "route", "battle_end", "complete", "results"):
                     sample_failed = False
-                if a.code == "complete" and metrics.last_run:
+                if resumed:
+                    self.log(f"Resumed Run · {pilot.resumed} · +0")
+                elif a.code == "complete" and metrics.last_run:
                     self.log(f"Run {pilot.runs} · {metrics.last_run:.1f} s")
                 self.stats.update(
                     **metrics.snapshot(),
