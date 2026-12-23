@@ -162,7 +162,7 @@ EN = {
     "Giao diện tối": "Dark mode",
     "Giao diện đen": "Night mode",
     "Xuống khay": "Minimize to tray",
-    "v0.10     •     F10 dừng tất cả": "v0.10     •     F10 stops all",
+    "v0.10.1     •     F10 dừng tất cả": "v0.10.1     •     F10 stops all",
     "Lưu thiết lập": "Save settings",
     "Kiểm tra cập nhật": "Check for updates",
     "Chỉ quan sát": "Observe only",

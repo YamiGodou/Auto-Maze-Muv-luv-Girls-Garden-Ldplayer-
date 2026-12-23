@@ -240,3 +240,7 @@ Chỉ gom các món liên tiếp cùng tab có trạng thái disabled hoặc una
 ### Đối chiếu lịch sử v0.9
 
 Nhóm theo strategy và mode riêng, cùng Area, đội, thiết lập mua và phiên bản. routes và relics lưu chuỗi thao tác đã gửi, không xác nhận nhận thưởng. hybrid_buttons đếm thao tác Event hoặc Leave có xác nhận bổ sung ở khung quyết định. Không suy ra tỷ lệ chính xác AI từ cột này. Đối chiếu thao tác lặp với log và ghi nhận lượt dừng riêng trước khi so Ore/phút.
+
+## Tune-up v0.10.1
+
+Chỉ cập nhật kỷ lục khi app đã xác nhận Area trước Explore và kết quả Clear. Mốc đầu tiên hoặc cao hơn làm mất hiệu lực toàn bộ nhớ LvMAX trước Tune-up. Không thay đổi ưu tiên mua. Daily cần nhãn và phân số 0/N nhất quán ở hai ngưỡng, mọi ô bị khóa mua và thao tác thống nhất trên hai khung.

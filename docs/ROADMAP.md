@@ -93,3 +93,9 @@ Gói mới kèm sẵn Nanairo tại `config/icon.png` từ `assets/icon.png`. Kh
 ## v0.10 · Gộp theo D26
 
 Đo số lần thử lại Next, tình trạng kẹt ở Shop, Support và thông báo lạ trên phiên dài. Kiểm tra thông báo khi có bản chính thức kế tiếp. Tiếp tục đánh giá Ore/phút cùng điều kiện trước khi đổi trọng số Smart.
+
+## Sau v0.10.1 · đề xuất
+
+1. Đo 10–20 lượt cùng Area, tách thời gian kiểm tra lần đầu khỏi lượt đã nhớ. Mục tiêu Tune-up dưới 5 giây khi hết lựa chọn.
+2. Kiểm chứng phá kỷ lục, Defeat và chạy lại sau khi mở app. Ưu tiên xử lý sai lệch trước khi tối ưu tốc độ.
+3. So sánh Classic và Smart cùng Area và đội hình theo Ore thực nhận/phút, Clear và gián đoạn. Chỉ mở rộng Hybrid khi có mẫu lỗi đối chứng.

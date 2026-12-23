@@ -1,4 +1,4 @@
-"""MazePilot 0.10 desktop application. All widget updates happen on the Qt thread."""
+"""MazePilot 0.10.1 desktop application. All widget updates happen on the Qt thread."""
 
 import updates
 import time
@@ -276,7 +276,7 @@ class Window(QMainWindow):
         super().__init__()
         self.root = root
         portable(root)
-        self.setWindowTitle("MazePilot 0.10  ·  Maze Dive")
+        self.setWindowTitle("MazePilot 0.10.1  ·  Maze Dive")
         self.setWindowIcon(app_icon(root))
         available = QApplication.primaryScreen().availableGeometry()
         self.resize(
@@ -486,7 +486,7 @@ class Window(QMainWindow):
             "Kiểm tra cập nhật", lambda: self.check_updates(), "side"
         )
         layout.addWidget(self.update_btn)
-        layout.addWidget(label("  v0.10     •     F10 dừng tất cả", "meta"))
+        layout.addWidget(label("  v0.10.1     •     F10 dừng tất cả", "meta"))
         return panel
 
     def footer(self):

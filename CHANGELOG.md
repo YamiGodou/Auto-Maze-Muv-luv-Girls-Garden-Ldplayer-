@@ -1,5 +1,19 @@
 # MazePilot · Changelog
 
+## v0.10.1 · Windows x64
+
+### English
+
+- Daily checks the limit label and counter separately. A stray line beside Today's Limit no longer prevents Disk from being remembered as sold out. Disabled buttons alone do not prove a zero limit. Daily memory lasts for this session.
+- Classic and Smart save the highest confirmed Clear per profile and device. The first confirmed Clear with an older cache and each new record invalidate remembered LvMAX upgrades before Tune-up. Replays at or below the record, defeats and resumed runs keep the cache. Upgrades still expire after 24 hours.
+- Extract into a new folder and copy config. Reset LvMAX cache also resets the record. After manual progression outside MazePilot, reset it to check upgrades immediately.
+
+### Tiếng Việt
+
+- Daily đọc riêng nhãn và số lượt còn lại. Vạch thừa cạnh Today's Limit không còn khiến app bỏ sót Disk đã hết lượt. Nút tối chưa đủ để kết luận hết lượt. App chỉ nhớ Daily trong phiên.
+- Classic và Smart lưu Area Clear cao nhất theo hồ sơ và thiết bị. Lần Clear đầu khi dùng cache cũ và mỗi lần phá kỷ lục sẽ xóa nhớ LvMAX trước Tune-up. Farm lại cùng tầng hoặc thấp hơn, Defeat và lượt tiếp quản giữa chừng giữ nguyên cache. Từng món vẫn hết hạn sau 24 giờ.
+- Giải nén vào thư mục mới rồi sao chép config. Xóa nhớ LvMAX cũng xóa kỷ lục. Nếu tự vượt tầng bên ngoài MazePilot, dùng nút này để kiểm tra nâng cấp ngay.
+
 ## v0.10 · Windows x64
 
 ### English

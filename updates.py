@@ -5,7 +5,7 @@ import re
 import time
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-VERSION = "0.10"
+VERSION = "0.10.1"
 REPO = "YamiGodou/Auto-Maze-Muv-luv-Girls-Garden-Ldplayer-"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 BASE = f"https://github.com/{REPO}/releases/tag/"

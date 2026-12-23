@@ -157,3 +157,7 @@ Các liên kết được chuyển từ tài liệu v1.0 người dùng cung c�
 ### K24 · Daily đã hết lượt mua
 
 VERIFIED qua bốn ảnh Tune-up tiếng Anh do người chơi cung cấp sau phiên thử v0.8. Với 40 Ore và ×1, Today's Limit hiển thị Skill Report I 0/20, Skill Report II 0/10, Disk 0/2 và Unit 0/1. Các nút Purchase đều tối. Ảnh Unit trước đó với 40 Ore cũng có nút tối dù còn 1/1 vì giá là 50. Không suy ra hết hạn mức từ màu nút hoặc cố định mẫu số. Chưa xác minh giờ làm mới.
+
+## Giới hạn cấp sau khi Clear Area cao hơn
+
+Theo xác nhận trực tiếp của người chơi khi đối chiếu v0.10, Clear Area cao hơn làm tăng giới hạn cấp của tất cả món thuộc Type Gear, Mining và Artifacts. Chưa có ảnh trước và sau để gắn nhãn VERIFIED hoặc xác định mức tăng. Không suy rộng sang hạn mua Daily.

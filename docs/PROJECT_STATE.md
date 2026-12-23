@@ -1,6 +1,6 @@
 # MazePilot · Trạng thái dự án Auto Maze
 
-**v0.10 Windows x64** · [Nhận diện nút](#stable09) · [TURN và icon](#stable081) · [Daily và Hybrid AI](#stable08) · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
+**v0.10.1 Windows x64** · [Nhận diện nút](#stable09) · [TURN và icon](#stable081) · [Daily và Hybrid AI](#stable08) · [LvMAX và kết quả](#stable075) · [Classic và chuyển màn](#stable074) · [Event và Tune-up](#stable073) · [Quyết định Smart S2](#stable072) · [Rời Support và Shop](#stable071) · [Smart, phục hồi và treo máy](#stable07). Xem [changelog](../CHANGELOG.md), [D19](DECISIONS.md) và [hướng dẫn](../README.md#tieng-viet). Bản trước v0.6 (`fac8fe9`) là mốc Classic. Chưa đo hiệu suất treo máy trên LDPlayer thật.
 
 Đã tái hiện rồi xử lý bằng phát lại [Odd Pit chỉ hiện RELIC LOST](#relic-lost), [Big Fish đọc sai chữ](#big-fish-ocr) và [Run bỏ qua Next](#run-next). Giữ kiểm thử [Prepare và Auto](#prepare-auto) cùng [các bố cục Relic cũ](#relic-layouts).
 
@@ -59,7 +59,12 @@ Bảng phản ánh **v0.6 và chế độ Classic**, chưa hàm ý đã thử th
 | Kiểm thử tự động khi lập hồ sơ | Bản sao sạch mã `0d3d3e3` trên Linux, Qt offscreen, `MAZE_FRAMES` có ảnh 720p và bộ thử phóng 1080p, ADB mô phỏng. `python3 -B -m unittest discover -v` đạt **60/60**. | Không có LDPlayer thật. Không kiểm thử các tính năng chỉ nằm trong đặc tả. |
 | Kiểm tra Windows trước đây | Bộ chạy đóng gói qua Wine, 59 đạt và 1 bỏ qua do hệ điều hành không tạo liên kết thư mục cho ca riêng tư. | Cần xác minh lại trên Windows thật, khay hệ thống, liên kết thư mục và nhiều giả lập. |
 
+### v0.10.1 · Tune-up
+- Phát lại PNG Disk 004130 gốc 1080p và bản thu nhỏ 720p. Đọc đúng 0/2, ghi nhớ tab 02 rồi Done khi chỉ chọn Disk. Chưa đo LDPlayer. Kiểm tra thời gian từ lượt thứ hai, giữ riêng lượt lập kỷ lục và lượt hết hạn cache.
+- Cần đối chiếu log New Clear record với ảnh trước và sau vượt tầng. Lượt tiếp quản không có Area xác nhận khi Explore nên không cập nhật mốc.
+
 ### v0.10 · Thông báo GitHub, phục hồi Smart và Hybrid Offline
+- LDPlayer 23–24/12/2026, Area 100 Smart Ore Balanced Overnight. 10/10 Clear, 12.409 Ore trước chi tiêu trong 3.279 giây. Cache đầu phiên 0, Tune-up 117,84 giây rồi trung bình 14,37 giây. Disk báo Unavailable cả 10 lần, thiếu xác nhận limit 0. PNG Disk 004130 (79 Ore, 0/2) tái hiện trên v0.10. OCR ngưỡng 175 thêm ký tự | trước Today's Limit nên daily_exhausted trả False và skip_item không đánh dấu hết lượt. Cắt riêng phần số đọc đúng 0/2 ở 5 ngưỡng. Chưa sửa mã. Hybrid từ chối 13/13 TURN. Không suy ra độ chính xác từ tỷ lệ từ chối.
 
 - Xem D26 và CHANGELOG. Tệp updates.py chỉ đọc bản stable. Desktop tự kiểm tra lúc chạy thật, không trong --check. Phải nâng cấp thủ công từ v0.9.1. Không thay chính sách chọn Event hay ưu tiên tiêu Ore.
 - Linux 161/161 với ADB mô phỏng và 720p cùng bản phóng 1080p. Thử riêng thông báo Qt bằng phản hồi giả và truy vấn GitHub thật trước khi phát hành. Ba ảnh Next của events.zip được dịch nút sang trái 90 và lên 100 px ở 720p, nhận đúng cả ba. Đây là biến đổi mô phỏng, không phải phiên game mới.

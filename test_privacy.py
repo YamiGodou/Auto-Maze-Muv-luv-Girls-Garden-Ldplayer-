@@ -349,6 +349,28 @@ class RunHistory(unittest.TestCase):
         self.assertNotIn("LDPlayer", path.read_text("utf-8-sig"))
         self.assertNotIn("\ufeff", path.read_text("utf-8-sig"))
 
+    def test_clear_record(self):
+        p = Pilot(dict(DEFAULT, area=100))
+        self.s.load_maxed("A")
+        p.maxed["100"] = [11, 1]
+        self.s.update_area_record(p, "clear")  # resumed
+        self.assertTrue(p.maxed)
+        p.started_here = True
+        for result in ("unknown", "defeat"):
+            self.s.update_area_record(p, result)
+            self.assertTrue(p.maxed)
+        self.s.update_area_record(p, "clear")
+        self.assertFalse(p.maxed)
+        self.s.load_maxed("A")
+        self.assertEqual(self.s.highest_cleared_area, 100)
+        p.maxed["100"] = [11, 1]
+        for area in (100, 70, 110):
+            p.cfg["area"] = area
+            self.s.update_area_record(p, "clear")
+            self.assertEqual(bool(p.maxed), area <= 100)
+        self.s.load_maxed("B")
+        self.assertEqual(self.s.highest_cleared_area, 0)
+
     def test_cache_boundaries(self):
         p = Pilot(DEFAULT)
         self.assertEqual(self.s.load_maxed("A"), {})

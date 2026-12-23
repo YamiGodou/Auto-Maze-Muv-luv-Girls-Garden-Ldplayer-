@@ -49,9 +49,13 @@ class Policy(unittest.TestCase):
         for val in ["1/1", "10/20", "0/0", "0/", "O/2", "0/2?"]:
             reader.read.return_value = "Today's Limit: " + val
             self.assertFalse(s.daily_exhausted())
-        reader.read.side_effect = ["Today's Limit: 0/2", "Today's Limit: 2/2"]
+        reader.read.side_effect = ["Today's Limit: 0/2", "0/2", "Today's Limit: 2/2"]
         self.assertFalse(s.daily_exhausted())
-        reader.read.side_effect = ["Today's Limit: 0/24"] * 2
+        reader.read.side_effect = ["Today's Limit: 0/2", "10/2"]
+        self.assertFalse(s.daily_exhausted())
+        reader.read.side_effect = ["| Today's Limit: 0/2", "0/2", "Today's Limit: 0/2", "0/2"]
+        self.assertTrue(s.daily_exhausted())
+        reader.read.side_effect = ["Today's Limit: 0/24", "0/24"] * 2
         self.assertTrue(s.daily_exhausted())
 
     def test_daily_memory(self):

@@ -148,10 +148,14 @@ class Session:
                     f.write(stamp + translate(msg, self.language) + "\n")
 
     def load_maxed(self, serial):
+        self.highest_cleared_area = 0
         self.cache_target = hashlib.sha256(target_key(serial).encode()).hexdigest()
         try:
             data = json.loads(self.cache_path.read_text("utf-8"))
             if data["device"] == self.cache_target:
+                record = data.get("highest_cleared_area")
+                if type(record) is int and record > 0:
+                    self.highest_cleared_area = record
                 now = time.time()
                 return {
                     key: [ttl, end]
@@ -169,10 +173,25 @@ class Session:
     def save_maxed(self, pilot):
         try:
             save_json(
-                self.cache_path, {"device": self.cache_target, "items": pilot.maxed}
+                self.cache_path,
+                {
+                    "device": self.cache_target,
+                    "items": pilot.maxed,
+                    "highest_cleared_area": self.highest_cleared_area,
+                },
             )
         except OSError:
             self.log("LvMAX · Cache I/O error")
+
+    def update_area_record(self, pilot, result):
+        # Explore was issued only after reading the configured Area in preparation.
+        area = pilot.cfg["area"]
+        if result != "clear" or not pilot.started_here or area <= self.highest_cleared_area:
+            return
+        self.highest_cleared_area = area
+        pilot.maxed.clear()
+        self.save_maxed(pilot)
+        self.log(f"LvMAX · New Clear record · Area {area} · cache reset")
 
     def check_capacity(self, cfg):
         used = self.dataset.used
@@ -329,7 +348,7 @@ class Session:
             return
         dry = cfg["dry"]
         self.capacity_alert = 0
-        if not dry and cfg["spend"]:
+        if not dry:
             pilot.maxed = self.load_maxed(serial)
             self.log(f"LvMAX · Cache · {len(pilot.maxed)}")
         self.log(
@@ -914,6 +933,7 @@ class Session:
                         result = s.run_result(banner)
                         if result in ("clear", "defeat"):
                             metrics.active["result"] = result
+                    self.update_area_record(pilot, metrics.active["result"])
                     self.log("Search Results · " + metrics.active["result"])
                     if metrics.active["result"] == "unknown":
                         self.log(

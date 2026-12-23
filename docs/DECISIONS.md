@@ -37,3 +37,7 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 - Khi tắt tự mua, có dừng hẳn ở Tune-up như đề xuất hay giữ luồng Done hiện tại. Cách xử lý số dư khi đã hết danh sách cũng cần quyết định riêng.
 - Chưa duyệt tự đổi Area, tự bỏ lượt, thay cách chọn của Classic, mua trong Shop giữa lượt hoặc dùng Craft. Cũng chưa duyệt bật mặc định bất kỳ chế độ thử nào.
 - Ngoài D20, chưa chọn mô hình khác, ngưỡng hiệu năng bắt buộc hay lịch phát hành. Các mốc [lộ trình](ROADMAP.md) là đề xuất.
+
+## v0.10.1
+
+Chốt giữ hạn 24 giờ cho từng món để dự phòng tiến độ ngoài app. Kỷ lục Clear không hết hạn theo món. Xóa thủ công đặt lại cả hai để hỗ trợ đổi tài khoản.

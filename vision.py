@@ -1213,13 +1213,18 @@ class Screen:
         strip = self.gray[585:614, 173:411]
         if np.mean(strip < 170) < 0.5:
             return False
+        previous = None
         for threshold in (175, 205):
             mask = cv.threshold(strip, threshold, 255, cv.THRESH_BINARY_INV)[1]
-            text = self.ocr.read(mask)
-            if not re.fullmatch(
-                r"today['’]?slimit:0/[1-9][0-9]*", "".join(text.lower().split())
-            ):
+            # A vertical stroke at the left edge can precede Today's Limit.
+            text = "".join(self.ocr.read(mask).lower().split())
+            match = re.fullmatch(r"[|]?today['’]?slimit:(0/[1-9][0-9]*)", text)
+            if not match:
                 return False
+            fraction = self.ocr.read(mask[:, 150:], chars="0123456789/")
+            if fraction != match[1] or previous not in (None, fraction):
+                return False
+            previous = fraction
         return True
 
     def daily_locked(self, point):
