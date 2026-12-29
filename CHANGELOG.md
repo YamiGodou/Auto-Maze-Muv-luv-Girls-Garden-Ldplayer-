@@ -1,5 +1,10 @@
 # MazePilot · Changelog
 
+## Chưa đóng gói · Smart Event fallback
+
+- Khi bật **Use classic for unrecognized event**, Smart chọn hàng đầu trong bố cục lựa chọn Event đã xác nhận dù OCR bỏ sót chữ ở hàng đó. Barter và nhãn giao dịch được bảo vệ tiếp tục bị chặn.
+- Chưa đóng gói bản Windows.
+
 ## v0.10.1 · Windows x64
 
 ### English

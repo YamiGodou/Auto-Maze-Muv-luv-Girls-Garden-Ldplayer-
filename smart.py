@@ -133,8 +133,8 @@ class SmartPolicy:
         if not self.fallback:
             return None, "Smart · Event chưa có quy tắc, dự phòng Classic tắt"
         first = min(buttons, key=lambda k: buttons[k][1])
-        if not standard_layout or not re.search("[a-z]{2}", first):
-            return None, "Smart · chưa xác nhận hàng lựa chọn Event"
+        if not standard_layout:
+            return None, "Smart · chưa xác nhận bố cục hàng Event"
         if (
             name == "barter"
             or first == "trade relics"

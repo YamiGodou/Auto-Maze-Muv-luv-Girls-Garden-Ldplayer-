@@ -140,7 +140,11 @@ class Decisions(unittest.TestCase):
             ("spend gems", "go"),
             ("buy", "cancel"),
         ):
-            self.assertEqual(f.decide(event("new", labels)).code, "wait")
+            result = f.decide(event("new", labels))
+            if labels in (("", "enter"), ("???", "stay")):
+                self.assertEqual(result.point, (910, 420))
+            else:
+                self.assertEqual(result.code, "wait")
         self.assertEqual(f.decide(event("unknown", ("enter", "go"))).point, (910, 420))
         s = event("unknown", ("enter", "go"))
         s.details["event_check"] = "button"

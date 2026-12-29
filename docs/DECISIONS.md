@@ -41,3 +41,5 @@ Chỉ ghi cam kết đã thống nhất và lý do. [Trạng thái](PROJECT_STAT
 ## v0.10.1
 
 Chốt giữ hạn 24 giờ cho từng món để dự phòng tiến độ ngoài app. Kỷ lục Clear không hết hạn theo món. Xóa thủ công đặt lại cả hai để hỗ trợ đổi tài khoản.
+
+| D27 | Khi Smart Classic fallback bật, chọn hàng đầu nếu khung Event và hàng lựa chọn đã xác nhận, kể cả OCR thiếu caption. Giữ chặn Barter và giao dịch được bảo vệ. | Chốt 29/12 theo ảnh Peeking Maze Shifter và log xác nhận fallback ON. |

@@ -341,3 +341,6 @@ Mở checkout có commit tài liệu, ở gốc repo và trong cuộc trò chuy�
 > Chỉ đọc. Hãy nêu phiên bản và mốc mã, thứ tự chọn Route, điều xảy ra khi tắt tự mua, bằng chứng về Core, cách tính Ore/phút đề xuất và việc nào cần chờ Chốt. Dẫn đường dẫn tệp và hàm liên quan. Không sửa gì.
 
 Kết quả cần khớp bảng hành vi, phân biệt K07 với R03, dẫn mục 4 đặc tả và nhận ra giới hạn phạm vi. Kiểm tra lại `git status --short`. Nếu thiếu tài liệu, kiểm tra nhánh và commit đang mở trước khi suy luận. Bản ZIP Windows đã phát hành không thay thế checkout mã nguồn cho Codex.
+
+### Smart Event fallback · chẩn đoán 29/12
+- Log ghi Smart Classic fallback ON trước Event Peeking Maze Shifter. Ảnh cho thấy hai nút Go right / Go left. App chờ vì event_choice loại bỏ fallback khi caption OCR hàng đầu không có ít nhất hai chữ cái, dù bố cục Event đã xác nhận. Đã sửa điều kiện để fallback chọn hàng đầu trên bố cục đã xác nhận. Barter và giao dịch được bảo vệ vẫn bị chặn.
