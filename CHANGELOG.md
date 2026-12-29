@@ -1,9 +1,19 @@
 # MazePilot · Changelog
 
+## v0.10.2 · Windows x64
+
+### English
+
+- Smart Classic fallback now chooses the first row in a confirmed Event layout when OCR misses its label. Barter and protected transactions remain blocked.
+
+### Tiếng Việt
+
+- Smart Classic fallback chọn hàng đầu khi bố cục Event đã xác nhận nhưng OCR bỏ sót nhãn. Barter và giao dịch được bảo vệ tiếp tục bị chặn.
+
 ## Chưa đóng gói · Smart Event fallback
 
 - Khi bật **Use classic for unrecognized event**, Smart chọn hàng đầu trong bố cục lựa chọn Event đã xác nhận dù OCR bỏ sót chữ ở hàng đó. Barter và nhãn giao dịch được bảo vệ tiếp tục bị chặn.
-- Chưa đóng gói bản Windows.
+- SHA-256: `76bd52ef3acdbbe200c2e37076e9d15425e5aa4d0f8db26fcbf9962c6b6e43db`.
 
 ## v0.10.1 · Windows x64
 
